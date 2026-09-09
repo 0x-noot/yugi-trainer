@@ -1,0 +1,51 @@
+import { useMemo, useState } from 'react';
+import { MAT_TOUR } from '../../tutorials/onboarding';
+import { scenario } from '../../engine/scenario';
+import { useGame } from '../useGame';
+import { GameTable, type CoachMessage, type Hint } from './GameTable';
+import { legalMoves } from '../../engine/legal';
+import { fieldMonsters } from '../../engine/state';
+import { getCard } from '../../cards';
+
+/** Interactive tour of the playmat: an abstract mat with tappable regions. */
+export function MatTourWidget(props: { onDone: () => void }) {
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const [cur, setCur] = useState<string>('hand');
+  const info = MAT_TOUR.find((m) => m.key === cur)!;
+  const mark = (k: string) => { setCur(k); const n = new Set(seen); n.add(k); setSeen(n); if (n.size >= MAT_TOUR.length) props.onDone(); };
+  const Z = (p: { k: string; label: string; cls?: string; span?: number }) => <button onClick={() => mark(p.k)} className={`zone !aspect-auto min-h-[44px] !text-[0.7rem] transition-[box-shadow,background-color] ${cur === p.k ? 'zone-pointed !text-sky-100' : seen.has(p.k) ? '!bg-emerald-500/10 !text-emerald-200' : ''} ${p.cls ?? ''}`} style={p.span ? { gridColumn: `span ${p.span}` } : undefined}>{p.label}</button>;
+  return (
+    <div className="panel-strong p-4">
+      <div className="eyebrow">Playmat tour · {seen.size}/{MAT_TOUR.length}</div>
+      <div className="mt-3 grid grid-cols-7 gap-1.5 text-center">
+        <Z k="opp" label="Opp Deck" /><Z k="opp" label="Opp Spells & Traps" span={5} /><Z k="opp" label="Opp Extra" />
+        <Z k="opp" label="Opp GY" /><Z k="opp" label="Opp Monsters" span={5} /><Z k="opp" label="Opp Field" />
+        <Z k="banished" label="Banished" /><div /><Z k="emz" label="EMZ" cls="zone-emz" /><div /><Z k="emz" label="EMZ" cls="zone-emz" /><div /><Z k="banished" label="Opp Banished" />
+        <Z k="deck" label="Field" /><Z k="mmz" label="Your Monsters ×5" span={5} /><Z k="gy" label="GY" />
+        <Z k="extra" label="Extra Deck" /><Z k="pend" label="Pendulum" cls="zone-pend" /><Z k="stz" label="Spells & Traps ×3" span={3} /><Z k="pend" label="Pendulum" cls="zone-pend" /><Z k="deck" label="Deck" />
+        <Z k="hand" label="Your hand (5 cards)" span={7} />
+      </div>
+      <div className="pop mt-3 rounded-xl bg-sky-500/10 p-4 ring-1 ring-sky-400/40" key={cur}><div className="font-display text-lg">{info.title}</div><div className="mt-1 text-base leading-relaxed text-moon-100">{info.text}</div></div>
+      <div className="mt-2 text-sm text-moon-300">{seen.size >= MAT_TOUR.length ? '✓ You have seen every zone.' : 'Tap the zones you have not visited yet.'}</div>
+    </div>
+  );
+}
+
+/** A tiny real board: Gold Leo in hand, exactly one line to follow. */
+export function FirstActionWidget(props: { onDone: () => void }) {
+  const game = useGame(() => scenario({ me: { hand: ['lunalight-gold-leo'] }, seed: 5 }));
+  const s = game.state;
+  const done = useMemo(() => fieldMonsters(s, 0).some((m) => m.cardId === 'lunalight-gold-leo') && s.players[0].gy.some((u) => s.cards[u].cardId === 'lunalight-yellow-marten'), [s]);
+  const moves = legalMoves(s, 0);
+  const step = !fieldMonsters(s, 0).length ? 0 : s.window?.kind === 'trigger' ? 1 : s.pending ? 2 : done ? 3 : 1;
+  const expected = step === 0 ? moves.find((m) => m.label.startsWith('Normal Summon')) : step === 1 ? moves.find((m) => m.label.includes('Gold Leo: Search')) : undefined;
+  const hint: Hint | null = expected ? { moveLabel: expected.label, uids: expected.uid ? [expected.uid] : [], text: step === 0 ? 'Tap Gold Leo in your hand, then "Normal Summon Lunalight Gold Leo".' : 'Gold Leo triggered. Tap its Search action.' } : s.pending ? { text: s.pending.prompt.title.includes('discard') ? 'Discard Yellow Marten — it works from the Graveyard.' : 'Pick Lunalight Yellow Marten.' } : null;
+  const coach: CoachMessage[] = done ? [{ category: 'RULE', title: 'Perfect.', body: 'Gold Leo is on the field, Marten is in the Graveyard — and if you look at the actions, Marten\'s own effect is now available from the GY. That is Lunalight.' }] : [{ category: 'OBJECTIVE', title: 'Summon Gold Leo and use its effect', body: 'Follow the glow. Nothing can go wrong here: every action is legal and the opponent has no cards.' }];
+  if (done && !(game as unknown as { _d?: boolean })._d) { (game as unknown as { _d?: boolean })._d = true; setTimeout(props.onDone, 0); }
+  return (
+    <div className="panel-strong p-3">
+      <GameTable state={s} onMove={(c) => game.move(c)} onAnswer={game.answer} onCancelPrompt={game.cancel} hint={hint} coach={coach} showAllMoves compact onUndo={game.undo} canUndo={game.canUndo} />
+      {done && <div className="mt-2 text-center text-sm text-emerald-200">✓ First action complete — {getCard('lunalight-gold-leo').name} is on your field.</div>}
+    </div>
+  );
+}
