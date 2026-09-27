@@ -188,3 +188,25 @@ Every request above carries its status inline (DONE / PARTIAL). Also done this r
   `applyMove`, up to ~2 s on some turn-1 hands on a laptop) — owner: M2 AI / Stage 4.
 - **For UI / Duel owners** — the Damage Step window reuses kind `attack`; tell it apart with `s.battle?.stage === 'damage'`
   (pass label "No response (continue to damage calculation)"). Replayed attacks are listed as "… (replay)".
+
+## Stage 3 (Duel / Locals / Lite opponents M4–M8)
+Workarounds live in `src/opponents/lite/` and `src/duel/`.
+1. **Prompt shape flag.** `ctx.chooseMany(title, opts, 1, 1)` produces a Prompt indistinguishable from `ctx.choose`
+   (min = max = 1), so every answerer (engine `defaultAnswer`, the UI's PromptModal, the AIs) sends a single value and
+   the effect rejects it ("Expected a list of choices"). Request: `Prompt.multi: boolean` set by `chooseMany`.
+   Workaround: Lite effects call `pickMany()` (common.ts), which uses `choose` when at most one pick is possible.
+2. **Rejected prompt answers can loop.** A rejected answer returns the old state with `pending.error` and
+   `lastError: null`; a stateless AI then gives the same answer forever (seen with M1's Albion "Choose materials" prompt
+   answered by the M7 Lite AI). Workaround: `bruteAnswer(state)` (src/opponents/lite/ai.ts) finds an accepted answer by
+   trying options/subsets through `apply`; the Duel driver (`stepAI`) and the Lite AIs use it on a repeated error.
+   Request (optional): expose the validation (e.g. `validAnswers(state, limit)`) or count retries in `Pending`.
+3. **"Neither player can activate cards or effects in response" (Super Polymerization, #4 above).** Implemented for the
+   Lite card as a `registerContinuous({ where: 'spellTrapZone', forbidActivation })` that forbids every activation while
+   its own Chain Link is on top (so `anyActivation` opens no window). Forbidden Droplet's "same card type" restriction
+   uses the same pattern. An engine-level link flag would still be cleaner.
+4. **Player-level Summon locks** (Blitzclique reveals, Branded Fusion/Opening, Sky Striker Linkage!, Fallen of the White
+   Dragon): not enforced for the Lite decks; their AIs respect them. Same request as M2 #2.
+5. **Take control / "banish until the End Phase" for monsters.** Lite helpers `takeControlUntilEnd`,
+   `returnToOwnerField`, `returnControl` (common.ts) + delayed actions `lite-return-control` / `lite-return-banished`
+   (Widow Anchor, Sky Striker Ace - Zeke). A Trap Monster banished "until" is left banished (judge call).
+6. **Mech Beast Token card data** (#6 above) is still missing: Hideout in the Sky, Coulomb searches without the token.
