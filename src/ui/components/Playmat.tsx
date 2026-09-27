@@ -1,109 +1,184 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { getCard } from '../../cards';
 import type { GameState, PlayerId, CardInstance } from '../../engine/types';
 import { CardTile } from './CardTile';
-import { pointedZones } from '../../engine/state';
+import { pointedZones, currentAtk, currentDef, originalAtk, originalDef, currentName } from '../../engine/state';
 import { useIsPhone } from '../useMedia';
+import { cardArt } from '../../cards/images';
+import type { FxFrame, Ghost } from './duel/fx';
 
+export type PileKind = 'gy' | 'banished' | 'extra' | 'deck';
+/** Max width of the mat on tablet / desktop (strips and the phase row align to it). */
+export const matWidth = (compact?: boolean) => (compact ? 620 : 740);
 export interface PlaymatProps {
   state: GameState;
   selected?: string | null;
   hintUids?: string[];
   onSelect?: (uid: string) => void;
-  onOpenPile?: (player: PlayerId, pile: 'gy' | 'banished' | 'extra' | 'deck') => void;
+  onOpenPile?: (player: PlayerId, pile: PileKind) => void;
   compact?: boolean;
+  /** Cards with a legal action ('act') or a legal response in the current window ('respond'): they glow. */
+  actionable?: Map<string, 'act' | 'respond'>;
+  /** Animation frame from `useBoardFx` (summons, flips, attacks, cards leaving the field). */
+  fx?: FxFrame;
 }
 
-function Zone(props: { label?: string; kind?: 'emz' | 'pend' | 'normal'; uid: string | null; s: GameState; selected?: string | null; hint?: boolean; onSelect?: (uid: string) => void; pointed?: boolean }) {
-  const inst = props.uid ? props.s.cards[props.uid] : null;
-  const cls = props.kind === 'emz' ? 'zone-emz' : props.kind === 'pend' ? 'zone-pend' : '';
+const isTrapOrQuickPlay = (id: string) => { const d = getCard(id); return d.cardType === 'trap' || (d.cardType === 'spell' && d.spellKind === 'quick-play'); };
+
+const FX_CLASSES = ['fx-summon', 'fx-summon-extra', 'fx-flip', 'fx-set', 'fx-attack-up', 'fx-attack-down', 'fx-hit', 'fx-activate'];
+/** Restart a CSS animation on an element that stays mounted (no remount = no image flash). */
+function restartFx(el: HTMLElement | null, classes: string[]) {
+  if (!el) return;
+  el.classList.remove(...FX_CLASSES);
+  if (!classes.length) return;
+  void el.offsetWidth; // reflow so the same animation can play again
+  el.classList.add(...classes);
+}
+/** Wraps a field card; plays its effect classes for the current frame without remounting the card. */
+function FxWrap(props: { uid: string; fx?: FxFrame; children: ReactNode }) {
+  const outer = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const f = props.fx, u = props.uid;
+  const sm = f?.summon.get(u);
+  const innerCls = f ? (sm ? [sm === 'extra' ? 'fx-summon-extra' : 'fx-summon'] : f.flip.has(u) ? ['fx-flip'] : f.set.has(u) ? ['fx-set'] : []) : [];
+  const att = f?.attack.get(u);
+  const outerCls = f ? [...(att ? [att === 'up' ? 'fx-attack-up' : 'fx-attack-down'] : f.hit.has(u) ? ['fx-hit'] : []), ...(f.activate.has(u) ? ['fx-activate'] : [])] : [];
+  useLayoutEffect(() => { restartFx(outer.current, outerCls); restartFx(inner.current, innerCls); }, [f?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`zone ${cls} ${props.pointed ? 'zone-pointed' : ''} ${props.hint && !inst ? 'zone-hint' : ''}`}>
-      {inst ? <CardTile inst={inst} fill selected={props.selected === inst.uid} hint={props.hint} onClick={() => props.onSelect?.(inst.uid)} className="absolute inset-[3px] !h-auto !w-auto" /> : <span className="select-none px-1 text-center leading-tight">{props.label}</span>}
+    <div ref={outer} className="absolute inset-[3px]">
+      <div ref={inner} className="relative h-full w-full">{props.children}{sm && <span key={f!.n} className="fx-ring" />}</div>
     </div>
   );
 }
-function Pile(props: { label: string; count: number; top?: CardInstance | null; faceUp?: boolean; onClick?: () => void; highlight?: boolean }) {
+function GhostCard(props: { g: Ghost }) {
+  const { g } = props;
+  const cls = g.kind === 'destroy' ? 'fx-ghost-destroy' : g.kind === 'banish' ? 'fx-ghost-banish' : 'fx-ghost-leave';
   return (
-    <div role="button" tabIndex={0} onClick={props.onClick} onKeyDown={(e) => e.key === 'Enter' && props.onClick?.()} className={`zone cursor-pointer ${props.highlight ? 'zone-pointed' : ''} hover:bg-white/10`} title={props.label}>
-      {props.top ? <CardTile inst={props.top} faceDown={!props.faceUp} fill static className="pointer-events-none absolute inset-[3px] !h-auto !w-auto" /> : <span className="px-1 text-center leading-tight">{props.label}</span>}
-      <span className="absolute -right-1.5 -top-1.5 z-20 min-w-[22px] rounded-full bg-night-700 px-1.5 py-0.5 text-center text-2xs font-bold text-moon-100 shadow" style={{ boxShadow: '0 0 0 1px rgba(255,255,255,0.2)' }}>{props.count}</span>
-      {props.top && <span className="absolute bottom-[3px] left-[3px] right-[3px] z-10 rounded-b-[5px] bg-black/70 py-0.5 text-center text-[9px] font-semibold uppercase tracking-wider text-moon-200">{props.label}</span>}
-    </div>
-  );
-}
-/** Phone: piles become a compact strip of buttons with counts. */
-function PileStrip(props: { s: GameState; p: PlayerId; onOpenPile?: PlaymatProps['onOpenPile'] }) {
-  const ps = props.s.players[props.p];
-  const items: { k: 'deck' | 'extra' | 'gy' | 'banished'; label: string; n: number; hot?: boolean }[] = [
-    { k: 'deck', label: 'Deck', n: ps.deck.length }, { k: 'extra', label: 'Extra', n: ps.extra.length, hot: ps.extra.some((u) => props.s.cards[u].faceUp) }, { k: 'gy', label: 'GY', n: ps.gy.length }, { k: 'banished', label: 'Banished', n: ps.banished.length },
-  ];
-  return (
-    <div className="flex justify-center gap-1.5">
-      {items.map((i) => <button key={i.k} onClick={() => props.onOpenPile?.(props.p, i.k)} className={`flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold ${i.hot ? 'bg-sky-500/15 text-sky-100 ring-1 ring-sky-400/50' : 'bg-white/[0.06] text-moon-200 hairline'} active:scale-[0.96]`}><span>{i.label}</span><span className="rounded-full bg-night-700 px-1.5 text-2xs text-moon-100">{i.n}</span></button>)}
+    <div className={`pointer-events-none absolute inset-[3px] z-20 ${cls}`} style={{ animationDelay: `calc(${g.delay}ms * var(--fx))` }} aria-hidden>
+      <CardTile inst={g.inst} fill static variant="field" peek={!g.faceUp && g.controller === 0} />
     </div>
   );
 }
 
 export function Playmat(props: PlaymatProps) {
-  const { state: s, selected, onSelect } = props;
+  const { state: s, selected, onSelect, fx } = props;
   const phone = useIsPhone();
   const hint = new Set(props.hintUids ?? []);
   const pointed = (p: PlayerId) => { const out = new Set<string>(); for (const u of [...s.players[p].mmz, ...s.emz]) if (u && s.cards[u].controller === p) for (const z of pointedZones(s, u)) out.add(`${z.zone}${z.index}`); return out; };
   const pm = pointed(0), po = pointed(1);
-  const short = props.compact || phone;
+  const ghostsBySlot = new Map<string, Ghost[]>();
+  for (const g of fx?.ghosts ?? []) ghostsBySlot.set(g.slot, [...(ghostsBySlot.get(g.slot) ?? []), g]);
+  const chainNo = (c: CardInstance) => { const i = s.chain.findIndex((l) => l.uid === c.uid && l.entryId === c.entryId); return i >= 0 ? i + 1 : undefined; };
+
+  const fieldCard = (c: CardInstance) => {
+    const d = getCard(c.cardId);
+    const inMz = c.loc.zone === 'mmz' || c.loc.zone === 'emz';
+    const monster = inMz && c.faceUp && (d.cardType === 'monster' || !!c.trapMonster);
+    const stats = monster ? { atk: currentAtk(s, c.uid), def: currentDef(s, c.uid), baseAtk: originalAtk(s, c.uid), baseDef: originalDef(s, c.uid) } : undefined;
+    const setThisTurn = !c.faceUp && c.loc.zone === 'stz' && c.setTurn === s.turn && c.canActivateSetTurn !== s.turn && isTrapOrQuickPlay(c.cardId);
+    return (
+      <FxWrap uid={c.uid} fx={fx}>
+        <CardTile inst={c} fill variant="field" selected={selected === c.uid} hint={hint.has(c.uid)} onClick={() => onSelect?.(c.uid)} className="absolute inset-0 !h-auto !w-auto"
+          stats={stats} actionable={props.actionable?.get(c.uid) ?? false} chainLink={chainNo(c)} summoning={!!s.summoning?.uids.includes(c.uid) && s.window?.kind === 'summon'}
+          setThisTurn={setThisTurn} peek={!c.faceUp && c.controller === 0} />
+      </FxWrap>
+    );
+  };
+  const slot = (key: string, uid: string | null, label: string, cls = '', extra?: { pointed?: boolean; title?: string }) => {
+    const inst = uid ? s.cards[uid] : null;
+    const ghosts = ghostsBySlot.get(key) ?? [];
+    return (
+      <div key={key} className={`zone ${cls} ${extra?.pointed ? 'zone-pointed' : ''} ${uid && hint.has(uid) && !inst ? 'zone-hint' : ''}`} title={extra?.title}>
+        {inst ? fieldCard(inst) : <span className="pointer-events-none px-0.5 text-center">{label}</span>}
+        {ghosts.map((g) => <GhostCard key={g.key} g={g} />)}
+      </div>
+    );
+  };
   const zone = (p: PlayerId, kind: 'mmz' | 'stz', i: number) => {
     const ps = s.players[p];
     if (kind === 'stz' && (i === 0 || i === 4)) {
-      const side = i === 0 ? 0 : 1; const pz = ps.pzone[side];
-      return <Zone key={`${p}${kind}${i}`} kind="pend" label={pz ? undefined : short ? 'Pend' : 'Pendulum'} uid={pz ?? ps.stz[i]} s={s} selected={selected} hint={!!pz && hint.has(pz)} onSelect={onSelect} />;
+      const pz = ps.pzone[i === 0 ? 0 : 1];
+      return slot(`${p}:stz:${i}`, pz ?? ps.stz[i], 'S/T', 'zone-pend', { title: 'Spell & Trap Zone (also a Pendulum Zone)' });
     }
     const uid = kind === 'mmz' ? ps.mmz[i] : ps.stz[i];
-    return <Zone key={`${p}${kind}${i}`} label={kind === 'mmz' ? (short ? `M${i + 1}` : `Monster ${i + 1}`) : short ? 'S/T' : 'Spell/Trap'} uid={uid} s={s} selected={selected} hint={!!uid && hint.has(uid)} onSelect={onSelect} pointed={kind === 'mmz' && (p === 0 ? pm : po).has(`mmz${i}`)} />;
+    return slot(`${p}:${kind}:${i}`, uid, kind === 'mmz' ? '' : 'S/T', '', { pointed: kind === 'mmz' && (p === 0 ? pm : po).has(`mmz${i}`), title: kind === 'mmz' ? `Main Monster Zone ${i + 1}` : 'Spell & Trap Zone' });
   };
-  const pile = (p: PlayerId, which: 'gy' | 'banished' | 'extra' | 'deck') => {
+  const pile = (p: PlayerId, which: PileKind) => {
     const ps = s.players[p]; const list = ps[which];
     const top = list.length ? s.cards[which === 'deck' || which === 'extra' ? list[0] : list[list.length - 1]] : null;
     const faceUp = which === 'gy' || which === 'banished' || (which === 'extra' && !!top?.faceUp);
-    return <Pile label={which === 'gy' ? 'GY' : which === 'banished' ? 'Banished' : which === 'extra' ? 'Extra' : 'Deck'} count={list.length} top={top} faceUp={faceUp} onClick={() => props.onOpenPile?.(p, which)} highlight={which === 'extra' && list.some((u) => s.cards[u].faceUp)} />;
-  };
-  const emz = (i: number) => { const uid = s.emz[i]; return <Zone kind="emz" label={`EMZ ${i === 0 ? 'L' : 'R'}`} uid={uid} s={s} selected={selected} hint={!!uid && hint.has(uid)} onSelect={onSelect} pointed={!uid && pm.has(`emz${i}`)} />; };
-  const fieldZone = (p: PlayerId) => <Zone label="Field" uid={s.players[p].field} s={s} selected={selected} onSelect={onSelect} />;
-  const empty = <div />;
-
-  if (phone) {
-    // 5 columns, piles as strips, Field Zone folded into the strips (rarely used by this deck).
+    const name = which === 'gy' ? 'GY' : which === 'banished' ? 'Banish' : which === 'extra' ? 'Extra' : 'Deck';
+    const full = which === 'gy' ? 'Graveyard' : which === 'banished' ? 'Banished cards' : which === 'extra' ? 'Extra Deck' : 'Deck';
+    const hot = which === 'extra' && list.some((u) => s.cards[u].faceUp);
     return (
-      <div className="mat w-full rounded-2xl p-2">
-        <PileStrip s={s} p={1} onOpenPile={props.onOpenPile} />
-        <div className="mt-2 grid grid-cols-5 gap-1.5">{[4, 3, 2, 1, 0].map((i) => zone(1, 'stz', i))}{[4, 3, 2, 1, 0].map((i) => zone(1, 'mmz', i))}</div>
-        <div className="my-2 grid grid-cols-5 gap-1.5">{empty}{emz(0)}<div className="flex items-center justify-center"><div className="h-8 w-8 rounded-full bg-[radial-gradient(circle_at_35%_35%,#f6f4ff,#8f5cf7_70%)] opacity-60 shadow-glow" /></div>{emz(1)}{empty}</div>
-        <div className="grid grid-cols-5 gap-1.5">{[0, 1, 2, 3, 4].map((i) => zone(0, 'mmz', i))}{[0, 1, 2, 3, 4].map((i) => zone(0, 'stz', i))}</div>
-        <div className="mt-2"><PileStrip s={s} p={0} onOpenPile={props.onOpenPile} /></div>
-      </div>
+      <button type="button" key={`${p}:${which}`} onClick={() => props.onOpenPile?.(p, which)} className={`zone zone-pile ${hot ? 'zone-pointed' : ''}`} aria-label={`${p === 0 ? 'Your' : "Opponent's"} ${full}: ${list.length} card${list.length === 1 ? '' : 's'}`}>
+        {top ? <CardTile inst={top} faceDown={!faceUp} fill static variant="field" className="pointer-events-none absolute inset-[3px] !h-auto !w-auto" /> : <span className="px-0.5 text-center">{name}</span>}
+        <span className="pile-count">{list.length}</span>
+        {top && <span className="absolute inset-x-[3px] bottom-[3px] z-10 rounded-b-[4px] bg-black/70 py-px text-center text-[0.5625rem] font-bold uppercase tracking-wider text-[#f2ede3]">{name}</span>}
+      </button>
     );
-  }
-  const w = props.compact ? 66 : 84;
+  };
+  const emz = (i: number) => { const uid = s.emz[i]; return slot(`emz:${i}`, uid, 'EMZ', 'zone-emz', { pointed: !uid && pm.has(`emz${i}`), title: 'Extra Monster Zone' }); };
+  const fieldZone = (p: PlayerId) => slot(`${p}:field`, s.players[p].field, 'Field', 'zone-field', { title: 'Field Zone' });
+  const half = (p: PlayerId) => {
+    const f = s.players[p].field ? s.cards[s.players[p].field!] : null;
+    const temple = !!f && f.faceUp && currentName(s, f.uid) === 'Temple of the Kings';
+    return { temple, art: f && f.faceUp ? cardArt(getCard(f.cardId)) : null };
+  };
+  const ho = half(1), hm = half(0);
+  const gap = phone ? 'gap-1' : 'gap-1.5';
+  const cols = { gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' };
+  const maxW = phone ? undefined : matWidth(props.compact);
+
   return (
-    <div className="mat mx-auto w-fit max-w-full overflow-x-auto rounded-3xl p-3">
-      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(7, ${w}px)`, gridAutoRows: `${Math.round(w * 1.4)}px` }}>
-        {pile(1, 'deck')}{[4, 3, 2, 1, 0].map((i) => zone(1, 'stz', i))}{pile(1, 'extra')}
-        {pile(1, 'gy')}{[4, 3, 2, 1, 0].map((i) => zone(1, 'mmz', i))}{fieldZone(1)}
-        {pile(0, 'banished')}{empty}{emz(0)}<div className="flex items-center justify-center"><div className="h-10 w-10 rounded-full bg-[radial-gradient(circle_at_35%_35%,#f6f4ff,#8f5cf7_70%)] opacity-60 shadow-glow" /></div>{emz(1)}{empty}{pile(1, 'banished')}
-        {fieldZone(0)}{[0, 1, 2, 3, 4].map((i) => zone(0, 'mmz', i))}{pile(0, 'gy')}
-        {pile(0, 'extra')}{[0, 1, 2, 3, 4].map((i) => zone(0, 'stz', i))}{pile(0, 'deck')}
+    <div className={`mat mx-auto w-full ${phone ? 'rounded-2xl p-1.5' : 'rounded-3xl p-2.5'}`} style={{ maxWidth: maxW }} aria-label="Duel field">
+      <div className={`mat-half ${ho.temple ? 'mat-temple' : ''} p-1`} aria-label={ho.temple ? "Opponent's half (Temple of the Kings)" : "Opponent's half"}>
+        {ho.art && <img className="mat-art" src={ho.art} alt="" aria-hidden />}
+        <div className={`grid ${gap}`} style={cols}>
+          {pile(1, 'deck')}{[4, 3, 2, 1, 0].map((i) => zone(1, 'stz', i))}{pile(1, 'extra')}
+          {pile(1, 'gy')}{[4, 3, 2, 1, 0].map((i) => zone(1, 'mmz', i))}{fieldZone(1)}
+        </div>
+      </div>
+      <div className={`grid ${gap} px-1 ${phone ? 'py-1' : 'py-1.5'}`} style={cols}>
+        {pile(1, 'banished')}<div />{emz(0)}
+        <div className="flex items-center justify-center" aria-hidden>
+          <div className={`flex items-center justify-center rounded-full ${phone ? 'h-7 w-7' : 'h-10 w-10'} ${s.turnPlayer === 0 ? 'bg-lapis-500/15 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.5)]' : 'bg-carnelian-500/15 shadow-[0_0_0_1px_rgb(var(--carn-400)/0.5)]'}`}>
+            <svg viewBox="0 0 100 60" className={phone ? 'w-5' : 'w-7'}><g fill="none" stroke="rgb(var(--gold-400))" strokeWidth="5" strokeLinecap="round"><path d="M38 29C28 21 14 19 3 21M38 37C28 33 16 33 6 35" /><path d="M62 29C72 21 86 19 97 21M62 37C72 33 84 33 94 35" /></g><circle cx="50" cy="32" r="10" fill="rgb(var(--gold-400))" /></svg>
+          </div>
+        </div>
+        {emz(1)}<div />{pile(0, 'banished')}
+      </div>
+      <div className={`mat-half ${hm.temple ? 'mat-temple' : ''} p-1`} aria-label={hm.temple ? 'Your half (Temple of the Kings)' : 'Your half'}>
+        {hm.art && <img className="mat-art" src={hm.art} alt="" aria-hidden />}
+        <div className={`grid ${gap}`} style={cols}>
+          {fieldZone(0)}{[0, 1, 2, 3, 4].map((i) => zone(0, 'mmz', i))}{pile(0, 'gy')}
+          {pile(0, 'extra')}{[0, 1, 2, 3, 4].map((i) => zone(0, 'stz', i))}{pile(0, 'deck')}
+        </div>
       </div>
     </div>
   );
 }
 
-export function Hand(props: { state: GameState; player: PlayerId; selected?: string | null; hintUids?: string[]; onSelect?: (uid: string) => void; hidden?: boolean; size?: 'sm' | 'md' | 'lg' }) {
+/** A player's hand. Your cards slide in when drawn or added; a crowded hand overlaps like a fan. */
+export function Hand(props: { state: GameState; player: PlayerId; selected?: string | null; hintUids?: string[]; onSelect?: (uid: string) => void; hidden?: boolean; size?: 'xs' | 'sm' | 'md' | 'lg'; actionable?: Map<string, 'act' | 'respond'>; fx?: FxFrame; emptyText?: string }) {
   const hand = props.state.players[props.player].hand;
   const hint = new Set(props.hintUids ?? []);
   const phone = useIsPhone();
+  const size = props.size ?? (phone ? 'sm' : 'md');
+  const crowded = hand.length > (phone ? 5 : 8);
+  const overlap = crowded ? (size === 'md' ? '-ml-5' : size === 'sm' ? '-ml-3' : '-ml-2') : '';
   return (
-    <div className={`flex items-end gap-2 py-2 ${phone ? 'overflow-x-auto px-1 scrollbar-thin' : 'flex-wrap justify-center'}`}>
-      {hand.length === 0 && <div className="w-full text-center text-xs text-moon-500">{props.player === 0 ? 'Your hand is empty' : "Opponent's hand is empty"}</div>}
-      {hand.map((u, i) => <div key={u} className="rise shrink-0" style={{ ['--i' as string]: i }}><CardTile inst={props.state.cards[u]} faceDown={props.hidden} size={props.size ?? 'md'} selected={props.selected === u} hint={hint.has(u)} onClick={() => props.onSelect?.(u)} title={props.hidden ? 'Opponent card' : getCard(props.state.cards[u].cardId).name} /></div>)}
+    <div className={`flex items-end py-2 ${crowded ? '' : 'gap-2'} ${phone ? 'no-scrollbar overflow-x-auto px-2' : 'flex-wrap justify-center'} ${crowded && phone ? 'justify-start' : 'justify-center'}`} aria-label={props.player === 0 ? `Your hand, ${hand.length} cards` : `Opponent's hand, ${hand.length} cards`}>
+      {hand.length === 0 && <div className="w-full py-3 text-center text-xs text-ink-400">{props.emptyText ?? (props.player === 0 ? 'Your hand is empty' : "Opponent's hand is empty")}</div>}
+      {hand.map((u, i) => {
+        const drawn = props.fx?.draw.has(u);
+        const sel = props.selected === u;
+        return (
+          <div key={u} className={`relative shrink-0 transition-transform duration-200 ease-out ${i > 0 ? overlap : ''} ${drawn ? 'fx-draw' : ''} ${sel ? 'z-10 -translate-y-2' : ''}`} style={{ ['--i' as string]: drawn ? [...props.fx!.draw].indexOf(u) : 0 }}>
+            <CardTile inst={props.state.cards[u]} faceDown={props.hidden} size={size} selected={sel} hint={hint.has(u)} onClick={props.onSelect ? () => props.onSelect!(u) : undefined} static={!props.onSelect} actionable={props.actionable?.get(u) ?? false} title={props.hidden ? 'Opponent card' : getCard(props.state.cards[u].cardId).name} />
+          </div>
+        );
+      })}
     </div>
   );
 }

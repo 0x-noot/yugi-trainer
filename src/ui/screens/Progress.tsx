@@ -1,4 +1,4 @@
-import { useStore } from '../store';
+import { useStore, rankOf } from '../store';
 import { SKILLS } from '../../progression/skills';
 import { navigate, href } from '../router';
 import { composeSession } from '../../puzzles/engine';
@@ -7,8 +7,23 @@ import { getCard } from '../../cards';
 import { CURATED } from '../../puzzles/curated';
 import { learningPath } from '../../progression/path';
 import { questionById, dueJudge } from '../../judge/bank';
+import { Icon, type IconName } from '../components/Icon';
+import { EmptyState, PageHeader, Section, Stat, Track } from '../components/ui';
+import { extraRoute } from '../routes';
 
-const BADGES: Record<string, string> = { wings: 'Wings (orientation complete)', '10-lethals': '10 Lethals Found', 'dominus-apprentice': 'Dominus Apprentice', 'summon-stopper': 'Summon Stopper', 'verdict-bearer': 'Verdict Bearer', 'serpent-tamer': 'Serpent Tamer', 'core-lines': 'Core Lines Mastered', 'judge-apprentice': 'Judge Apprentice', 'locals-ready': 'Locals-ready' };
+const BADGES: { id: string; name: string; desc: string; icon: IconName }[] = [
+  { id: 'wings', name: 'Wings', desc: 'Orientation complete', icon: 'sparkle' },
+  { id: 'dominus-apprentice', name: 'Dominus Apprentice', desc: 'Optimal on a Dominus puzzle', icon: 'hand' },
+  { id: 'summon-stopper', name: 'Summon Stopper', desc: 'Optimal on a Summon-negation puzzle', icon: 'ban' },
+  { id: 'verdict-bearer', name: 'Verdict Bearer', desc: 'Optimal on a Verdict of Anubis puzzle', icon: 'scale' },
+  { id: 'serpent-tamer', name: 'Serpent Tamer', desc: 'Optimal on a Divine Serpent puzzle', icon: 'zap' },
+  { id: '10-lethals', name: '10 Lethals Found', desc: 'Ten lethal puzzles solved', icon: 'swords' },
+  { id: 'core-lines', name: 'Core Lines Mastered', desc: 'All three lines at level 4', icon: 'refresh' },
+  { id: 'judge-apprentice', name: 'Judge Apprentice', desc: '50 answers at 80%+', icon: 'book' },
+  { id: 'locals-ready', name: 'Locals-ready', desc: 'The Checkride, passed', icon: 'trophy' },
+];
+const ratingPct = (r: number) => Math.min(1, Math.max(0.02, (r - 500) / 1300));
+
 export default function Progress() {
   const progress = useStore((s) => s.progress);
   const st = progress.stats;
@@ -19,21 +34,60 @@ export default function Progress() {
   const conceptsDue = [
     ...progress.reviews.filter((r) => r.due <= Date.now()).map((r) => CURATED.find((p) => p.id === r.id)?.title),
     ...dueJudge(progress.judge).map((id) => { const q = questionById(id); return q ? `Ruling: ${q.kind === 'mc' ? q.prompt.slice(0, 80) : q.declared.action.slice(0, 80)}…` : undefined; }),
-  ].filter(Boolean);
-  const path = learningPath(progress);
-  const Stat = (p: { k: string; v: string | number }) => <div className="rounded-2xl bg-white/[0.05] p-4 hairline"><div className="label">{p.k}</div><div className="mt-1 font-display text-2xl tabular-nums text-moon-100">{p.v}</div></div>;
+  ].filter(Boolean) as string[];
+  const path = learningPath(progress, { duelAvailable: !!extraRoute('duel') });
+  const rank = rankOf(progress.globalRating);
+  const rating = (id: string) => progress.ratings[id] ?? 1000;
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 rise"><div><div className="eyebrow">Progress</div><h1 className="font-display text-3xl">Training Dashboard</h1></div><span className="chip-gold text-sm">Global rating {progress.globalRating}</span></div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-        <Stat k="Hands practiced" v={st.handsPracticed} /><Stat k="Starter recognition" v={`${pct(st.startsCorrect, st.startsTotal)}%`} /><Stat k="Combo success" v={`${pct(st.combosDone, st.combosAttempted)}%`} /><Stat k="Hints used" v={st.hintsUsed} /><Stat k="Interruptions played through" v={`${st.interruptionsPlayedThrough}/${st.interruptionsPlayedThrough + st.interruptionsFailed}`} /><Stat k="Illegal attempts" v={st.illegalAttempts} /><Stat k="Lethal solved" v={st.lethalSolved} /><Stat k="Missed lethal" v={st.lethalMissed} /><Stat k="Puzzles" v={`${st.puzzlesSolved}/${st.puzzlesAttempted}`} /><Stat k="Daily sessions" v={st.dailySessions} /><Stat k="Checkrides" v={progress.checkrides.length} /><Stat k="Badges" v={progress.badges.length} />
+    <div className="space-y-8">
+      <PageHeader eyebrow="Progress" title="Training dashboard" actions={<span className="chip-gold"><Icon name="trophy" size={14} />{rank.title} · <span className="tabular-nums">{progress.globalRating}</span></span>} />
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        <Stat label="Puzzles solved" value={`${st.puzzlesSolved}/${st.puzzlesAttempted}`} tone="gold" />
+        <Stat label="Hands practiced" value={st.handsPracticed} />
+        <Stat label="Starter recognition" value={`${pct(st.startsCorrect, st.startsTotal)}%`} />
+        <Stat label="Combo success" value={`${pct(st.combosDone, st.combosAttempted)}%`} />
+        <Stat label="Interruptions played through" value={`${st.interruptionsPlayedThrough}/${st.interruptionsPlayedThrough + st.interruptionsFailed}`} />
+        <Stat label="Lethal found" value={`${st.lethalSolved}`} hint={`${st.lethalMissed} missed`} />
+        <Stat label="Hints used" value={st.hintsUsed} />
+        <Stat label="Illegal attempts" value={st.illegalAttempts} tone={st.illegalAttempts ? 'bad' : undefined} />
+        <Stat label="Daily sessions" value={st.dailySessions} />
+        <Stat label="Checkrides" value={progress.checkrides.length} />
+        <Stat label="Badges" value={`${progress.badges.length}/${BADGES.length}`} tone="lapis" />
+        <Stat label="Active days" value={progress.activityDays?.length ?? 0} />
       </div>
-      <div className="panel p-5"><div className="mb-3 font-display text-lg">Flight plan</div><div className="grid gap-2 sm:grid-cols-3">{path.map((st) => <a key={st.id} href={href(st.route, st.params)} className="rounded-xl bg-white/[0.04] p-3 text-sm hairline hover:bg-white/[0.08]"><div className="flex items-center justify-between"><span className="font-semibold text-moon-100">{st.done ? '✓ ' : ''}{st.title}</span><span className="text-xs tabular-nums text-moon-400">{Math.round(st.progress * 100)}%</span></div><div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-luna-500 to-luna-300" style={{ width: `${Math.round(st.progress * 100)}%` }} /></div><div className="mt-1 text-xs text-moon-400">{st.detail}</div></a>)}</div></div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="panel p-5"><div className="mb-3 font-display text-lg">Skill ratings</div>{SKILLS.filter((s) => s.group === 'puzzle').map((s) => { const r = progress.ratings[s.id] ?? 1000; return <div key={s.id} className="flex items-center gap-2 py-1 text-sm"><span className="w-56 truncate text-moon-200">{s.name}</span><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-luna-500 to-luna-300 transition-[width] duration-700" style={{ width: `${Math.min(100, Math.max(2, ((r - 500) / 1300) * 100))}%` }} /></div><span className="w-12 text-right tabular-nums text-moon-100">{r}</span></div>; })}</div>
-        <div className="panel p-5"><div className="mb-3 font-display text-lg">Competencies</div>{SKILLS.filter((s) => s.group === 'competency').map((s) => { const r = progress.ratings[s.id] ?? 1000; return <div key={s.id} className="flex items-center gap-2 py-1 text-sm"><span className="w-56 truncate text-moon-200">{s.name}</span><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-sky-600 to-sky-300 transition-[width] duration-700" style={{ width: `${Math.min(100, Math.max(2, ((r - 500) / 1300) * 100))}%` }} /></div><span className="w-12 text-right tabular-nums text-moon-100">{r}</span></div>; })}<div className="mt-2 text-xs text-moon-400">Checkrides: {progress.checkrides.length ? progress.checkrides.join(', ') : 'none yet'} · Badges: {progress.badges.map((b) => BADGES[b] ?? b).join(', ') || 'none yet'}</div></div>
-        <div className="panel p-5"><div className="mb-3 font-display text-lg">Mistake library</div><p className="mb-2 text-xs text-moon-400">Click a mistake to launch a targeted set.</p>{mistakes.length ? mistakes.map((m) => <button key={m.tag} className="mb-1 flex w-full items-center justify-between rounded-lg border border-white/10 px-3 py-1.5 text-left text-sm hover:bg-white/5" onClick={() => drill(m.tag)}><span>{m.tag.replace(/-/g, ' ')}</span><span className="chip">×{m.count}</span></button>) : <div className="text-sm text-moon-400">No recorded mistakes yet.</div>}</div>
-        <div className="panel p-5"><div className="mb-3 font-display text-lg">Cards most often misplayed</div>{misplayed.length ? misplayed.map(([id, n]) => <div key={id} className="flex justify-between text-sm"><a className="text-luna-300" href={href('library', { id })}>{getCard(id).name}</a><span>×{n}</span></div>) : <div className="text-sm text-moon-400">—</div>}<div className="mt-3 font-display">Concepts due for review</div>{conceptsDue.length ? conceptsDue.map((t) => <div key={t} className="text-sm">{t}</div>) : <div className="text-sm text-moon-400">Nothing due.</div>}</div>
+
+      <Section eyebrow="Badges" title="Wings and medals">
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9">
+          {BADGES.map((b) => { const on = progress.badges.includes(b.id) || (b.id === 'locals-ready' && progress.checkrides.includes('locals-ready')); return (
+            <div key={b.id} className={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center ${on ? 'bg-gold-400/10 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.45)]' : 'bg-white/[0.03] shadow-[0_0_0_1px_var(--hairline)]'}`} title={b.desc}>
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${on ? 'bg-gradient-to-b from-gold-300 to-gold-500 text-[#2a1e06] shadow-gold' : 'bg-white/[0.06] text-ink-500'}`}><Icon name={on ? b.icon : 'lock'} size={20} /></span>
+              <span className={`text-xs font-semibold leading-tight ${on ? 'text-ink-100' : 'text-ink-400'}`}>{b.name}</span>
+            </div>); })}
+        </div>
+      </Section>
+
+      <Section eyebrow="Flight plan" title="Where you are">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">{path.map((p) => <a key={p.id} href={href(p.route, p.params)} className="tile p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 font-semibold text-ink-100">{p.done && <Icon name="check" size={16} className="text-emerald-300" />}{p.title}</span><span className="text-xs tabular-nums text-ink-400">{Math.round(p.progress * 100)}%</span></div><Track value={p.progress} tone={p.done ? 'good' : 'lapis'} className="mt-2" label={`${p.title} progress`} /><div className="mt-1.5 text-xs text-ink-400">{p.detail}</div></a>)}</div>
+      </Section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Section eyebrow="Puzzle skills" title="Ratings">
+          <div className="panel space-y-3 p-5">{SKILLS.filter((s) => s.group === 'puzzle').map((s) => <div key={s.id}><div className="flex items-baseline justify-between gap-2 text-sm"><span className="truncate text-ink-200">{s.name}</span><span className="font-num text-ink-100">{rating(s.id)}</span></div><Track value={ratingPct(rating(s.id))} className="mt-1" label={`${s.name} rating`} /></div>)}</div>
+        </Section>
+        <Section eyebrow="Competencies" title="Beyond puzzles">
+          <div className="panel space-y-3 p-5">{SKILLS.filter((s) => s.group === 'competency').map((s) => <div key={s.id}><div className="flex items-baseline justify-between gap-2 text-sm"><span className="truncate text-ink-200">{s.name}</span><span className="font-num text-ink-100">{rating(s.id)}</span></div><Track value={ratingPct(rating(s.id))} tone="sky" className="mt-1" label={`${s.name} rating`} /></div>)}</div>
+        </Section>
+        <Section eyebrow="Mistake library" title="Drill what went wrong">
+          {mistakes.length ? <div className="panel p-2">{mistakes.map((m) => <button key={m.tag} className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-white/[0.05]" onClick={() => drill(m.tag)}><span className="flex items-center gap-2 capitalize text-ink-100"><Icon name="target" size={15} className="text-rose-300" />{m.tag.replace(/^gotcha-/, '').replace(/-/g, ' ')}</span><span className="flex items-center gap-2"><span className="chip chip-sm tabular-nums">×{m.count}</span><Icon name="chevron-right" size={15} className="text-ink-500" /></span></button>)}</div> : <EmptyState icon="sparkle" title="No recorded mistakes yet" body="Missed puzzles land here; tap one to launch a targeted set." />}
+        </Section>
+        <Section eyebrow="Review" title="Cards and concepts">
+          <div className="panel p-5">
+            <div className="label">Most often misplayed</div>
+            {misplayed.length ? <ul className="mt-2 space-y-1">{misplayed.map(([id, n]) => <li key={id} className="flex items-center justify-between text-sm"><a className="link" href={href('library', { id })}>{getCard(id).name}</a><span className="tabular-nums text-ink-400">×{n}</span></li>)}</ul> : <div className="mt-2 text-sm text-ink-400">Nothing yet.</div>}
+            <div className="label mt-5">Due for review</div>
+            {conceptsDue.length ? <ul className="mt-2 space-y-1.5">{conceptsDue.map((t) => <li key={t} className="flex gap-2 text-sm leading-snug text-ink-200"><Icon name="refresh" size={14} className="mt-0.5 shrink-0 text-ink-400" />{t}</li>)}</ul> : <div className="mt-2 text-sm text-ink-400">Nothing due.</div>}
+          </div>
+        </Section>
       </div>
     </div>
   );

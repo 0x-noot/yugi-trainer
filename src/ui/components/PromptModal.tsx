@@ -1,55 +1,57 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Prompt, GameState } from '../../engine/types';
 import { CardTile } from './CardTile';
+import { Dialog } from './ui';
+import { Icon } from './Icon';
+import { useIsPhone } from '../useMedia';
 
+/**
+ * A decision the engine is waiting for (ctx.choose): pick cards or options. Single choice answers on tap;
+ * multi-choice shows a counter and Confirm. Cancel only when the caller can cancel the pending command.
+ */
 export function PromptModal(props: { prompt: Prompt; state: GameState; error?: string; onAnswer: (v: unknown) => void; onCancel?: () => void }) {
   const { prompt } = props;
+  const phone = useIsPhone();
   const multi = prompt.max > 1;
   const [picked, setPicked] = useState<number[]>([]);
   useEffect(() => setPicked([]), [prompt.key, prompt.title]);
   const groups = useMemo(() => { const g = new Map<string, number[]>(); prompt.options.forEach((o, i) => { const k = o.group ?? ''; g.set(k, [...(g.get(k) ?? []), i]); }); return [...g.entries()]; }, [prompt]);
   const submit = () => props.onAnswer(picked.map((i) => prompt.options[i].value));
+  const toggle = (i: number) => (multi ? setPicked(picked.includes(i) ? picked.filter((x) => x !== i) : picked.length < prompt.max ? [...picked, i] : picked) : props.onAnswer(prompt.options[i].value));
+  const range = prompt.min === prompt.max ? `${prompt.min}` : `${prompt.min}–${prompt.max}`;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-2 sm:items-center sm:p-3" role="dialog" aria-modal>
-      <div className="panel-strong pop max-h-[88vh] w-full max-w-3xl overflow-hidden">
-        <div className="flex items-start justify-between gap-3 px-5 py-4" style={{ boxShadow: '0 1px 0 rgba(255,255,255,0.08)' }}>
-          <div>
-            <div className="eyebrow">{multi ? `Choose ${prompt.min === prompt.max ? prompt.min : `${prompt.min}–${prompt.max}`}` : 'Choose 1'}</div>
-            <h3 className="mt-1 font-display text-xl text-moon-100">{prompt.title}</h3>
-            {props.error && <div className="mt-1 text-sm text-rose-200">⛔ {props.error}</div>}
-          </div>
-          {props.onCancel && <button className="btn-ghost" onClick={props.onCancel}>Cancel</button>}
-        </div>
-        <div className="scrollbar-thin max-h-[62vh] overflow-y-auto px-5 py-4">
-          {groups.map(([g, idxs]) => (
-            <div key={g} className="mb-3">
-              {g && <div className="label mb-2">{g}</div>}
-              <div className="flex flex-wrap gap-3">
-                {idxs.map((i) => {
-                  const o = prompt.options[i];
-                  const sel = picked.includes(i);
-                  if (o.uid && props.state.cards[o.uid]) {
-                    return (
-                      <div key={i} className="rise flex w-24 flex-col items-center gap-1.5 sm:w-28" style={{ ['--i' as string]: i }}>
-                        <CardTile cardId={props.state.cards[o.uid].cardId} inst={{ ...props.state.cards[o.uid], position: null, faceUp: true }} size="md" className="sm:!w-36" selected={sel} onClick={() => (multi ? setPicked(sel ? picked.filter((x) => x !== i) : [...picked, i]) : props.onAnswer(o.value))} />
-                        <span className="w-full truncate text-center text-xs font-medium text-moon-100">{o.label}</span>
-                        {o.hint && <span className="text-center text-2xs text-moon-400">{o.hint}</span>}
-                      </div>
-                    );
-                  }
-                  return <button key={i} className={`${sel ? 'btn-primary' : 'btn-ghost'} max-w-full whitespace-normal text-left`} onClick={() => (multi ? setPicked(sel ? picked.filter((x) => x !== i) : [...picked, i]) : props.onAnswer(o.value))}>{o.label}{o.hint ? <span className="text-xs text-moon-400"> — {o.hint}</span> : null}</button>;
-                })}
-              </div>
+    <Dialog title={prompt.title} eyebrow={multi ? `Choose ${range}` : 'Choose 1'} onClose={props.onCancel} size="lg" dismissable={!!props.onCancel} z={65}
+      footer={multi ? <><span className="mr-auto text-sm tabular-nums text-ink-300">{picked.length} of {range} selected</span>{props.onCancel && <button className="btn-ghost" onClick={props.onCancel}>Cancel</button>}<button className="btn-primary" disabled={picked.length < prompt.min || picked.length > prompt.max} onClick={submit}>Confirm</button></> : props.onCancel ? <button className="btn-ghost" onClick={props.onCancel}>Cancel</button> : undefined}>
+      {props.error && <div className="mb-3 flex items-center gap-2 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-200 shadow-[0_0_0_1px_rgb(var(--rose-400)/0.4)]"><Icon name="ban" size={16} />{props.error}</div>}
+      {groups.map(([g, idxs]) => (
+        <div key={g} className="mb-4 last:mb-0">
+          {g && <div className="label mb-2">{g}</div>}
+          {idxs.some((i) => prompt.options[i].uid && props.state.cards[prompt.options[i].uid!]) ? (
+            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+              {idxs.map((i) => {
+                const o = prompt.options[i];
+                const sel = picked.includes(i);
+                const inst = o.uid ? props.state.cards[o.uid] : undefined;
+                if (!inst) return <button key={i} className={`option col-span-3 sm:col-span-4 md:col-span-5 ${sel ? 'option-selected' : ''}`} onClick={() => toggle(i)}>{o.label}{o.hint && <span className="text-sm text-ink-400"> — {o.hint}</span>}</button>;
+                return (
+                  <div key={i} className="rise flex flex-col items-center gap-1.5" style={{ ['--i' as string]: Math.min(i, 10) }}>
+                    <div className="relative w-full">
+                      <CardTile inst={{ ...inst, position: null, faceUp: true, negated: undefined }} fill={false} size={phone ? 'sm' : 'md'} className="!w-full" selected={sel} onClick={() => toggle(i)} ariaLabel={`${o.label}${o.hint ? `, ${o.hint}` : ''}${sel ? ', selected' : ''}`} />
+                      {sel && <span className="pop absolute -right-1.5 -top-1.5 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-lapis-500 text-on-accent shadow"><Icon name="check" size={14} strokeWidth={2.5} /></span>}
+                    </div>
+                    <span className="line-clamp-2 w-full text-center text-xs font-medium leading-tight text-ink-100">{o.label}</span>
+                    {o.hint && <span className="text-center text-2xs text-ink-400">{o.hint}</span>}
+                  </div>
+                );
+              })}
             </div>
-          ))}
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {idxs.map((i) => { const o = prompt.options[i]; const sel = picked.includes(i); return <button key={i} className={`option flex items-center gap-2 ${sel ? 'option-selected' : ''}`} onClick={() => toggle(i)}>{multi && <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${sel ? 'bg-lapis-500 text-on-accent' : 'shadow-[inset_0_0_0_1.5px_var(--hairline-strong)]'}`}>{sel && <Icon name="check" size={13} strokeWidth={2.5} />}</span>}<span className="min-w-0">{o.label}{o.hint ? <span className="block text-sm text-ink-400">{o.hint}</span> : null}</span></button>; })}
+            </div>
+          )}
         </div>
-        {multi && (
-          <div className="flex items-center justify-between px-5 py-3" style={{ boxShadow: '0 -1px 0 rgba(255,255,255,0.08)' }}>
-            <span className="text-sm text-moon-200">{picked.length} selected</span>
-            <button className="btn-primary" disabled={picked.length < prompt.min || picked.length > prompt.max} onClick={submit}>Confirm</button>
-          </div>
-        )}
-      </div>
-    </div>
+      ))}
+    </Dialog>
   );
 }

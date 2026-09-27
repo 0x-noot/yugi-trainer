@@ -1,13 +1,29 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0d1a" />
+    <meta name="theme-color" content="#090c12" />
+    <meta name="description" content="Duel Flight School: a deterministic Yu-Gi-Oh! trainer that takes you from returner to locals-ready with Primite Odion." />
     <title>Duel Flight School</title>
+    <script>
+      // Apply the saved theme before first paint (Settings → Appearance mirrors it here).
+      (function () {
+        try {
+          var pref = localStorage.getItem('dfs-theme') || 'system';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', dark ? '#090c12' : '#f1ebe0');
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Marcellus&display=swap" />
   </head>
-  <body class="bg-night-900 text-moon-100">
+  <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

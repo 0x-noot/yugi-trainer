@@ -7,6 +7,8 @@ import { step as engineStep, answer as engineAnswer, settle } from '../../engine
 import type { Command, GameState } from '../../engine/types';
 import { GameTable, type CoachMessage } from '../components/GameTable';
 import { CardArt } from '../components/CardTile';
+import { Icon } from '../components/Icon';
+import { BackLink, EmptyState, PageHeader, Segmented, Track } from '../components/ui';
 import { useStore } from '../store';
 import { href, navigate } from '../router';
 import { CardRow, SourcesLine } from './CurriculumParts';
@@ -22,18 +24,23 @@ export default function MatchupLab(props: { id?: string }) {
   const studied = useStore((s) => s.progress.curriculum.matchupsStudied);
   const practiced = useStore((s) => s.progress.curriculum.matchupsPracticed);
   if (m) return <MatchupPage m={m} />;
+  if (props.id) return <EmptyState icon="swords" title="Unknown matchup" body={`There is no deck "${props.id}".`} action={<a className="btn-primary" href={href('matchups')}>All matchups</a>} />;
+  const maxShare = Math.max(...MATCHUPS.map((x) => x.fieldShare));
   return (
-    <div className="space-y-4">
-      <div className="rise"><div className="eyebrow">Matchup Lab</div><h1 className="font-display text-3xl">Know the eight decks at your locals</h1><p className="mt-1 max-w-2xl text-base text-moon-200">What each meta deck does, where it chokes, what you Set and what you hold, and your side plan. Full decks (M1–M3) play their real lines against you in practice.</p></div>
+    <div className="space-y-6">
+      <PageHeader eyebrow="Matchup Lab" title="Know the eight decks at your locals" subtitle="What each meta deck does, where it chokes, what you Set and what you hold, and your side plan. Full decks (M1–M3) play their real lines against you in practice." />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {MATCHUPS.map((x, i) => (
-          <a key={x.id} href={href('matchups', { id: x.id })} className="panel group relative min-h-[9rem] overflow-hidden p-4 transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-glow rise" style={{ ['--i' as string]: i }}>
-            <CardArt cardId={artOf(x.id)} className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.35} />
-            <div className="absolute inset-0 bg-gradient-to-r from-night-800 via-night-800/90 to-night-800/30" />
-            <div className="relative">
-              <div className="flex items-center gap-2"><span className="font-display text-sm text-moon-400">{x.id}</span><span className={x.fidelity === 'full' ? 'chip-luna !min-h-0 !px-2 !py-0.5 text-2xs' : 'chip !min-h-0 !px-2 !py-0.5 text-2xs'}>{x.fidelity === 'full' ? 'Full' : 'Lite'}</span>{studied.includes(x.id) && <span className="text-2xs text-emerald-300">✓ studied</span>}{practiced.includes(x.id) && <span className="text-2xs text-gold-300">★ practiced</span>}</div>
-              <div className="mt-1 font-display text-lg leading-tight">{x.name}</div>
-              <div className="mt-1 text-xs text-moon-300">{pct(x.fieldShare)} of the field</div>
+          <a key={x.id} href={href('matchups', { id: x.id })} className="tile group rise flex min-h-[10.5rem] flex-col p-4" style={{ ['--i' as string]: i }}>
+            <CardArt cardId={artOf(x.id)} className="absolute inset-y-0 right-0 h-full w-[55%] transition-transform duration-500 ease-out group-hover:scale-[1.04]" opacity={0.45} />
+            <div className="tile-scrim absolute inset-0" />
+            <div className="relative flex h-full flex-col">
+              <div className="flex items-center gap-2"><span className="font-num text-sm text-ink-400">{x.id}</span><span className={x.fidelity === 'full' ? 'chip-lapis chip-sm' : 'chip chip-sm'} title={x.fidelity === 'full' ? 'Real card effects + line AI' : 'Real card data + scripted events'}>{x.fidelity === 'full' ? 'Full' : 'Lite'}</span></div>
+              <div className="mt-1.5 max-w-[80%] font-display text-lg leading-tight text-ink-100">{x.name}</div>
+              <div className="mt-auto pt-3">
+                <div className="flex items-center gap-2"><Track value={x.fieldShare / maxShare} tone="gold" className="flex-1" label={`${x.name} field share`} /><span className="text-xs tabular-nums text-ink-300">{pct(x.fieldShare)}</span></div>
+                <div className="mt-1.5 flex gap-2 text-2xs font-semibold">{studied.includes(x.id) && <span className="inline-flex items-center gap-1 text-emerald-300"><Icon name="check" size={12} />studied</span>}{practiced.includes(x.id) && <span className="inline-flex items-center gap-1 text-gold-300"><Icon name="star" size={12} />practiced</span>}</div>
+              </div>
             </div>
           </a>
         ))}
@@ -49,42 +56,37 @@ function MatchupPage(props: { m: MatchupEntry }) {
   const [tab, setTab] = useState<'overview' | 'lines' | 'plan' | 'side' | 'practice'>('overview');
   const full = m.fidelity === 'full';
   return (
-    <div className="space-y-4">
-      <a className="text-sm text-luna-300" href={href('matchups')}>← Matchup Lab</a>
-      <section className="panel-strong relative overflow-hidden rise">
-        <CardArt cardId={artOf(m.id)} className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.4} fade />
-        <div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" />
-        <div className="relative p-5">
-          <div className="eyebrow">{m.id} · {full ? 'Full: real card effects + line AI' : 'Lite: data + scripted events (Stage 3)'} · {pct(m.fieldShare)} of the field · {pct(m.topCutShare)} of top cuts</div>
-          <h1 className="mt-1 font-display text-3xl">{m.name}</h1>
-          <div className="mt-2 max-w-2xl space-y-1 text-base text-moon-200">{m.identity.map((x, i) => <p key={i}>{x}</p>)}</div>
-          <div className="mt-2 text-xs text-moon-400">Representative list: {m.representative.placement}, {m.representative.event} ({m.representative.date})</div>
-        </div>
-      </section>
-      <div className="flex flex-wrap gap-2">{([['overview', 'Choke points'], ['lines', 'Their lines'], ['plan', 'Your plan'], ['side', 'Side deck'], ['practice', 'Practice their turn']] as const).map(([k, l]) => <button key={k} className={tab === k ? 'chip-luna' : 'chip hover:bg-white/10'} onClick={() => setTab(k)}>{l}</button>)}</div>
+    <div className="space-y-5">
+      <BackLink to="matchups" label="Matchup Lab" />
+      <PageHeader eyebrow={`${m.id} · ${pct(m.fieldShare)} of the field · ${pct(m.topCutShare)} of top cuts`} title={m.name} art={artOf(m.id)} compact>
+        <div className="mt-2 flex flex-wrap gap-1.5"><span className={full ? 'chip-lapis chip-sm' : 'chip chip-sm'}>{full ? 'Full: real card effects + line AI' : 'Lite: real data + scripted events'}</span></div>
+        <div className="mt-3 max-w-2xl space-y-1.5 text-base leading-relaxed text-ink-200">{m.identity.map((x, i) => <p key={i}>{x}</p>)}</div>
+        <div className="mt-3 text-xs text-ink-400">Representative list: {m.representative.placement}, {m.representative.event} ({m.representative.date})</div>
+      </PageHeader>
+      <Segmented label="Section" scroll value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Choke points' }, { value: 'lines', label: 'Their lines' }, { value: 'plan', label: 'Your plan' }, { value: 'side', label: 'Side deck' }, { value: 'practice', label: <><Icon name="play" size={12} />Practice their turn</> }]} />
       {tab === 'overview' && (
         <div className="space-y-3">
-          {m.chokePoints.map((c, i) => <div key={i} className="panel p-4"><div className="font-display text-lg">{c.step}</div><div className="mt-1 text-sm text-moon-200">{c.why}</div><div className="mt-2 space-y-1 text-sm">{c.odionAnswers.map((a, j) => <div key={j}><span className="font-semibold text-emerald-200">{a.card}</span> — <span className="text-moon-200">{a.how}</span></div>)}</div><div className="mt-2 text-xs text-moon-400">If they play through it: {c.playThrough}</div></div>)}
-          {m.dangerCards.length > 0 && <div className="panel p-4"><div className="eyebrow !text-rose-300">Danger cards</div>{m.dangerCards.map((d, i) => <div key={i} className="mt-1 text-sm"><span className="font-semibold text-rose-200">{d.card}</span> — {d.why}</div>)}</div>}
+          {m.chokePoints.map((c, i) => <div key={i} className="panel rise p-5" style={{ ['--i' as string]: i }}><div className="flex items-start gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-400/15 font-num text-sm text-gold-200">{i + 1}</span><div className="min-w-0"><div className="font-display text-lg leading-snug text-ink-100">{c.step}</div><div className="mt-1 text-sm leading-relaxed text-ink-300">{c.why}</div></div></div><div className="mt-3 space-y-1.5">{c.odionAnswers.map((a, j) => <div key={j} className="flex gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm"><Icon name="shield" size={16} className="mt-0.5 shrink-0 text-emerald-300" /><span><span className="font-semibold text-emerald-200">{a.card}</span> <span className="text-ink-200">— {a.how}</span></span></div>)}</div><div className="mt-2 text-xs text-ink-400">If they play through it: {c.playThrough}</div></div>)}
+          {m.dangerCards.length > 0 && <div className="panel p-5"><div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-rose-300"><Icon name="alert" size={14} />Danger cards</div><div className="mt-2 space-y-1.5">{m.dangerCards.map((d, i) => <div key={i} className="text-sm leading-relaxed"><span className="font-semibold text-rose-200">{d.card}</span> <span className="text-ink-300">— {d.why}</span></div>)}</div></div>}
           <SourcesLine sources={m.sources} />
         </div>
       )}
       {tab === 'lines' && (
         <div className="space-y-3">
-          {m.lines.map((l) => <details key={l.id} className="panel p-4" open={l === m.lines[0]}><summary className="cursor-pointer font-display text-lg">{l.name} <span className="text-sm text-moon-400">· needs {l.needs.join(' + ')}</span></summary><Steps steps={l.steps} /><div className="mt-3 rounded-xl bg-white/5 p-3 text-sm hairline"><span className="eyebrow">End board · </span>{[...l.endBoard.monsters, ...l.endBoard.spellTraps].join(', ')}<div className="text-moon-300">Hand after: {l.endBoard.handAfter}</div>{l.endBoard.interruptions.length > 0 && <div className="text-moon-300">Interruptions: {l.endBoard.interruptions.join('; ')}</div>}</div></details>)}
-          <details className="panel p-4"><summary className="cursor-pointer font-display text-lg">Going second: how they break your board</summary><Steps steps={m.goingSecondPlan} /></details>
+          {m.lines.map((l) => <details key={l.id} className="panel group p-5" open={l === m.lines[0]}><summary className="flex cursor-pointer list-none items-start justify-between gap-2 [&::-webkit-details-marker]:hidden"><span><span className="font-display text-lg text-ink-100">{l.name}</span><span className="mt-0.5 block text-sm text-ink-400">needs {l.needs.join(' + ')}</span></span><Icon name="chevron-down" size={18} className="mt-1 shrink-0 text-ink-400 transition-transform duration-200 group-open:rotate-180" /></summary><Steps steps={l.steps} /><div className="mt-3 rounded-xl bg-white/[0.04] p-3 text-sm shadow-[0_0_0_1px_var(--hairline)]"><span className="eyebrow">End board · </span>{[...l.endBoard.monsters, ...l.endBoard.spellTraps].join(', ')}<div className="text-ink-300">Hand after: {l.endBoard.handAfter}</div>{l.endBoard.interruptions.length > 0 && <div className="text-ink-300">Interruptions: {l.endBoard.interruptions.join('; ')}</div>}</div></details>)}
+          <details className="panel group p-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden"><span className="font-display text-lg text-ink-100">Going second: how they break your board</span><Icon name="chevron-down" size={18} className="shrink-0 text-ink-400 transition-transform duration-200 group-open:rotate-180" /></summary><Steps steps={m.goingSecondPlan} /></details>
         </div>
       )}
       {tab === 'plan' && (
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="panel p-4"><div className="eyebrow">Going first</div><div className="mt-2 text-sm font-semibold text-moon-100">Set</div><CardRow names={m.odionGoingFirst.set} size="sm" /><div className="mt-2 text-sm font-semibold text-moon-100">Hold</div><CardRow names={m.odionGoingFirst.hold} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-moon-200">{m.odionGoingFirst.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
-          <div className="panel p-4"><div className="eyebrow">Going second</div><div className="mt-2 text-sm font-semibold text-moon-100">Hand trap targets</div><ul className="list-disc pl-5 text-sm text-moon-200">{m.odionGoingSecond.handTrapTargets.map((x, i) => <li key={i}>{x}</li>)}</ul><div className="mt-2 text-sm font-semibold text-moon-100">Breakers</div><CardRow names={m.odionGoingSecond.breakers} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-moon-200">{m.odionGoingSecond.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+          <div className="panel p-5"><div className="eyebrow">Going first</div><div className="mt-2 text-sm font-semibold text-ink-100">Set</div><CardRow names={m.odionGoingFirst.set} size="sm" /><div className="mt-2 text-sm font-semibold text-ink-100">Hold</div><CardRow names={m.odionGoingFirst.hold} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-200">{m.odionGoingFirst.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+          <div className="panel p-5"><div className="eyebrow">Going second</div><div className="mt-2 text-sm font-semibold text-ink-100">Hand trap targets</div><ul className="list-disc pl-5 text-sm text-ink-200">{m.odionGoingSecond.handTrapTargets.map((x, i) => <li key={i}>{x}</li>)}</ul><div className="mt-2 text-sm font-semibold text-ink-100">Breakers</div><CardRow names={m.odionGoingSecond.breakers} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-200">{m.odionGoingSecond.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
         </div>
       )}
       {tab === 'side' && (
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="panel p-4"><div className="eyebrow !text-emerald-300">Side in</div>{m.sidePlan.in.map((x, i) => <div key={i} className="mt-1 text-sm"><b>{x.count}× {x.card}</b> — <span className="text-moon-200">{x.why}</span></div>)}<div className="eyebrow mt-3 !text-rose-300">Side out</div>{m.sidePlan.out.map((x, i) => <div key={i} className="mt-1 text-sm"><b>{x.count}× {x.card}</b> — <span className="text-moon-200">{x.why}</span></div>)}<div className="mt-3 text-xs text-moon-400">{m.sidePlan.notes}</div></div>
-          <div className="panel p-4"><div className="eyebrow">What they side in against you</div>{m.theirSideIns.map((x, i) => <div key={i} className="mt-2 text-sm"><b>{x.count ? `${x.count}× ` : ''}{x.card}</b><div className="text-moon-200">{x.threat}</div><div className="text-emerald-200">Answer: {x.answer}</div></div>)}</div>
+          <div className="panel p-5"><div className="eyebrow !text-emerald-300">Side in</div>{m.sidePlan.in.map((x, i) => <div key={i} className="mt-1 text-sm"><b>{x.count}× {x.card}</b> — <span className="text-ink-200">{x.why}</span></div>)}<div className="eyebrow mt-3 !text-rose-300">Side out</div>{m.sidePlan.out.map((x, i) => <div key={i} className="mt-1 text-sm"><b>{x.count}× {x.card}</b> — <span className="text-ink-200">{x.why}</span></div>)}<div className="mt-3 text-xs text-ink-400">{m.sidePlan.notes}</div></div>
+          <div className="panel p-5"><div className="eyebrow">What they side in against you</div>{m.theirSideIns.map((x, i) => <div key={i} className="mt-2 text-sm"><b>{x.count ? `${x.count}× ` : ''}{x.card}</b><div className="text-ink-200">{x.threat}</div><div className="text-emerald-200">Answer: {x.answer}</div></div>)}</div>
           <AiSidePlan m={m} />
         </div>
       )}
@@ -97,12 +99,12 @@ function Steps(props: { steps: LineStep[] }) {
   return (
     <ol className="mt-2 space-y-2">
       {props.steps.map((s) => (
-        <li key={s.n} className="rounded-xl bg-white/[0.03] p-3 text-sm">
-          <div className="flex flex-wrap items-center gap-1.5"><span className="font-display text-luna-200">{s.n}.</span>{s.card && idOfName(s.card) && <a className="font-semibold text-moon-100 underline decoration-dotted" href={href('library', { id: idOfName(s.card)! })}>{s.card}</a>}{!s.chainable && <span className="chip !min-h-0 !px-2 !py-0.5 text-2xs">no Chain</span>}{s.tags.slice(0, 4).map((t) => <span key={t} className="chip !min-h-0 !px-2 !py-0.5 text-2xs">{t}</span>)}{s.ssCount !== undefined && <span className="text-2xs text-moon-400">SS {s.ssCount}</span>}</div>
-          <div className="mt-1 text-moon-100">{s.action}</div>
+        <li key={s.n} className="rounded-xl bg-white/[0.03] p-3 text-sm shadow-[0_0_0_1px_var(--hairline)]">
+          <div className="flex flex-wrap items-center gap-1.5"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.07] font-num text-xs text-ink-200">{s.n}</span>{s.card && idOfName(s.card) && <a className="font-semibold text-ink-100 underline decoration-dotted underline-offset-4" href={href('library', { id: idOfName(s.card)! })}>{s.card}</a>}{!s.chainable && <span className="chip-warn chip-sm">no Chain</span>}{s.tags.slice(0, 4).map((t) => <span key={t} className="chip chip-sm">{t}</span>)}{s.ssCount !== undefined && <span className="text-2xs text-ink-400">SS {s.ssCount}</span>}</div>
+          <div className="mt-1 text-ink-100">{s.action}</div>
           {s.odionAnswers?.length ? <div className="mt-1 text-emerald-200">Your answers: {s.odionAnswers.map((a) => `${a.card} (${a.how})`).join(' · ')}</div> : null}
-          {s.ifStopped && <div className="mt-1 text-moon-300">If stopped: {s.ifStopped}</div>}
-          {s.note && <div className="mt-1 text-xs text-moon-400">{s.note}</div>}
+          {s.ifStopped && <div className="mt-1 text-ink-300">If stopped: {s.ifStopped}</div>}
+          {s.note && <div className="mt-1 text-xs text-ink-400">{s.note}</div>}
         </li>
       ))}
     </ol>
@@ -115,18 +117,20 @@ function Practice(props: { m: MatchupEntry }) {
   const [setup, setSetup] = useState<PracticeSetup>(SETUPS[0]);
   const [lineId, setLineId] = useState(m.lines[0]?.id);
   const [run, setRun] = useState(0);
-  if (m.fidelity !== 'full') return <div className="panel p-4 text-sm text-moon-200">{m.name} is a Lite deck: its scripted opponent arrives with Duel Mode (Stage 3). Study its lines and choke points here, and drill its gotchas in the Gym.</div>;
-  if (!mod) return <div className="panel p-4 text-sm text-moon-200">The {m.name} AI is not available yet (its Stage 2 opponent module is still being built). Its lines, choke points and your plan are ready in the other tabs.</div>;
+  if (m.fidelity !== 'full') return <EmptyState icon="swords" title="Practice arrives with Duel Mode" body={`${m.name} is a Lite deck: its scripted opponent plays in Duel Mode. Study its lines and choke points here, and drill its gotchas in the Gym.`} action={<a className="btn-ghost" href={href('gym')}>Open the Gym</a>} />;
+  if (!mod) return <EmptyState icon="hourglass" title="Opponent AI not available yet" body={`The ${m.name} AI is still being built. Its lines, choke points and your plan are ready in the other tabs.`} />;
   const aiLines = moduleLines(mod);
   return (
     <div className="space-y-3">
-      <div className="panel p-4">
+      <div className="panel p-5">
         <div className="eyebrow">Practice their turn</div>
-        <p className="mt-1 text-sm text-moon-200">Their AI plays its line from a hand built around the starters you pick; you hold a real Odion setup and answer on their turn. {mod.notes}</p>
-        <div className="mt-2 flex flex-wrap gap-2">{SETUPS.map((x) => <button key={x.id} title={x.desc} className={setup.id === x.id ? 'chip-luna' : 'chip hover:bg-white/10'} onClick={() => { setSetup(x); setRun((r) => r + 1); }}>{x.title}</button>)}</div>
-        <div className="mt-2 flex flex-wrap gap-2">{m.lines.map((l) => <button key={l.id} className={lineId === l.id ? 'chip-gold' : 'chip hover:bg-white/10'} onClick={() => { setLineId(l.id); setRun((r) => r + 1); }}>{l.name}</button>)}</div>
-        <div className="mt-2 text-xs text-moon-400">{setup.desc}</div>
-        {aiLines.length > 0 && <div className="mt-2 text-xs text-moon-400">The AI knows: {aiLines.map((l) => l.name).join(' · ')}</div>}
+        <p className="mt-1 text-sm leading-relaxed text-ink-300">Their AI plays its line from a hand built around the starters you pick; you hold a real Odion setup and answer on their turn. {mod.notes}</p>
+        <div className="label mt-4">Your setup</div>
+        <div className="mt-1.5"><Segmented label="Your setup" value={setup.id} onChange={(v) => { setSetup(SETUPS.find((x) => x.id === v)!); setRun((r) => r + 1); }} options={SETUPS.map((x) => ({ value: x.id, label: x.title, title: x.desc }))} /></div>
+        <div className="label mt-3">Their line</div>
+        <div className="mt-1.5"><Segmented label="Their line" tone="gold" size="sm" value={lineId ?? ''} onChange={(v) => { setLineId(v); setRun((r) => r + 1); }} options={m.lines.map((l) => ({ value: l.id, label: l.name }))} /></div>
+        <div className="mt-3 text-xs text-ink-400">{setup.desc}</div>
+        {aiLines.length > 0 && <div className="mt-2 text-xs text-ink-400">The AI knows: {aiLines.map((l) => l.name).join(' · ')}</div>}
       </div>
       <PracticeTable key={`${setup.id}:${lineId}:${run}`} m={m} setup={setup} lineId={lineId} onRestart={() => setRun((r) => r + 1)} />
     </div>
@@ -150,18 +154,18 @@ function PracticeTable(props: { m: MatchupEntry; setup: PracticeSetup; lineId?: 
   if (error) coach.push({ category: 'LEGALITY', title: 'The opponent AI stopped', body: `${error}. Restart the practice.` });
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2 text-xs"><button className="btn-ghost !py-1" onClick={props.onRestart}>New hand</button><button className="btn-ghost !py-1" disabled={!history.length} onClick={() => { const prev = history[history.length - 1]; if (prev) { setState(prev); setHistory((h) => h.slice(0, -1)); } }}>↶ Undo</button></div>
+      <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Practice controls"><button className="btn-ghost btn-sm" onClick={props.onRestart}><Icon name="refresh" size={15} />New hand</button><button className="btn-quiet btn-sm" disabled={!history.length} onClick={() => { const prev = history[history.length - 1]; if (prev) { setState(prev); setHistory((h) => h.slice(0, -1)); } }}><Icon name="undo" size={15} />Undo</button></div>
       {review && (
-        <div className="panel-strong pop p-4 text-sm">
+        <div className="panel-strong pop p-5 text-sm leading-relaxed">
           <div className="eyebrow">Their turn is over</div>
           <div className="mt-1">You activated: {review.mine.length ? review.mine.join(', ') : 'nothing'}.</div>
           <div className="mt-1 text-emerald-200">You stopped: {[...review.theirNegated, ...review.summonsNegated.map((x) => `the Summon of ${x}`)].join(' · ') || 'nothing'}.</div>
-          <div className="mt-1 text-moon-300">They resolved: {review.theirResolved.slice(0, 12).join(' · ') || 'nothing'}.</div>
-          <div className="mt-2 text-moon-300">Compare with the choke points: {m.chokePoints.map((c) => c.step).join(' · ')}</div>
+          <div className="mt-1 text-ink-300">They resolved: {review.theirResolved.slice(0, 12).join(' · ') || 'nothing'}.</div>
+          <div className="mt-2 text-ink-300">Compare with the choke points: {m.chokePoints.map((c) => c.step).join(' · ')}</div>
           <button className="btn-primary mt-3" onClick={() => navigate('matchups', { id: m.id })}>Back to {m.id}</button>
         </div>
       )}
-      <GameTable state={state} onMove={(c: Command) => !over && guard(() => engineStep(ref.current, c, policy))} onAnswer={(v) => guard(() => engineAnswer(ref.current, v, policy))} onCancelPrompt={() => setState({ ...ref.current, pending: null, lastError: null })} coach={coach} compact showAllMoves />
+      <GameTable state={state} onMove={(c: Command) => !over && guard(() => engineStep(ref.current, c, policy))} onAnswer={(v) => guard(() => engineAnswer(ref.current, v, policy))} onCancelPrompt={() => setState({ ...ref.current, pending: null, lastError: null })} coach={coach} compact showAllMoves opponentName={m.name} />
     </div>
   );
 }
@@ -173,8 +177,8 @@ function AiSidePlan(props: { m: MatchupEntry }) {
   if (!plan) return null;
   return (
     <div className="panel p-4 lg:col-span-2"><div className="eyebrow">What their AI sides against you (games 2–3)</div>
-      <div className="mt-2 grid gap-3 sm:grid-cols-2 text-sm"><div><div className="font-semibold text-rose-200">In</div>{plan.in.map((x, i) => <div key={i}>{x.count}× {cardName(x.card)}{x.why ? <span className="text-moon-300"> — {x.why}</span> : null}</div>)}</div><div><div className="font-semibold text-moon-200">Out</div>{plan.out.map((x, i) => <div key={i}>{x.count}× {cardName(x.card)}{x.why ? <span className="text-moon-300"> — {x.why}</span> : null}</div>)}</div></div>
-      {plan.notes && <div className="mt-2 text-xs text-moon-400">{plan.notes}</div>}
+      <div className="mt-2 grid gap-3 sm:grid-cols-2 text-sm"><div><div className="font-semibold text-rose-200">In</div>{plan.in.map((x, i) => <div key={i}>{x.count}× {cardName(x.card)}{x.why ? <span className="text-ink-300"> — {x.why}</span> : null}</div>)}</div><div><div className="font-semibold text-ink-200">Out</div>{plan.out.map((x, i) => <div key={i}>{x.count}× {cardName(x.card)}{x.why ? <span className="text-ink-300"> — {x.why}</span> : null}</div>)}</div></div>
+      {plan.notes && <div className="mt-2 text-xs text-ink-400">{plan.notes}</div>}
     </div>
   );
 }

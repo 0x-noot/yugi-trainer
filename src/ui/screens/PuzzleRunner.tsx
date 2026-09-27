@@ -12,21 +12,25 @@ import { useStore } from '../store';
 import { navigate, href } from '../router';
 import { skillName } from '../../progression/skills';
 import { CardArt } from '../components/CardTile';
+import { Icon } from '../components/Icon';
+import { BackLink, EmptyState } from '../components/ui';
+import { Stars } from './PuzzleGym';
+import { JudgeCallBox } from './CurriculumParts';
 import { puzzleArt } from '../puzzleArt';
 import { play } from '../sound';
 import { step as engineStep, answer as engineAnswer, settle as settleFn } from '../../engine/driver';
 import { legalMoves } from '../../engine/legal';
-import { DrillView, gradeTone } from './DrillView';
+import { DrillView, GradeCard, gradeTone } from './DrillView';
 import type { GotchaSpec } from '../../content/types';
 
 /** Every option of the Gotcha spec with its grade and why (including the ones the engine made impossible). */
 export function SpecDebrief(props: { spec: GotchaSpec; matched: string | null }) {
   return (
-    <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline">
+    <div className="pop mt-4 rounded-2xl bg-white/[0.04] p-4 text-sm leading-relaxed shadow-[0_0_0_1px_var(--hairline)]">
       <div className="eyebrow">Every option</div>
-      <div className="mt-2 space-y-2">{props.spec.options.map((o) => <div key={o.id} className={`rounded-lg px-3 py-2 ${props.matched === o.id ? 'bg-luna-500/15 ring-1 ring-luna-400/60' : 'bg-white/[0.03]'}`}><span className={`font-semibold ${gradeTone(o.grade)}`}>{GRADE_LABEL[o.grade]}</span> · <span className="text-moon-100">{o.text}</span>{props.matched === o.id && <span className="ml-1 chip-luna !min-h-0 !px-2 !py-0.5 text-2xs">your line</span>}<div className="text-moon-300">{o.why}</div></div>)}</div>
-      {props.spec.judgeCall && props.spec.judgeCallReadings && <div className="mt-2 rounded-lg bg-amber-500/10 p-3 text-amber-100 ring-1 ring-amber-400/40"><div className="eyebrow !text-amber-300">Judge call</div><div>A: {props.spec.judgeCallReadings.readingA}</div><div>B: {props.spec.judgeCallReadings.readingB}</div><div className="mt-1">At the table: {props.spec.judgeCallReadings.practical}</div></div>}
-      {props.spec.sources.length > 0 && <div className="mt-2 text-xs text-moon-400">Sources: {props.spec.sources.map((s) => s.ref + (s.quote ? ` ("${s.quote}")` : '')).join(' · ')}</div>}
+      <div className="mt-2 space-y-2">{props.spec.options.map((o) => <div key={o.id} className={`rounded-xl px-3 py-2.5 ${props.matched === o.id ? 'bg-lapis-500/10 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.6)]' : 'bg-white/[0.03]'}`}><div className="flex flex-wrap items-center gap-1.5"><span className={`font-semibold ${gradeTone(o.grade)}`}>{GRADE_LABEL[o.grade]}</span><span className="text-ink-100">{o.text}</span>{props.matched === o.id && <span className="chip-lapis chip-sm">your line</span>}</div><div className="mt-0.5 text-ink-300">{o.why}</div></div>)}</div>
+      {props.spec.judgeCall && props.spec.judgeCallReadings && <JudgeCallBox readings={props.spec.judgeCallReadings} />}
+      {props.spec.sources.length > 0 && <div className="mt-3 text-xs text-ink-400">Sources: {props.spec.sources.map((s) => s.ref + (s.quote ? ` ("${s.quote}")` : '')).join(' · ')}</div>}
     </div>
   );
 }
@@ -39,7 +43,7 @@ export default function PuzzleRunner(props: { id?: string; setId?: string; idx?:
   const set = getSession(props.setId);
   const id = props.id ?? set[props.idx ?? 0];
   const puzzle = puzzleById(id ?? '');
-  if (!puzzle) return <div className="panel p-4">Puzzle not found. <a className="text-luna-300 underline" href={href('gym')}>Back to the Gym</a></div>;
+  if (!puzzle) return <EmptyState icon="target" title="Puzzle not found" body="It may have been retired or renamed." action={<a className="btn-primary" href={href('gym')}>Back to the Gym</a>} />;
   return <Runner key={puzzle.id} puzzle={puzzle} setId={props.setId} idx={props.idx ?? 0} setLen={set.length} embedded={props.embedded} onComplete={props.onComplete} />;
 }
 
@@ -80,35 +84,35 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
   };
   const next = () => { if (props.setId) { if (props.idx + 1 < props.setLen) navigate('puzzle', { set: props.setId, i: String(props.idx + 1) }); else navigate('daily', { preset: 'summary', set: props.setId }); } else { const i = CURATED.findIndex((x) => x.id === p.id); const n = CURATED[(i + 1) % CURATED.length]; navigate('puzzle', { id: n.id }); } };
   const header = (
-    <div className="panel relative overflow-hidden">
-      <CardArt cardId={puzzleArt(p)} className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.4} fade />
-      <div className="absolute inset-0 bg-gradient-to-r from-night-800 via-night-800/85 to-transparent" />
-      <div className="relative flex flex-wrap items-center justify-between gap-3 p-5">
-        <div><div className="eyebrow">{p.book} · <span className="text-gold-300">{'★'.repeat(p.stars)}</span>{'☆'.repeat(5 - p.stars)} · {p.rating}{props.setId ? ` · ${props.idx + 1}/${props.setLen}` : ''}</div><h2 className="mt-1 font-display text-2xl">{p.title}</h2></div>
-        <div className="flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="chip">{t}</span>)}<span className="chip-luna">~{p.seconds}s</span></div>
+    <header className="panel-strong relative overflow-hidden rise">
+      <CardArt cardId={puzzleArt(p)} className="absolute inset-y-0 right-0 h-full w-[60%]" opacity={0.5} fade />
+      <div className="hero-scrim absolute inset-0" />
+      <div className="relative p-5 sm:p-6">
+        <div className="flex flex-wrap items-center gap-2"><span className="eyebrow">{p.book}</span><Stars n={p.stars} /><span className="text-xs tabular-nums text-ink-400">{p.rating}{props.setId ? ` · ${props.idx + 1} of ${props.setLen}` : ''}</span></div>
+        <h2 className="mt-1.5 max-w-xl font-display text-2xl leading-snug text-ink-100 sm:text-3xl">{p.title}</h2>
+        <div className="mt-3 flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="chip chip-sm">{t}</span>)}<span className="chip-lapis chip-sm"><Icon name="clock" size={12} />~{p.seconds}s</span></div>
+        {props.setId && props.setLen > 0 && <div className="mt-4 flex max-w-xs gap-1" aria-hidden>{Array.from({ length: props.setLen }).map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < props.idx ? 'bg-gold-400' : i === props.idx ? 'bg-gold-300' : 'bg-white/[0.12]'}`} />)}</div>}
       </div>
-    </div>
+    </header>
   );
   const review = result && (
-    <div className={`panel-strong pop p-5 ${result.grade === 'optimal' ? 'ring-1 ring-emerald-400/50' : result.grade === 'reasonable' ? 'ring-1 ring-sky-400/50' : result.grade === 'suboptimal' ? 'ring-1 ring-amber-400/50' : 'ring-1 ring-rose-400/50'}`}>
-      <div className={`font-display text-2xl ${result.grade === 'optimal' ? 'text-emerald-300' : result.grade === 'reasonable' ? 'text-sky-300' : result.grade === 'suboptimal' ? 'text-amber-300' : 'text-rose-300'}`}>{result.grade === 'optimal' ? '✦ ' : ''}{GRADE_LABEL[result.grade]}</div>
-      <div className="mt-1 whitespace-pre-line text-base leading-relaxed text-moon-100">{result.why}</div>
-      <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(result.delta).map(([k, v], i) => <span key={k} className={`chip rise ${v >= 0 ? '!text-emerald-200' : '!text-rose-200'}`} style={{ ['--i' as string]: i }}>{k === 'global' ? 'Rating' : skillName(k)} {v >= 0 ? '+' : ''}{v}</span>)}</div>
-      {why && <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline"><div className="eyebrow">Why</div><div className="mt-1 text-moon-100">{p.explanation}</div></div>}
-      {best && <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline"><div className="eyebrow">Best line</div>{p.bestLine ?? (p.kind === 'interactive' ? p.solution.map((s, i) => `${i + 1}. ${String(s.label).replace(/^\/|\/$/g, '')}${s.picks ? ` → ${s.picks.map((x) => Array.isArray(x) ? x.map(String).join(' + ') : String(x)).join(', ')}` : ''}`).join('\n') : p.kind === 'choice' ? p.options.filter((o) => o.grade === 'optimal').map((o) => o.text).join('; ') : '')}</div>}
+    <GradeCard grade={result.grade} body={result.why}>
+      {Object.keys(result.delta).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{Object.entries(result.delta).map(([k, v], i) => <span key={k} className={`rise chip chip-sm tabular-nums ${v >= 0 ? '!text-emerald-200' : '!text-rose-200'}`} style={{ ['--i' as string]: i }}>{k === 'global' ? 'Rating' : skillName(k)} {v >= 0 ? '+' : ''}{v}</span>)}</div>}
+      {why && <div className="pop mt-4 rounded-2xl bg-white/[0.04] p-4 text-base leading-relaxed shadow-[0_0_0_1px_var(--hairline)]"><div className="eyebrow">Why</div><div className="mt-1 text-ink-100">{p.explanation}</div></div>}
+      {best && <div className="pop mt-4 whitespace-pre-line rounded-2xl bg-white/[0.04] p-4 text-base leading-relaxed shadow-[0_0_0_1px_var(--hairline)]"><div className="eyebrow">Best line</div><div className="mt-1 text-ink-100">{p.bestLine ?? (p.kind === 'interactive' ? p.solution.map((s, i) => `${i + 1}. ${String(s.label).replace(/^\/|\/$/g, '')}${s.picks ? ` → ${s.picks.map((x) => Array.isArray(x) ? x.map(String).join(' + ') : String(x)).join(', ')}` : ''}`).join('\n') : p.kind === 'choice' ? p.options.filter((o) => o.grade === 'optimal').map((o) => o.text).join('; ') : '')}</div></div>}
       {p.kind === 'drill' && p.spec && <SpecDebrief spec={p.spec} matched={drillOutcome} />}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {!props.embedded && <button className="btn-primary" onClick={next}>Next →</button>}
-        <button className="btn-ghost" onClick={() => setWhy(!why)}>Why?</button>
-        <button className="btn-ghost" onClick={() => setBest(!best)}>Show best line</button>
-        <button className="btn-ghost" onClick={() => { setResult(null); setWhy(false); setBest(false); start.current = Date.now(); setAttempt((a) => a + 1); }}>Try again</button>
-        <button className="btn-ghost" onClick={() => update((pr) => { if (pr.savedPuzzles.includes(p.id)) pr.savedPuzzles = pr.savedPuzzles.filter((x) => x !== p.id); else pr.savedPuzzles.push(p.id); })}>{saved ? '★ Saved' : '☆ Save puzzle'}</button>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {!props.embedded && <button className="btn-primary" onClick={next}>{props.setId && props.idx + 1 >= props.setLen ? 'Finish session' : 'Next'}<Icon name="arrow-right" size={16} /></button>}
+        <button className="btn-ghost" aria-pressed={why} onClick={() => setWhy(!why)}><Icon name="info" size={16} />Why?</button>
+        <button className="btn-ghost" aria-pressed={best} onClick={() => setBest(!best)}><Icon name="eye" size={16} />Show best line</button>
+        <button className="btn-ghost" onClick={() => { setResult(null); setWhy(false); setBest(false); start.current = Date.now(); setAttempt((a) => a + 1); }}><Icon name="refresh" size={16} />Try again</button>
+        <button className="btn-quiet" aria-pressed={saved} onClick={() => update((pr) => { if (pr.savedPuzzles.includes(p.id)) pr.savedPuzzles = pr.savedPuzzles.filter((x) => x !== p.id); else pr.savedPuzzles.push(p.id); })}><Icon name="star" size={16} className={saved ? 'text-gold-300' : ''} />{saved ? 'Saved' : 'Save puzzle'}</button>
       </div>
-    </div>
+    </GradeCard>
   );
   return (
-    <div className="space-y-3">
-      {!props.embedded && <a href={props.setId ? href('daily') : href('gym')} className="text-xs text-luna-300">← {props.setId ? 'Session' : 'Gotcha Gym'}</a>}
+    <div className="space-y-4">
+      {!props.embedded && <BackLink to={props.setId ? 'daily' : 'gym'} label={props.setId ? 'Daily Training' : 'Gotcha Gym'} />}
       {header}
       {p.kind === 'choice' ? <ChoiceView key={attempt} p={p} done={!!result} onAnswer={(picked) => { const g = gradeChoice(p, picked); finish(g.grade, g.why); }} />
         : p.kind === 'interactive' ? <InteractiveView key={attempt} p={p} done={!!result} onFinish={(s, actions, gaveUp, illegal, hints) => { const g = gradeInteractive(p, s, actions, gaveUp, illegal); finish(g.grade, g.why, { illegal, hints }); }} />
@@ -124,13 +128,13 @@ function ChoiceView(props: { p: ChoicePuzzle; done: boolean; onAnswer: (picked: 
   const [picked, setPicked] = useState<number[]>([]);
   const toggle = (i: number) => { if (props.done) return; if (!p.multi) { props.onAnswer([i]); return; } setPicked((x) => (x.includes(i) ? x.filter((y) => y !== i) : x.length < p.multi!.pick ? [...x, i] : x)); };
   return (
-    <div className="space-y-3">
-      {state && <div><Playmat state={state} compact /><Hand state={state} player={0} size="md" /><div className="text-center text-sm text-moon-300">Board shown for context · Opponent's hand: {state.players[1].hand.length} · Your LP {state.players[0].lp} · Opp LP {state.players[1].lp}</div></div>}
-      {p.showHand && <div className="panel flex flex-wrap justify-center gap-3 p-4"><div className="w-full text-center"><span className="eyebrow">Your hand</span></div>{p.showHand.map((id, i) => <div key={i} className="rise" style={{ ['--i' as string]: i }}><CardTile cardId={id} size="lg" /></div>)}</div>}
-      <div className="panel p-5">
-        <div className="font-display text-lg leading-snug text-moon-100">{p.prompt}</div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">{p.options.map((o, i) => <button key={i} disabled={props.done} onClick={() => toggle(i)} className={`rise flex items-center gap-3 rounded-2xl p-3 text-left text-sm transition-[background-color,box-shadow,transform] active:scale-[0.98] ${picked.includes(i) ? 'bg-luna-500/20 shadow-glow' : 'bg-white/[0.05] hover:bg-white/[0.09] hairline'} ${props.done ? (o.grade === 'optimal' ? '!bg-emerald-500/10 ring-1 ring-emerald-400/60' : o.grade === 'reasonable' ? 'ring-1 ring-sky-400/40' : '') : ''}`} style={{ ['--i' as string]: i }}>{o.cardId && <CardTile cardId={o.cardId} size="sm" static />}<span className="min-w-0"><span className="block font-medium leading-snug text-moon-100">{o.text}</span>{props.done && <span className="mt-1 block text-xs leading-snug text-moon-300"><span className={o.grade === 'optimal' ? 'text-emerald-300' : o.grade === 'reasonable' ? 'text-sky-300' : 'text-rose-300'}>{GRADE_LABEL[o.grade]}</span> — {o.why}</span>}</span></button>)}</div>
-        {p.multi && !props.done && <div className="mt-4 flex items-center justify-between"><span className="text-sm text-moon-300">Pick {p.multi.pick}</span><button className="btn-primary" disabled={picked.length !== p.multi.pick} onClick={() => props.onAnswer(picked)}>Confirm</button></div>}
+    <div className="space-y-4">
+      {state && <div className="space-y-1"><Playmat state={state} compact /><Hand state={state} player={0} /><div className="flex flex-wrap justify-center gap-x-4 text-center text-sm text-ink-400"><span>Board shown for context</span><span className="tabular-nums">Opponent's hand: {state.players[1].hand.length}</span><span className="tabular-nums">Your LP {state.players[0].lp} · Opp LP {state.players[1].lp}</span></div></div>}
+      {p.showHand && <div className="panel p-4"><div className="eyebrow mb-3 text-center">Your hand</div><div className="flex flex-wrap justify-center gap-3">{p.showHand.map((id, i) => <div key={i} className="rise" style={{ ['--i' as string]: i }}><CardTile cardId={id} size="lg" /></div>)}</div></div>}
+      <div className="panel p-5 sm:p-6">
+        <div className="font-display text-xl leading-snug text-ink-100">{p.prompt}</div>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">{p.options.map((o, i) => <button key={i} disabled={props.done} onClick={() => toggle(i)} className={`option rise flex items-center gap-3 !p-3 ${picked.includes(i) ? 'option-selected' : ''} ${props.done ? (o.grade === 'optimal' ? 'option-right' : o.grade === 'reasonable' ? 'option-right-soft' : 'opacity-75') : ''}`} style={{ ['--i' as string]: i }}>{o.cardId && <CardTile cardId={o.cardId} size="sm" static />}<span className="min-w-0"><span className="block font-medium leading-snug text-ink-100">{o.text}</span>{props.done && <span className="mt-1 block text-xs leading-snug text-ink-300"><span className={gradeTone(o.grade)}>{GRADE_LABEL[o.grade]}</span> — {o.why}</span>}</span></button>)}</div>
+        {p.multi && !props.done && <div className="mt-4 flex items-center justify-between"><span className="text-sm tabular-nums text-ink-300">Pick {p.multi.pick} · {picked.length} selected</span><button className="btn-primary" disabled={picked.length !== p.multi.pick} onClick={() => props.onAnswer(picked)}>Confirm</button></div>}
       </div>
     </div>
   );
@@ -163,13 +167,13 @@ function InteractiveView(props: { p: InteractivePuzzle; done: boolean; onFinish:
   };
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2 text-xs">
-        {!props.done && <button className="btn-ghost !py-1" onClick={() => { setShowHint(true); setHints((h) => h + 1); }}>💡 Hint</button>}
-        {!props.done && p.giveUp && <button className="btn-ghost !py-1" onClick={() => props.onFinish(game.state, game.actions, true, game.illegal, hints)}>{p.giveUp.text}</button>}
-        {!props.done && !p.giveUp && <button className="btn-ghost !py-1" onClick={() => props.onFinish(game.state, game.actions, false, game.illegal, hints)}>I'm done</button>}
-        {props.done && <button className="btn-ghost !py-1" onClick={playSolution}>Show solution on the board</button>}
-        <button className="btn-ghost !py-1" onClick={() => { game.reset(scenario(p.scenario)); setShowingSolution(false); }}>Reset board</button>
-        <span className="chip">actions {game.actions}{p.par ? ` / par ${p.par}` : ''}</span>
+      <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Puzzle controls">
+        {!props.done && <button className="btn-ghost btn-sm" onClick={() => { setShowHint(true); setHints((h) => h + 1); }}><Icon name="bulb" size={15} />Hint</button>}
+        {!props.done && p.giveUp && <button className="btn-ghost btn-sm" onClick={() => props.onFinish(game.state, game.actions, true, game.illegal, hints)}><Icon name="flag" size={15} />{p.giveUp.text}</button>}
+        {!props.done && !p.giveUp && <button className="btn-primary btn-sm" onClick={() => props.onFinish(game.state, game.actions, false, game.illegal, hints)}><Icon name="flag" size={15} />I'm done</button>}
+        {props.done && <button className="btn-ghost btn-sm" onClick={playSolution}><Icon name="eye" size={15} />Show solution on the board</button>}
+        <button className="btn-ghost btn-sm" onClick={() => { game.reset(scenario(p.scenario)); setShowingSolution(false); }}><Icon name="refresh" size={15} />Reset board</button>
+        <span className="chip chip-sm tabular-nums">actions {game.actions}{p.par ? ` / par ${p.par}` : ''}</span>
       </div>
       <GameTable state={game.state} onMove={(c) => !props.done && game.move(c)} onAnswer={game.answer} onCancelPrompt={game.cancel} coach={coach} onUndo={game.undo} canUndo={game.canUndo && !props.done} compact showAllMoves />
     </div>

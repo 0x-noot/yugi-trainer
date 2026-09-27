@@ -4,6 +4,7 @@ import { drillAnswer, drillComplete, drillMove, gradeDrill, replay, startDrill, 
 import type { Grade } from '../../puzzles/types';
 import { GRADE_LABEL } from '../../puzzles/engine';
 import { GameTable, type CoachMessage, type Hint } from '../components/GameTable';
+import { Icon, type IconName } from '../components/Icon';
 
 export interface DrillResult { grade: Grade; why: string; text: string; outcomeId: string | null; hints: number; illegal: number; ms: number }
 
@@ -63,23 +64,30 @@ export function DrillView(props: { drill: EngineDrill; guided?: boolean; onFinis
   const hint: Hint | null = null;
   const mode = d.complete ?? 'halt';
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        {!complete && d.hint && <button className="btn-ghost !py-1" onClick={() => { setShowHint(true); setHints((h) => h + (showHint ? 0 : 1)); }}>💡 Hint</button>}
-        {!complete && d.guided?.length ? <button className="btn-ghost !py-1" onClick={() => setGuidedOn(!guidedOn)}>{guidedOn ? 'Hide steps' : 'Show steps'}</button> : null}
-        {!complete && mode !== 'halt' && <button className="btn-primary !py-1" onClick={() => setFinished(true)}>Finish</button>}
-        {complete && <button className="btn-ghost !py-1" onClick={showSolution}>Show the best line on the board</button>}
-        <button className="btn-ghost !py-1" onClick={retry}>{complete ? 'Try again' : 'Reset'}</button>
-        {g.illegal > 0 && <span className="chip">illegal attempts {g.illegal}</span>}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Drill controls">
+        {!complete && d.hint && <button className="btn-ghost btn-sm" onClick={() => { setShowHint(true); setHints((h) => h + (showHint ? 0 : 1)); }}><Icon name="bulb" size={15} />Hint</button>}
+        {!complete && d.guided?.length ? <button className="btn-ghost btn-sm" aria-pressed={guidedOn} onClick={() => setGuidedOn(!guidedOn)}><Icon name="list" size={15} />{guidedOn ? 'Hide steps' : 'Show steps'}</button> : null}
+        {!complete && mode !== 'halt' && <button className="btn-primary btn-sm" onClick={() => setFinished(true)}><Icon name="flag" size={15} />Finish</button>}
+        {complete && <button className="btn-ghost btn-sm" onClick={showSolution}><Icon name="eye" size={15} />Show the best line on the board</button>}
+        <button className="btn-ghost btn-sm" onClick={retry}><Icon name="refresh" size={15} />{complete ? 'Try again' : 'Reset'}</button>
+        {g.illegal > 0 && <span className="chip-bad chip-sm tabular-nums">illegal attempts {g.illegal}</span>}
       </div>
       <GameTable state={g.state} onMove={(c) => !complete && g.move(c)} onAnswer={g.answer} onCancelPrompt={g.cancel} coach={coach} hint={hint} onUndo={g.undo} canUndo={g.canUndo && !complete} compact={props.compact} showAllMoves title={props.title} />
-      {props.showResult !== false && result && (
-        <div className={`panel-strong pop p-4 ring-1 ${gradeRing(result.grade)}`}>
-          <div className={`font-display text-xl ${gradeTone(result.grade)}`}>{GRADE_LABEL[result.grade]}</div>
-          <div className="mt-1 text-sm font-semibold text-moon-100">{result.text}</div>
-          <div className="mt-1 whitespace-pre-line text-sm leading-relaxed text-moon-200">{result.why}</div>
-        </div>
-      )}
+      {props.showResult !== false && result && <GradeCard grade={result.grade} title={result.text} body={result.why} />}
+    </div>
+  );
+}
+
+const GRADE_ICON: Record<Grade, IconName> = { optimal: 'sparkle', reasonable: 'check', suboptimal: 'alert', wrong: 'x', illegal: 'ban' };
+/** The graded outcome of a drill / puzzle: grade in its color, what happened, why. */
+export function GradeCard(props: { grade: Grade; title?: string; body?: string; children?: React.ReactNode }) {
+  return (
+    <div className={`panel-strong pop p-5 ring-1 ${gradeRing(props.grade)}`} role="status">
+      <div className={`flex items-center gap-2 font-display text-2xl ${gradeTone(props.grade)}`}>{props.grade !== 'optimal' && <Icon name={GRADE_ICON[props.grade]} size={22} />}<span>{props.grade === 'optimal' ? '✦ ' : ''}{GRADE_LABEL[props.grade]}</span></div>
+      {props.title && <div className="mt-2 text-base font-semibold text-ink-100">{props.title}</div>}
+      {props.body && <div className="mt-1 whitespace-pre-line text-base leading-relaxed text-ink-200">{props.body}</div>}
+      {props.children}
     </div>
   );
 }

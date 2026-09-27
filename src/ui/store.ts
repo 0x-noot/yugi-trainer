@@ -8,6 +8,7 @@ import { storeKey } from './profiles';
 import { emptyCurriculum, emptyJudge, type CurriculumProgress, type JudgeProgress } from '../progression/curriculum';
 
 export type AnimSpeed = 'off' | 'fast' | 'normal';
+export type ThemePref = 'system' | 'light' | 'dark';
 export interface PuzzleResult { id: string; grade: 'optimal' | 'reasonable' | 'suboptimal' | 'wrong' | 'illegal'; ms: number; at: number; hints: number }
 export interface ReviewItem { id: string; due: number; interval: number; lapses: number }
 export interface MistakeEntry { tag: string; count: number; last: number }
@@ -38,7 +39,13 @@ export interface Progress {
   /** Ground School / Academy / Core Lines / Matchups / Checkride (src/progression/curriculum.ts). */
   curriculum: CurriculumProgress;
 }
-export interface Settings { animSpeed: AnimSpeed; autoSingleChoice: boolean; showRuleHints: boolean; imageTemplate: string; sound: boolean; volume: number }
+export interface Settings {
+  animSpeed: AnimSpeed; autoSingleChoice: boolean; showRuleHints: boolean; imageTemplate: string; sound: boolean; volume: number;
+  /** Appearance: follow the OS, or force light / dark (mirrored to localStorage 'dfs-theme' for a flash-free first paint). */
+  theme: ThemePref;
+  /** Free play (Sandbox / Duel): skip open-state ("quick") priority windows on the opponent's turn. Drills never auto-pass. */
+  autoPassQuick: boolean;
+}
 export const DEFAULT_IMAGE_TEMPLATE = '/cards/{passcode}.jpg';
 
 const defaultRatings = (): Record<string, number> => Object.fromEntries(SKILLS.map((s) => [s.id, 1000]));
@@ -73,7 +80,7 @@ export function eloDelta(rating: number, puzzleRating: number, score: number, k 
 export const useStore = create<Store>()(
   persist(
     (set, get) => ({
-      settings: { animSpeed: 'fast', autoSingleChoice: true, showRuleHints: true, imageTemplate: DEFAULT_IMAGE_TEMPLATE, sound: true, volume: 0.5 },
+      settings: { animSpeed: 'fast', autoSingleChoice: true, showRuleHints: true, imageTemplate: DEFAULT_IMAGE_TEMPLATE, sound: true, volume: 0.5, theme: 'system', autoPassQuick: false },
       progress: emptyProgress(),
       deck: DEFAULT_DECK,
       setSettings: (p) => set({ settings: { ...get().settings, ...p } }),

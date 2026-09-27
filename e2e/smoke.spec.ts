@@ -73,10 +73,58 @@ test('interactive lethal puzzle: attack twice and get graded', async ({ page }) 
 
 test('opening hand lab classifies and plays', async ({ page }) => {
   await page.goto('/#/hands?seed=42');
-  const holds = page.getByRole('button', { name: 'Hold', exact: true });
+  const holds = page.getByRole('radio', { name: 'Hold', exact: true });
+  await expect(holds.first()).toBeVisible();
   const n = await holds.count();
   for (let i = 0; i < n; i++) await holds.nth(i).click();
   await page.getByRole('button', { name: 'Check' }).click();
   await page.getByRole('button', { name: /Play the hand/ }).click();
   await expect(page.getByText('Play the hand (going first)', { exact: true }).first()).toBeVisible();
+});
+
+test('response dock: a Summon-negation window shows only the legal responses', async ({ page }) => {
+  await page.goto('/#/combo?line=serpent&level=1');
+  const dock = page.getByRole('region', { name: 'Response window' });
+  await expect(dock).toBeVisible();
+  await expect(dock.getByText(/Summon negation window/i)).toBeVisible();
+  await expect(dock.getByRole('button', { name: /^Solemn Warning \(Set\)/ })).toBeVisible();
+  await expect(dock.getByRole('button', { name: 'Let the Summon happen (no negation)' })).toBeVisible();
+});
+
+test('settings switch the theme', async ({ page }) => {
+  await page.goto('/#/settings');
+  await page.getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.getByRole('radio', { name: 'Dark' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
+
+test('library card page and progress dashboard render', async ({ page }) => {
+  await page.goto('/#/library?id=apophis-the-serpent');
+  await expect(page.getByRole('heading', { level: 1, name: 'Apophis the Serpent' })).toBeVisible();
+  await expect(page.getByText('How the simulator plays it')).toBeVisible();
+  await page.goto('/#/progress');
+  await expect(page.getByRole('heading', { name: 'Training dashboard' })).toBeVisible();
+});
+
+test.describe('phone layout', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('bottom tabs and the More sheet', async ({ page }) => {
+    await page.goto('/');
+    const tabs = page.getByRole('navigation', { name: 'Tabs' });
+    await expect(tabs).toBeVisible();
+    await tabs.getByRole('button', { name: 'More' }).click();
+    const more = page.getByRole('dialog', { name: 'More' });
+    await expect(more).toBeVisible();
+    await more.getByRole('link', { name: /Card Library/ }).click();
+    await expect(page.getByRole('heading', { name: 'Every card, explained' })).toBeVisible();
+  });
+  test('the duel table answers a response window from the action bar', async ({ page }) => {
+    await page.goto('/#/combo?line=serpent&level=1');
+    await page.getByRole('button', { name: 'Respond', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Respond' });
+    await expect(sheet.getByRole('button', { name: 'Let the Summon happen (no negation)' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Let the Summon happen (no negation)' }).click();
+    await expect(sheet).toBeHidden();
+  });
 });

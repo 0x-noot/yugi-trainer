@@ -4,6 +4,9 @@ import { useStore } from '../store';
 import { weaknesses } from '../../puzzles/engine';
 import { skillName } from '../../progression/skills';
 import PuzzleRunner from './PuzzleRunner';
+import { puzzleArt } from '../puzzleArt';
+import { ArtTile, EmptyState, PageHeader } from '../components/ui';
+import { Stars } from './PuzzleGym';
 
 /** Their Turn Lab: every Gotcha Gym position that happens on the opponent's turn, weakest skills first. */
 export default function InterruptionLab(props: { scenarioId?: string }) {
@@ -13,10 +16,12 @@ export default function InterruptionLab(props: { scenarioId?: string }) {
   const weak = weaknesses(progress);
   const sorted = [...list].sort((a, b) => (b.skills.some((s) => weak.includes(s)) ? 1 : 0) - (a.skills.some((s) => weak.includes(s)) ? 1 : 0));
   return (
-    <div className="space-y-3">
-      <div className="eyebrow">Their Turn Lab</div><h1 className="font-display text-3xl">Your turn is their turn</h1>
-      <p className="text-base text-moon-200">Odion wins on the opponent's turn. Each position is a real engine table: they act, you answer (or correctly pass). Positions matching your weakest skills ({weak.map(skillName).join(', ')}) come first.</p>
-      <div className="grid gap-2 sm:grid-cols-2">{sorted.map((p) => <a key={p.id} href={href('interruption', { id: p.id })} className="panel p-4 transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-glow"><div className="font-display text-lg">{p.title}</div><div className="mt-1 text-sm text-moon-300">{p.book} · {'★'.repeat(p.stars)} · {p.tags.join(', ')}</div></a>)}</div>
+    <div className="space-y-6">
+      <PageHeader eyebrow="Their Turn Lab" title="Your turn is their turn" art="dominus-impulse"
+        subtitle={`Odion wins on the opponent's turn. Each position is a real engine table: they act, you answer (or correctly pass).${weak.length ? ` Positions for your weakest skills (${weak.map(skillName).join(', ')}) come first.` : ''}`} />
+      {sorted.length === 0 ? <EmptyState icon="target" title="No positions yet" body="Their-turn positions appear here as the Gym grows." /> : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{sorted.map((p, i) => <ArtTile key={p.id} i={Math.min(i, 8)} href={href('interruption', { id: p.id })} title={p.title} art={puzzleArt(p)} sub={`${p.book} · ${p.tags.slice(0, 2).join(', ')}`} badge={<Stars n={p.stars} />} />)}</div>
+      )}
     </div>
   );
 }

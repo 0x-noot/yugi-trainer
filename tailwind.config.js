@@ -1,14 +1,50 @@
+/**
+ * Duel Flight School design tokens → Tailwind.
+ *
+ * Every color is a CSS variable holding "R G B" channels (see src/ui/index.css), so each scale re-themes itself
+ * between the dark ("Temple at night") and light ("Temple by day") themes and still supports opacity modifiers
+ * (`bg-lapis-500/20`). Scales are named by role, not by hue value: `ink-100` is always the primary text color,
+ * `base-800` is always the panel surface, whatever the theme. See docs/DESIGN.md.
+ *
+ * Legacy aliases (`moon` → ink, `luna` → lapis, `night` → base) are kept so older markup keeps working; new code
+ * should use the role names.
+ */
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+const scale = (prefix, steps) => Object.fromEntries(steps.map((s) => [s, v(`${prefix}-${s}`)]));
+const STEPS = [50, 100, 200, 300, 400, 500, 600, 700];
+
+const base = scale('base', [950, 900, 800, 700, 600, 500]);
+const ink = scale('ink', [50, 100, 200, 300, 400, 500]);
+const lapis = scale('lapis', STEPS);
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        night: { 950: '#05060f', 900: '#0a0b1a', 800: '#12142a', 700: '#1b1e3a', 600: '#272b52' },
-        moon: { 100: '#f6f4ff', 200: '#dcd7f5', 300: '#bfb7e6', 400: '#a29bcc', 500: '#7d769f' },
-        luna: { 200: '#dcc6ff', 300: '#c4a3ff', 400: '#aa7dff', 500: '#8f5cf7', 600: '#7040d6' },
-        gold: { 200: '#fbe7b0', 300: '#f5d67f', 400: '#eec257', 500: '#d9a83a' },
-        silver: '#cfd2dd',
+        base,
+        ink,
+        lapis,
+        gold: scale('gold', [100, 200, 300, 400, 500, 600]),
+        sand: scale('sand', [100, 200, 300, 400, 500, 600]),
+        carnelian: scale('carn', [100, 200, 300, 400, 500, 600]),
+        // status hues, re-mapped per theme so `text-emerald-200` stays legible on both backgrounds
+        emerald: scale('emerald', [100, 200, 300, 400, 500, 600]),
+        rose: scale('rose', [100, 200, 300, 400, 500, 600]),
+        sky: scale('sky', [100, 200, 300, 400, 500, 600]),
+        amber: scale('amber', [100, 200, 300, 400, 500, 600]),
+        red: scale('red', [200, 300, 400, 500, 600]),
+        fuchsia: scale('fuchsia', [100, 200, 300, 400, 500]),
+        teal: scale('teal', [100, 200, 300, 400, 500]),
+        /** "white" is the overlay ink: white on dark, warm ink on light (hover washes, hairlines). */
+        white: v('white'),
+        'on-accent': v('on-accent'),
+        // legacy aliases (pre-V3 names)
+        night: base,
+        moon: ink,
+        luna: lapis,
+        silver: v('ink-200'),
       },
       fontSize: {
         '2xs': ['0.75rem', { lineHeight: '1rem' }],
@@ -16,12 +52,25 @@ export default {
         sm: ['0.9375rem', { lineHeight: '1.4rem' }],
         base: ['1.0625rem', { lineHeight: '1.6rem' }],
       },
-      fontFamily: { display: ['"Cinzel"', 'ui-serif', 'Georgia', 'serif'], body: ['"Inter"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+      fontFamily: {
+        display: ['"Marcellus"', '"Trajan Pro"', 'Georgia', 'ui-serif', 'serif'],
+        body: ['"IBM Plex Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
+      },
+      borderRadius: {
+        tile: '4px',
+      },
       boxShadow: {
-        glow: '0 0 0 1px rgba(170,125,255,0.35), 0 8px 30px rgba(143,92,247,0.35)',
-        gold: '0 0 0 1px rgba(238,194,87,0.6), 0 0 22px rgba(238,194,87,0.55)',
-        card: '0 1px 2px rgba(0,0,0,0.5), 0 6px 18px rgba(0,0,0,0.45)',
-        panel: '0 1px 0 rgba(255,255,255,0.06) inset, 0 1px 2px rgba(0,0,0,0.4), 0 12px 40px rgba(0,0,0,0.45)',
+        sm: 'var(--shadow-1)',
+        panel: 'var(--shadow-2)',
+        overlay: 'var(--shadow-3)',
+        card: 'var(--shadow-card)',
+        glow: '0 0 0 1px rgb(var(--lapis-400) / 0.45), 0 10px 30px rgb(var(--lapis-500) / 0.28)',
+        gold: '0 0 0 1px rgb(var(--gold-400) / 0.7), 0 0 22px rgb(var(--gold-400) / 0.45)',
+      },
+      transitionTimingFunction: {
+        out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+        'in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
+        drawer: 'cubic-bezier(0.32, 0.72, 0, 1)',
       },
     },
   },

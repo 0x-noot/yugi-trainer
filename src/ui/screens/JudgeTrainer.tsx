@@ -7,7 +7,9 @@ import { useStore, eloDelta } from '../store';
 import { href } from '../router';
 import { CheckView, JudgeCallBox, SourcesLine } from './CurriculumParts';
 import { Playmat, Hand } from '../components/Playmat';
-import { CardArt, CardTile } from '../components/CardTile';
+import { CardTile } from '../components/CardTile';
+import { Icon, type IconName } from '../components/Icon';
+import { BackLink, PageHeader, Section, Segmented, Track } from '../components/ui';
 import { RichText } from '../components/RichText';
 import { DrillView } from './DrillView';
 import { idOfName } from '../../tutorials/cardEntries';
@@ -31,30 +33,41 @@ export default function JudgeTrainer() {
     const q = session.qs[session.i];
     return <QuestionRunner key={q.id + session.i} q={q} idx={session.i} total={session.qs.length} onNext={(correct) => setSession({ ...session, i: session.i + 1, results: [...session.results, { id: q.id, correct }] })} onQuit={() => setSession(null)} />;
   }
+  const modes: [JudgeMode, string, string, IconName][] = [['mixed', 'Mixed session', 'Quiz questions and response drills, 10 at a time.', 'layers'], ['quiz', 'Rulings quiz', 'Multiple choice, with the ruling and its source.', 'book'], ['respond', 'Can I respond?', 'A board, their action, your cards: which can you activate, and which actually stop it?', 'zap'], ['review', `Review missed (${due.length})`, 'Questions you got wrong, on a spaced schedule.', 'refresh']];
   return (
-    <div className="space-y-4">
-      <section className="panel-strong relative overflow-hidden rise">
-        <CardArt cardId="verdict-of-anubis" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.4} fade />
-        <div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" />
-        <div className="relative p-6">
-          <div className="eyebrow">Judge Trainer</div>
-          <h1 className="mt-1 font-display text-3xl">Rulings that win games</h1>
-          <p className="mt-1 max-w-xl text-base text-moon-200">Every answer cites card text, the rulebook or a Konami ruling. Unsettled rulings are marked "judge call" with both readings. Missed questions come back for review.</p>
-          <div className="mt-3 flex flex-wrap gap-2 text-sm"><span className="chip-gold">{acc.pct}% accuracy</span><span className="chip">{acc.answered} answered</span><span className="chip">{due.length} review{due.length === 1 ? '' : 's'} due</span></div>
-        </div>
-      </section>
-      <div className="flex flex-wrap gap-2">{[{ id: '' as const, label: 'All topics' }, ...TOPICS].map((t) => <button key={t.id} className={topic === t.id ? 'chip-luna' : 'chip hover:bg-white/10'} onClick={() => setTopic(t.id as JudgeTopic | '')}>{t.label}</button>)}</div>
-      <div className="flex flex-wrap gap-2">{([0, 1, 2, 3] as const).map((d) => <button key={d} className={difficulty === d ? 'chip-gold' : 'chip hover:bg-white/10'} onClick={() => setDifficulty(d)}>{d ? DIFFICULTY_LABEL[d] : 'Any difficulty'}</button>)}</div>
+    <div className="space-y-6">
+      <PageHeader eyebrow="Judge Trainer" title="Rulings that win games" art="verdict-of-anubis"
+        subtitle={'Every answer cites card text, the rulebook or a Konami ruling. Unsettled rulings are marked "judge call" with both readings. Missed questions come back for review.'}>
+        <div className="mt-4 flex flex-wrap gap-2 text-sm"><span className="chip-gold tabular-nums">{acc.pct}% accuracy</span><span className="chip tabular-nums">{acc.answered} answered</span><span className={due.length ? 'chip-lapis' : 'chip'}>{due.length} review{due.length === 1 ? '' : 's'} due</span></div>
+      </PageHeader>
+      <div className="space-y-2.5">
+        <Segmented label="Topic" scroll value={topic} onChange={(v) => setTopic(v as JudgeTopic | '')} options={[{ value: '' as string, label: 'All topics' }, ...TOPICS.map((t) => ({ value: t.id as string, label: t.label }))]} />
+        <Segmented label="Difficulty" tone="gold" size="sm" value={difficulty} onChange={(v) => setDifficulty(v as Difficulty | 0)} options={([0, 1, 2, 3] as const).map((d) => ({ value: d as number, label: d ? DIFFICULTY_LABEL[d] : 'Any difficulty' }))} />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {([['mixed', 'Mixed session', 'Quiz questions and response drills, 10 at a time.'], ['quiz', 'Rulings quiz', 'Multiple choice, with the ruling and its source.'], ['respond', 'Can I respond?', 'A board, their action, your cards: which can you activate, and which actually stop it?'], ['review', `Review missed (${due.length})`, 'Questions you got wrong, on a spaced schedule.']] as [JudgeMode, string, string][]).map(([m, t, d], i) => (
-          <button key={m} className="panel rise p-5 text-left transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-glow active:scale-[0.98] disabled:opacity-50" style={{ ['--i' as string]: i }} disabled={m === 'review' && !Object.values(judge.answers).some((a) => !a.lastCorrect) && !due.length} onClick={() => start(m)}><div className="font-display text-xl">{t}</div><div className="mt-1 text-sm text-moon-200">{d}</div></button>
-        ))}
+        {modes.map(([m, t, d, ic], i) => {
+          const disabled = m === 'review' && !Object.values(judge.answers).some((a) => !a.lastCorrect) && !due.length;
+          return (
+            <button key={m} className="tile rise flex flex-col items-start p-5 disabled:pointer-events-none disabled:opacity-50" style={{ ['--i' as string]: i }} disabled={disabled} onClick={() => start(m)}>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-sand-400"><Icon name={ic} size={20} /></span>
+              <span className="mt-3 font-display text-xl text-ink-100">{t}</span>
+              <span className="mt-1 text-sm leading-snug text-ink-300">{d}</span>
+            </button>
+          );
+        })}
       </div>
-      <div className="panel p-5">
-        <div className="mb-3 font-display text-lg">Progress by topic</div>
-        {stats.map((t) => <div key={t.topic} className="flex items-center gap-2 py-1 text-sm"><span className="w-44 shrink-0 truncate text-moon-200">{topicLabel(t.topic)}</span><div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-sky-600 to-sky-300" style={{ width: `${Math.round((t.mastered / Math.max(1, t.total)) * 100)}%` }} /></div><span className="w-24 text-right tabular-nums text-moon-300">{t.mastered}/{t.total} · {t.answered ? Math.round((t.correct / t.answered) * 100) : 0}%</span></div>)}
-        <div className="mt-2 text-xs text-moon-400">Mastered = last answer correct and no review due.</div>
-      </div>
+      <Section eyebrow="Mastery" title="Progress by topic">
+        <div className="panel divide-y divide-white/[0.06] p-2">
+          {stats.map((t) => (
+            <div key={t.topic} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-3 py-3 sm:grid-cols-[14rem_minmax(0,1fr)_7rem]">
+              <span className="truncate text-sm font-medium text-ink-100">{topicLabel(t.topic)}</span>
+              <span className="text-right text-xs tabular-nums text-ink-400 sm:order-last">{t.mastered}/{t.total} · {t.answered ? Math.round((t.correct / t.answered) * 100) : 0}%</span>
+              <Track value={t.mastered / Math.max(1, t.total)} tone="sky" className="col-span-2 sm:col-span-1" label={`${topicLabel(t.topic)} mastery`} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 px-1 text-xs text-ink-400">Mastered = last answer correct and no review due.</div>
+      </Section>
     </div>
   );
 }
@@ -75,14 +88,14 @@ function QuestionRunner(props: { q: JudgeQuestion; idx: number; total: number; o
     if (a.answered >= 50 && a.pct >= 80) awardBadge('judge-apprentice');
   };
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
-      <div className="flex items-center justify-between"><button className="text-sm text-luna-300" onClick={props.onQuit}>← Judge Trainer</button><span className="chip">{topicLabel(q.topic)} · {DIFFICULTY_LABEL[q.difficulty]} · {props.idx + 1}/{props.total}</span></div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-gold-500 to-gold-300" style={{ width: `${((props.idx + (answered !== null ? 1 : 0)) / props.total) * 100}%` }} /></div>
-      {q.judgeCall && <div className="rounded-xl bg-amber-500/10 px-4 py-2 text-sm text-amber-100 ring-1 ring-amber-400/40">⚖ Judge call: this ruling is not settled by a source we have. The answer is the safer reading; both readings are explained after you answer.</div>}
+    <div className="mx-auto max-w-3xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2"><BackLink to="judge" label="Judge Trainer" onClick={props.onQuit} /><span className="chip chip-sm">{topicLabel(q.topic)} · {DIFFICULTY_LABEL[q.difficulty]} · <span className="tabular-nums">{props.idx + 1}/{props.total}</span></span></div>
+      <Track value={(props.idx + (answered !== null ? 1 : 0)) / props.total} tone="gold" label="Session progress" />
+      {q.judgeCall && <div className="flex gap-2 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-100 shadow-[0_0_0_1px_rgb(var(--amber-400)/0.35)]"><Icon name="scale" size={17} className="mt-0.5 text-amber-300" /><span><b>Judge call:</b> this ruling is not settled by a source we have. The answer is the safer reading; both readings are explained after you answer.</span></div>}
       {q.kind === 'mc'
         ? <CheckView q={{ ...q, sources: q.sources, judgeCallReadings: q.judgeCallReadings }} eyebrow="Ruling" onAnswer={(ok) => record(ok)} />
         : <RespondView q={q} onAnswer={record} />}
-      {answered !== null && <div className="flex justify-end"><button className="btn-primary" onClick={() => props.onNext(answered)}>{props.idx + 1 < props.total ? 'Next →' : 'Finish'}</button></div>}
+      {answered !== null && <div className="flex justify-end"><button className="btn-primary" onClick={() => props.onNext(answered)}>{props.idx + 1 < props.total ? 'Next' : 'Finish'}<Icon name="arrow-right" size={16} /></button></div>}
     </div>
   );
 }
@@ -97,32 +110,40 @@ function RespondView(props: { q: JudgeRespondDrill; onAnswer: (correct: boolean)
   const set = (card: string, k: 'can' | 'stops', v: boolean) => setAnswers((a) => ({ ...a, [card]: { can: k === 'can' ? v : a[card]?.can ?? null, stops: k === 'stops' ? v : k === 'can' && !v ? null : a[card]?.stops ?? null } }));
   const ready = q.candidates.every((c) => answers[c.card]?.can !== undefined && answers[c.card]?.can !== null && (answers[c.card]!.can === false || answers[c.card]!.stops !== null));
   const check = () => { const r = gradeRespond(q, answers); setResult(r); play(r.correct ? 'good' : 'bad'); props.onAnswer(r.correct); };
-  const YN = (p: { on: boolean | null | undefined; v: boolean; onClick: () => void; disabled?: boolean }) => <button disabled={p.disabled} onClick={p.onClick} className={`min-h-[34px] min-w-[3rem] rounded-lg px-2 text-xs font-semibold disabled:opacity-40 ${p.on === p.v ? 'bg-luna-500/30 text-luna-100' : 'bg-white/[0.06] text-moon-300'}`}>{p.v ? 'Yes' : 'No'}</button>;
+  const YN = (p: { on: boolean | null | undefined; onSet: (v: boolean) => void; disabled?: boolean; label: string }) => (
+    <div className="inline-grid grid-cols-2 gap-0.5 rounded-lg bg-white/[0.04] p-0.5 shadow-[0_0_0_1px_var(--hairline)]" role="radiogroup" aria-label={p.label}>
+      {[true, false].map((v) => <button key={String(v)} role="radio" aria-checked={p.on === v} disabled={p.disabled} onClick={() => p.onSet(v)} className={`min-h-[36px] min-w-[3rem] rounded-md px-2 text-xs font-semibold transition-colors duration-150 disabled:opacity-40 ${p.on === v ? 'bg-lapis-500 text-on-accent' : 'text-ink-300 hover:bg-white/[0.07]'}`}>{v ? 'Yes' : 'No'}</button>)}
+    </div>
+  );
   return (
-    <div className="space-y-3">
-      <div className="panel-strong p-5">
+    <div className="space-y-4">
+      <div className="panel p-5">
         <div className="eyebrow">Can I respond?</div>
-        <p className="mt-1 text-base text-moon-100"><span className="font-semibold text-rose-200">Opponent</span> {q.declared.action}</p>
-        {q.board.note && <p className="mt-1 text-sm text-moon-300">{q.board.note}</p>}
+        <p className="mt-2 flex gap-2 text-base text-ink-100"><Icon name="swords" size={18} className="mt-0.5 text-carnelian-300" /><span><span className="font-semibold text-carnelian-200">Opponent</span> {q.declared.action}</span></p>
+        {q.board.note && <p className="mt-1 text-sm text-ink-400">{q.board.note}</p>}
       </div>
       {state && !table && <div><Playmat state={state} compact /><Hand state={state} player={0} size="sm" /></div>}
-      {table && drill && <div className="panel p-2"><DrillView drill={drill} showResult={false} compact /></div>}
-      <div className="panel p-4">
-        <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 gap-y-2 text-sm">
-          <span className="label">Your card</span><span className="label text-center">Can activate?</span><span className="label text-center">Stops it?</span>
+      {table && drill && <div className="panel p-2 sm:p-3"><DrillView drill={drill} showResult={false} compact /></div>}
+      <div className="panel p-4 sm:p-5">
+        <div className="space-y-2">
           {q.candidates.map((c) => { const ok = result?.perCard[c.card]; const id = idOfName(c.card); return (
-            <div key={c.card} className="contents">
-              <div className={`flex items-center gap-2 rounded-lg p-1 ${result ? (ok ? 'bg-emerald-500/10' : 'bg-rose-500/10') : ''}`}>{id && <CardTile cardId={id} size="xs" static />}<span><span className="block font-medium text-moon-100">{c.card}</span><span className="block text-xs text-moon-400">{c.location}</span>{result && <span className="block text-xs text-moon-200">{c.canActivate ? (c.stopsIt ? 'Can activate; stops it.' : 'Can activate, but does not stop it.') : 'Cannot be activated.'} {c.why}</span>}</span></div>
-              <div className="flex gap-1"><YN on={answers[c.card]?.can} v={true} disabled={!!result} onClick={() => set(c.card, 'can', true)} /><YN on={answers[c.card]?.can} v={false} disabled={!!result} onClick={() => set(c.card, 'can', false)} /></div>
-              <div className="flex gap-1"><YN on={answers[c.card]?.stops} v={true} disabled={!!result || answers[c.card]?.can !== true} onClick={() => set(c.card, 'stops', true)} /><YN on={answers[c.card]?.stops} v={false} disabled={!!result || answers[c.card]?.can !== true} onClick={() => set(c.card, 'stops', false)} /></div>
+            <div key={c.card} className={`rounded-xl p-2.5 ${result ? (ok ? 'bg-emerald-500/10 shadow-[0_0_0_1px_rgb(var(--emerald-400)/0.4)]' : 'bg-rose-500/10 shadow-[0_0_0_1px_rgb(var(--rose-400)/0.4)]') : 'bg-white/[0.03]'}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex min-w-[12rem] flex-1 items-center gap-2.5">{id && <CardTile cardId={id} size="xs" static />}<span><span className="block font-semibold text-ink-100">{c.card}</span><span className="block text-xs text-ink-400">{c.location}</span></span></div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-ink-400">
+                  <span className="flex items-center gap-1.5">Activate?<YN label={`Can you activate ${c.card}?`} on={answers[c.card]?.can} disabled={!!result} onSet={(v) => set(c.card, 'can', v)} /></span>
+                  <span className="flex items-center gap-1.5">Stops it?<YN label={`Does ${c.card} stop it?`} on={answers[c.card]?.stops} disabled={!!result || answers[c.card]?.can !== true} onSet={(v) => set(c.card, 'stops', v)} /></span>
+                </div>
+              </div>
+              {result && <div className="pop mt-2 text-sm leading-relaxed text-ink-200"><b className={ok ? 'text-emerald-200' : 'text-rose-200'}>{c.canActivate ? (c.stopsIt ? 'Can activate; stops it.' : 'Can activate, but does not stop it.') : 'Cannot be activated.'}</b> {c.why}</div>}
             </div>); })}
         </div>
         {!result && <button className="btn-primary mt-4" disabled={!ready} onClick={check}>Check</button>}
-        {result && <div className={`mt-3 font-semibold ${result.correct ? 'text-emerald-300' : 'text-rose-300'}`}>{result.correct ? '✓ All correct' : '✗ Not quite — see each card'}</div>}
-        {result && <RichText text={q.explanation} className="mt-2 text-sm leading-relaxed text-moon-200" />}
+        {result && <div className={`pop mt-4 flex items-center gap-2 font-semibold ${result.correct ? 'text-emerald-300' : 'text-rose-300'}`}><Icon name={result.correct ? 'check' : 'x'} size={18} strokeWidth={2.4} />{result.correct ? 'All correct' : 'Not quite — see each card'}</div>}
+        {result && <RichText text={q.explanation} className="mt-2 text-base leading-relaxed text-ink-200" />}
         {result && <JudgeCallBox readings={q.judgeCallReadings} />}
         {result && <SourcesLine sources={q.sources} open />}
-        {result && drill && <button className="btn-ghost mt-3" onClick={() => setTable(!table)}>{table ? 'Back to the board' : 'Try it on the real table'}</button>}
+        {result && drill && <button className="btn-ghost mt-3" onClick={() => setTable(!table)}><Icon name={table ? 'arrow-left' : 'cards'} size={16} />{table ? 'Back to the board' : 'Try it on the real table'}</button>}
       </div>
     </div>
   );
@@ -134,9 +155,12 @@ function Summary(props: { session: { qs: JudgeQuestion[]; results: { id: string;
   const missed = r.filter((x) => !x.correct).map((x) => props.session.qs.find((q) => q.id === x.id)!);
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <div className="panel-strong pop p-8 text-center"><div className="eyebrow">Session complete</div><div className="mt-2 font-display text-5xl text-gold-300">{right}/{r.length}</div><div className="mt-1 text-moon-300">{missed.length ? 'Missed questions come back for review in 10 minutes, then 1, 3, 7 and 21 days.' : 'Clean session.'}</div></div>
-      {missed.length > 0 && <div className="panel p-4"><div className="eyebrow">To review</div>{missed.map((q) => <div key={q.id} className="mt-1 text-sm text-moon-100">{q.kind === 'mc' ? q.prompt : `Can I respond? ${q.declared.action}`}</div>)}</div>}
-      <div className="flex gap-2"><button className="btn-primary" onClick={props.onDone}>Back to the Judge Trainer</button><a className="btn-ghost" href={href('home')}>Home</a></div>
+      <section className="panel-strong pop relative overflow-hidden p-8 text-center">
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-gold-400/15 to-transparent" aria-hidden />
+        <div className="relative"><div className="eyebrow">Session complete</div><div className="mt-3 font-num text-6xl text-gold-300">{right}<span className="text-3xl text-ink-400">/{r.length}</span></div><p className="mx-auto mt-3 max-w-sm text-base text-ink-300">{missed.length ? 'Missed questions come back for review in 10 minutes, then 1, 3, 7 and 21 days.' : 'Clean session. Nothing to review.'}</p></div>
+      </section>
+      {missed.length > 0 && <div className="panel p-5"><div className="eyebrow">To review</div><ul className="mt-2 space-y-2">{missed.map((q) => <li key={q.id} className="flex gap-2 text-sm leading-snug text-ink-100"><Icon name="refresh" size={15} className="mt-0.5 shrink-0 text-ink-400" />{q.kind === 'mc' ? q.prompt : `Can I respond? ${q.declared.action}`}</li>)}</ul></div>}
+      <div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={props.onDone}>Back to the Judge Trainer</button><a className="btn-ghost" href={href('home')}><Icon name="home" size={16} />Home</a></div>
     </div>
   );
 }

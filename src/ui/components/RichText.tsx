@@ -26,8 +26,8 @@ export function TermChip(props: { term: Term; text: string }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="relative inline">
-      <button type="button" onClick={() => setOpen(!open)} onBlur={() => setTimeout(() => setOpen(false), 150)} className="rounded-sm underline decoration-luna-400/70 decoration-dotted underline-offset-4 hover:bg-luna-500/15 focus:outline-none focus-visible:ring-1 focus-visible:ring-luna-300">{props.text}</button>
-      {open && <span className="pop absolute left-0 top-full z-40 mt-1 block w-72 max-w-[85vw] rounded-xl bg-night-700 p-3 text-left text-sm font-normal normal-case leading-relaxed tracking-normal text-moon-100 shadow-panel" role="tooltip"><span className="eyebrow block">{props.term.term}</span><span className="mt-1 block">{props.term.short}</span></span>}
+      <button type="button" onClick={() => setOpen(!open)} onBlur={() => setTimeout(() => setOpen(false), 150)} className="rounded-sm underline decoration-lapis-400/70 decoration-dotted underline-offset-4 hover:bg-lapis-500/15">{props.text}</button>
+      {open && <span className="pop absolute left-0 top-full z-40 mt-1 block w-72 max-w-[85vw] rounded-xl bg-base-600 p-3 text-left text-sm font-normal normal-case leading-relaxed tracking-normal text-ink-100 shadow-overlay" role="tooltip"><span className="eyebrow block">{props.term.term}</span><span className="mt-1 block">{props.term.short}</span></span>}
     </span>
   );
 }
