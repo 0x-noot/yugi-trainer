@@ -366,10 +366,10 @@ setSupport(ID.lucina, 'full');
 setSupport(ID.tinia, 'full');
 setSupport(ID.regina, 'full');
 setSupport(ID.fortuna, 'full');
-setSupport(ID.epp, 'full', 'The +3 Level is tracked by the Elfnote module and honoured by the Synchro Summon EPP performs (the engine\'s own Synchro Summon command reads printed Levels). As Chain Link 1 the Synchro Summon can be negated by Summon negation.');
+setSupport(ID.epp, 'full', 'The +3 Level is an engine Level modifier (every Synchro/Xyz Summon sees it). As Chain Link 1 the Synchro Summon can be negated by Summon negation; chained to something it cannot (RULES_SCOPE §4).');
 setSupport(ID.medius, 'full');
 setSupport(ID.vidolium, 'partial', 'Pendulum Effect and "added to the Extra Deck face-up" search implemented. Its own Summon procedure (returning a Fusion, a Synchro and an Xyz) and "banish all GYs" are not (the Elfnote deck never Summons it). Placing it in the Pendulum Zone is not treated as a Spell Card activation (engine).');
-setSupport(ID.junoldo, 'partial', 'Monster effect (Junora) and Extra Deck add implemented. Its Pendulum Effect (draw 2, discard 1) works but the engine counts it as a monster effect activation.');
+setSupport(ID.junoldo, 'full', 'Monster effect (Junora), Extra Deck add and Pendulum Effect (draw 2, discard 1). Activated in the Pendulum Zone it is a Spell effect (not a monster effect: Inspector Boarder and Dominus locks ignore it).');
 if (!claimed(ID.harmonia)) {
   register([harmonia]);
   setSupport(ID.harmonia, 'partial', 'Reveal/Summon/send/destroy implemented. The follow-up lock on non-Synchro Extra Deck monsters\' effects is not simulated.');

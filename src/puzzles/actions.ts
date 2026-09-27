@@ -5,12 +5,11 @@
  * a drill needs the opponent to activate e.g. "Mind Shuffle: add 1 monster from the Deck". A scripted action is a real
  * EffectDef — correct card, location, Spell Speed, card activation vs effect, monster vs Spell/Trap effect, tags — so
  * every Odion response (Ash, Dominus, Solemn Warning, Verdict, Songs, Impermanence, Divine Serpent's trigger, Inspector
- * Boarder's count) is decided by the engine's own rules. It is registered ONLY in the effect-id map (never in a card's
- * effect list): legalMoves, the AIs and the Library never see it; only a drill script can activate it by id.
- * (docs/ENGINE_REQUESTS.md asks for an official API for this.)
+ * Boarder's count) is decided by the engine's own rules. It is registered with the engine's `registerHidden` (never in a
+ * card's effect list): legalMoves, the AIs and the Library never see it; only a drill script can activate it by id.
  */
 import '../engine';
-import { effectById, type Ctx, type EffectDef, type FromZone } from '../engine/effects/types';
+import { registerHidden, type Ctx, type EffectDef, type FromZone } from '../engine/effects/types';
 import { addFromDeck, named } from '../engine/effects/helpers';
 import { specialSummon } from '../engine/commands';
 import { log, toGY, toHand, toExtraDeck, banish } from '../engine/state';
@@ -31,18 +30,13 @@ export interface ActionDef {
   resolve: (ctx: Ctx) => void;
 }
 
-/** Register a scripted action (idempotent) and return its EffectDef. */
+/** Register a scripted action (idempotent: `registerHidden` returns the first definition of an id) and return its EffectDef. */
 export function action(a: ActionDef): EffectDef {
-  const id = `drill:${a.id}`;
-  const existing = effectById.get(id);
-  if (existing) return existing;
-  const def: EffectDef = {
-    id, cardId: cardIdOf(a.card), label: a.label, kind: a.kind, from: a.from, opt: 'none', tags: a.tags,
+  return registerHidden({
+    id: `drill:${a.id}`, cardId: cardIdOf(a.card), label: a.label, kind: a.kind, from: a.from, opt: 'none', tags: a.tags,
     speed: a.speed ?? (a.kind === 'ignition' ? 1 : a.kind === 'spell' ? 1 : 2),
     activate: a.activate, resolve: a.resolve,
-  };
-  effectById.set(id, def);
-  return def;
+  });
 }
 export const isScripted = (effectId: string) => effectId.startsWith('drill:');
 

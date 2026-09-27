@@ -1,12 +1,12 @@
 import { getCard, isExtraDeckCard } from '../cards';
 import type { Command, GameState, PlayerId } from './types';
 import { effectsOf, type EffectDef } from './effects/types';
-import { canActivate, isOpen, maxAttacks } from './commands';
+import { canActivate, isOpen, maxAttacks, isReplayAttacker } from './commands';
 import { fieldMonsters, faceUpMonsters, freeMainZones, other, currentName, freeSpellTrapZones, inMonsterZone } from './state';
-import { summonForbidden } from './continuous';
+import { summonForbidden, attackForbidden } from './continuous';
 import {
   validateXyz, validateLink, validateSynchro, pendulumCandidates, xyzReq, linkReq, synchroReq, subsets, tributesNeeded, tributeCandidates,
-  proceduresOf, TRIBUTE_RULES,
+  proceduresOf, TRIBUTE_RULES, procedurePhaseOk, handSynchroCandidates,
 } from './summon';
 
 export type MoveKind = 'summon' | 'set' | 'activate' | 'scale' | 'pendulum' | 'xyz' | 'link' | 'synchro' | 'procedure' | 'attack' | 'phase' | 'pass' | 'position';
@@ -46,7 +46,7 @@ function passLabel(s: GameState): string {
     case 'trigger': return s.chain.length ? 'Done — let the opponent respond' : 'Decline remaining triggers';
     case 'summon': return 'Let the Summon happen (no negation)';
     case 'quick': return 'Pass (let your opponent continue)';
-    case 'attack': return 'No response to the attack (pass)';
+    case 'attack': return s.battle?.stage === 'damage' ? 'No response (continue to damage calculation)' : 'No response to the attack (pass)';
     default: return s.chain.length ? 'No response (pass)' : 'Proceed';
   }
 }
@@ -107,6 +107,10 @@ export function legalMoves(s: GameState, player: PlayerId): LegalMove[] {
     if (pc.length && !p.pendulumSummonUsed && free(s, player)) moves.push({ cmd: { type: 'pendulumSummon' }, label: `Pendulum Summon (${[...new Set(pc.map(name))].join(', ')})`, kind: 'pendulum' });
     // Extra Deck summons by their procedure
     const mons = faceUpMonsters(s, player).map((m) => m.uid);
+    // "1 Tuner in your hand can be used as 1 of the other materials" (hand clauses): at most 1 hand material per combo.
+    const handMats = handSynchroCandidates(s, player);
+    const synchroPool = handMats.length ? [...mons, ...handMats] : mons;
+    const handLabel = (u: string) => `${name(u)}${s.cards[u].loc.zone === 'hand' ? ' [hand]' : ''}`;
     const seenX = new Set<string>();
     for (const uid of p.extra) {
       const c = s.cards[uid];
@@ -117,12 +121,19 @@ export function legalMoves(s: GameState, player: PlayerId): LegalMove[] {
       const push = (kind: 'xyz' | 'link' | 'synchro', combo: string[]) => {
         const verb = kind === 'xyz' ? 'Xyz' : kind === 'link' ? 'Link' : 'Synchro';
         const type = kind === 'xyz' ? 'xyzSummon' : kind === 'link' ? 'linkSummon' : 'synchroSummon';
-        moves.push({ cmd: { type, uid, materials: combo } as Command, label: `${verb} Summon ${d.name} (${combo.map(name).join(' + ')})`, uid, kind });
+        moves.push({ cmd: { type, uid, materials: combo } as Command, label: `${verb} Summon ${d.name} (${combo.map(handLabel).join(' + ')})`, uid, kind });
         n++;
       };
       if (d.monsterKind === 'xyz') { const r = xyzReq(d.id); if (r) for (const combo of subsets(mons, r.min, r.max)) { if (n >= MAX_COMBOS_PER_CARD) break; if (validateXyz(s, player, uid, combo) === null) push('xyz', combo); } }
       if (d.monsterKind === 'link') { const r = linkReq(d.id); if (r) for (const combo of subsets(mons, r.min, r.max)) { if (n >= MAX_COMBOS_PER_CARD) break; if (validateLink(s, player, uid, combo) === null) push('link', combo); } }
-      if (d.monsterKind === 'synchro') { const r = synchroReq(d.id); if (r) for (const combo of subsets(mons, 2, Math.min(mons.length, 5))) { if (n >= MAX_COMBOS_PER_CARD) break; if (validateSynchro(s, player, uid, combo) === null) push('synchro', combo); } }
+      if (d.monsterKind === 'synchro') {
+        const r = synchroReq(d.id);
+        if (r) for (const combo of subsets(synchroPool, 2, Math.min(synchroPool.length, 5))) {
+          if (n >= MAX_COMBOS_PER_CARD) break;
+          if (handMats.length && combo.filter((u) => handMats.includes(u)).length > 1) continue;
+          if (validateSynchro(s, player, uid, combo) === null) push('synchro', combo);
+        }
+      }
     }
   }
   // Card procedures (from hand / Extra Deck / GY)
@@ -130,12 +141,12 @@ export function legalMoves(s: GameState, player: PlayerId): LegalMove[] {
     const c = s.cards[uid];
     for (const proc of proceduresOf(c.cardId)) {
       if (!proc.from.includes(c.loc.zone as 'hand')) continue;
-      if (!main) continue;
+      if (!procedurePhaseOk(s, proc)) continue;
       if (proc.oncePerTurn && p.hopt.includes(`${getCard(c.cardId).name}::proc:${proc.id}`)) continue;
       if (summonForbidden(s, player, c.cardId, proc.kind, false)) continue;
       if (!proc.condition(s, player, uid)) continue;
       if (moves.some((m) => m.kind === 'procedure' && (m.cmd as { procId: string }).procId === proc.id && s.cards[m.uid!].loc.zone === c.loc.zone)) continue;
-      moves.push({ cmd: { type: 'procedureSummon', uid, procId: proc.id }, label: `${proc.label}: ${getCard(c.cardId).name}`, uid, kind: 'procedure' });
+      moves.push({ cmd: { type: 'procedureSummon', uid, procId: proc.id }, label: `${proc.label}: ${getCard(c.cardId).name}${proc.toOpponent && !/opponent's field/.test(proc.label) ? " (to your opponent's field)" : ''}`, uid, kind: 'procedure' });
     }
   }
   if (main) for (const m of fieldMonsters(s, player)) {
@@ -148,9 +159,11 @@ export function legalMoves(s: GameState, player: PlayerId): LegalMove[] {
     const opp = fieldMonsters(s, other(player));
     for (const m of faceUpMonsters(s, player)) {
       if (m.position !== 'attack' || m.cannotAttack || !inMonsterZone(m)) continue;
-      if (m.attacks >= maxAttacks(s, m.uid)) continue;
-      if (opp.length === 0) { if (!p.flags.cannotAttackDirectly) moves.push({ cmd: { type: 'attack', uid: m.uid, target: null }, label: `${name(m.uid)} attacks directly`, uid: m.uid, kind: 'attack' }); }
-      else for (const t of opp) moves.push({ cmd: { type: 'attack', uid: m.uid, target: t.uid }, label: `${name(m.uid)} attacks ${t.faceUp ? name(t.uid) : 'a face-down monster'}`, uid: m.uid, kind: 'attack' });
+      const replay = isReplayAttacker(s, m);
+      if (!replay && m.attacks >= maxAttacks(s, m.uid)) continue;
+      const tag = replay ? ' (replay)' : '';
+      if (opp.length === 0) { if (!p.flags.cannotAttackDirectly && !attackForbidden(s, m, null)) moves.push({ cmd: { type: 'attack', uid: m.uid, target: null }, label: `${name(m.uid)} attacks directly${tag}`, uid: m.uid, kind: 'attack' }); }
+      else for (const t of opp) if (!attackForbidden(s, m, t)) moves.push({ cmd: { type: 'attack', uid: m.uid, target: t.uid }, label: `${name(m.uid)} attacks ${t.faceUp ? name(t.uid) : 'a face-down monster'}${tag}`, uid: m.uid, kind: 'attack' });
     }
   }
   const nextLabel: Record<string, string> = { draw: 'Standby Phase', standby: 'Main Phase 1', main1: s.turn === 1 ? 'Main Phase 2 (no Battle Phase on turn 1)' : 'Battle Phase', battle: 'Main Phase 2', main2: 'End Phase', end: 'End Turn' };

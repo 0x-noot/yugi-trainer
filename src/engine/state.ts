@@ -1,8 +1,8 @@
 import { getCard, isExtraDeckCard } from '../cards';
 import type { CardData } from '../cards/types';
 import { shuffleWith, nextRandom } from './rng';
-import type { CardInstance, GameState, Location, PlayerId, PlayerState, ZoneKind, GameEvent, Phase, SummonKind } from './types';
-import { continuousNameOf, continuousAtkMod, continuousDefMod, cannotBeDestroyed, type SourceInfo } from './continuous';
+import type { CardInstance, GameState, Location, PlayerId, PlayerState, ZoneKind, GameEvent, Phase, SummonKind, LevelMod } from './types';
+import { continuousNameOf, continuousAtkMod, continuousDefMod, cannotBeDestroyed, cannotBeBanished, continuousLevelMod, type SourceInfo } from './continuous';
 
 export class EngineError extends Error {
   constructor(message: string) { super(message); this.name = 'EngineError'; }
@@ -93,12 +93,39 @@ export function isSpellTrapNow(s: GameState, uid: string): boolean {
   const d = getCard(c.cardId);
   return d.cardType !== 'monster';
 }
-export function levelOf(s: GameState, uid: string): number {
+/** Printed Level (a Trap Monster's Summoned Level); 0 for Xyz/Link Monsters and non-monsters. No modifiers. */
+export function printedLevelOf(s: GameState, uid: string): number {
   const c = card(s, uid);
   if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.level;
   const d = getCard(c.cardId);
   if (d.monsterKind === 'xyz' || d.monsterKind === 'link') return 0;
   return d.level ?? 0;
+}
+/**
+ * Current Level: printed Level + the card's own modifiers (`addLevelMod`, e.g. Elfnote Power Patron's +3 until the end of
+ * the turn) + continuous modifiers (`ContinuousDef.levelMod`, e.g. Kewl Tune B2B's +2 to the opponent's monsters).
+ * A monster with a Level never goes below Level 1. Xyz/Link Monsters have no Level (0).
+ */
+export function levelOf(s: GameState, uid: string): number {
+  const base = printedLevelOf(s, uid);
+  if (base <= 0) return base;
+  const c = s.cards[uid];
+  let n = base;
+  if (c.levelMods) for (const m of c.levelMods) if (m.untilTurn === undefined || m.untilTurn >= s.turn) n += m.d;
+  n += continuousLevelMod(s, c);
+  return Math.max(1, n);
+}
+/**
+ * Change a monster's Level by `d` ("increase its Level by 3 (until the end of this turn)"). The modifier stays on this
+ * card instance until it leaves its location (moving resets it) or, with `untilEndOfTurn`, until the end of this turn.
+ */
+export function addLevelMod(s: GameState, uid: string, d: number, opts: { untilEndOfTurn?: boolean; untilTurn?: number; by?: string } = {}): void {
+  const c = card(s, uid);
+  const m: LevelMod = { d };
+  const until = opts.untilTurn ?? (opts.untilEndOfTurn ? s.turn : undefined);
+  if (until !== undefined) m.untilTurn = until;
+  if (opts.by) m.by = opts.by;
+  c.levelMods = [...(c.levelMods ?? []), m];
 }
 export function hasLevel(s: GameState, uid: string): boolean {
   const c = card(s, uid);
@@ -259,10 +286,16 @@ export function clearFieldState(c: CardInstance) {
   c.softOpt = []; c.fusionSummoned = undefined; c.negatedUntilTurn = undefined; c.linkMaterialFromExtra = undefined; c.protectedThisTurn = undefined;
   c.attackedTargets = undefined; c.permAtkMod = undefined; c.activatedTurn = undefined; c.setTurn = undefined; c.lockedTurn = undefined;
   c.canActivateSetTurn = undefined; c.trapMonster = undefined; c.summonKind = undefined; c.procedure = undefined; c.summonMaterials = undefined;
-  c.counters = undefined; c.mem = undefined; c.baseAtk = undefined; c.baseDef = undefined;
+  c.counters = undefined; c.mem = undefined; c.baseAtk = undefined; c.baseDef = undefined; c.levelMods = undefined;
 }
 
-export interface MoveOpts { byEffect?: boolean; asFusionMaterial?: boolean; asMaterial?: 'fusion' | 'synchro' | 'xyz' | 'link' | 'ritual' | 'tribute'; effectCard?: string; faceUp?: boolean; top?: boolean; byPlayer?: PlayerId }
+export interface MoveOpts {
+  byEffect?: boolean; asFusionMaterial?: boolean; asMaterial?: 'fusion' | 'synchro' | 'xyz' | 'link' | 'ritual' | 'tribute'; effectCard?: string; faceUp?: boolean; top?: boolean; byPlayer?: PlayerId;
+  /** The card effect doing it (protections such as "cannot be banished by your opponent's card effects" read it; default: built from `byPlayer`). */
+  src?: SourceInfo;
+  /** A banish that is not "by a card effect" (a rule, a replacement, Evenly Matched's own procedure): protections do not apply. */
+  noProtect?: boolean;
+}
 
 /** Tokens vanish when they leave the field. */
 function vanishToken(s: GameState, uid: string): boolean {
@@ -279,7 +312,7 @@ export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'ex
   const c = card(s, uid);
   const d = getCard(c.cardId);
   const wasOnField = isOnField(c);
-  if (wasOnField && c.banishIfLeavesField) { banish(s, uid, opts); return 'banished'; }
+  if (wasOnField && c.banishIfLeavesField) { banish(s, uid, { ...opts, noProtect: true }); return 'banished'; }
   if (wasOnField && vanishToken(s, uid)) return 'banished';
   if (wasOnField && d.isPendulum && c.faceUp && !c.trapMonster) {
     const from = removeFromZone(s, uid);
@@ -299,17 +332,26 @@ export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'ex
 }
 /** Artifact Lancea: "neither player can banish cards for the rest of this turn". */
 export function banishLocked(s: GameState): boolean { return !!(s.players[0].flags.turnMem.noBanish || s.players[1].flags.turnMem.noBanish); }
-export function banish(s: GameState, uid: string, opts: MoveOpts = {}) {
+/**
+ * Banish a card. Returns false if it could not be banished: Artifact Lancea's lock, or (for a card on the field banished by
+ * a card effect, `opts.src` / `opts.byPlayer`) a "cannot be banished by … card effects" protection (Magician of Dark Chaos).
+ */
+export function banish(s: GameState, uid: string, opts: MoveOpts = {}): boolean {
   const c = card(s, uid);
-  if (banishLocked(s)) { log(s, `${getCard(c.cardId).name} cannot be banished this turn (Artifact Lancea)`); return; }
+  if (banishLocked(s)) { log(s, `${getCard(c.cardId).name} cannot be banished this turn (Artifact Lancea)`); return false; }
   const wasOnField = isOnField(c);
-  if (wasOnField && vanishToken(s, uid)) return;
+  if (wasOnField && !opts.noProtect) {
+    const src: SourceInfo | undefined = opts.src ?? (opts.byPlayer !== undefined ? { player: opts.byPlayer, activated: true, targets: false } : undefined);
+    if (src && cannotBeBanished(s, c, src)) { log(s, `${currentName(s, uid)} cannot be banished by that card effect`); return false; }
+  }
+  if (wasOnField && vanishToken(s, uid)) return true;
   const from = removeFromZone(s, uid);
   if (wasOnField) detachAll(s, uid);
   clearFieldState(c);
   addToList(s, uid, c.owner, 'banished', !(opts.faceUp === false));
   if (opts.faceUp === false) c.faceUp = false;
-  emit(s, { t: 'banished', uid, from, player: c.owner, faceDown: opts.faceUp === false, byPlayer: opts.byPlayer });
+  emit(s, { t: 'banished', uid, from, player: c.owner, faceDown: opts.faceUp === false, byPlayer: opts.byPlayer ?? opts.src?.player });
+  return true;
 }
 export function toHand(s: GameState, uid: string) {
   const c = card(s, uid);
@@ -394,6 +436,8 @@ export function random(s: GameState): number {
 export function placeMonster(s: GameState, uid: string, loc: Location, position: 'attack' | 'defense', faceUp = true) {
   const c = card(s, uid);
   const p = s.players[c.controller];
+  // Level modifiers stay with a monster that only moves between Monster Zones; a card entering the field starts clean.
+  if (!inMonsterZone(c)) c.levelMods = undefined;
   if (c.loc.zone !== 'mmz' && c.loc.zone !== 'emz') removeFromZone(s, uid);
   else if (c.loc.index === -1) detachFromHost(s, uid);
   else if (c.loc.zone === 'mmz') { const owner = s.players.find((pl) => pl.mmz[c.loc.index!] === uid); if (owner) owner.mmz[c.loc.index!] = null; }
@@ -516,6 +560,8 @@ export function markSummon(s: GameState, uid: string, kind: SummonKind, player: 
 
 export function setPhase(s: GameState, phase: Phase) {
   s.phase = phase;
+  s.battleReplay = null;
+  s.damageStepAfterCalc = false;
   s.phaseStart = s.events.length;
   emit(s, { t: 'phase', phase, turn: s.turn, turnPlayer: s.turnPlayer });
 }
@@ -526,12 +572,32 @@ export function lpChange(s: GameState, player: PlayerId, delta: number, reason: 
   emit(s, { t: 'lp', player, delta, reason });
   if (p.lp <= 0 && !s.result) s.result = { winner: other(player), reason: 'LP reached 0' };
 }
-/** Inflict effect damage (halved by Pot of Prosperity for its controller's opponent). */
-export function inflictDamage(s: GameState, player: PlayerId, amount: number, reason: string) {
+/**
+ * The damage `player` actually takes from one instance of battle or effect damage: halved by Pot of Prosperity (its
+ * controller's opponent), 0 under "you take no damage this turn", and 0 once for a one-shot shield ("the next battle or
+ * effect damage you take this turn becomes 0", Griffoh — consumed by this instance). Does not change LP.
+ */
+export function damageTaken(s: GameState, player: PlayerId, amount: number): number {
   let n = amount;
+  if (n <= 0) return 0;
   if (s.players[other(player)].flags.damageHalved) n = Math.floor(n / 2);
-  if (s.players[player].flags.turnMem.noDamage) n = 0;
+  const f = s.players[player].flags;
+  if (f.turnMem.noDamage) n = 0;
+  if (n > 0 && f.damageShieldTurn === s.turn) {
+    f.damageShieldTurn = undefined;
+    log(s, `${player === 0 ? 'Your' : "The opponent's"} damage becomes 0 (the next damage this turn was shielded)`);
+    n = 0;
+  }
+  return n;
+}
+/** Inflict effect damage (see `damageTaken`). */
+export function inflictDamage(s: GameState, player: PlayerId, amount: number, reason: string) {
+  const n = damageTaken(s, player, amount);
   if (n > 0) lpChange(s, player, -n, reason);
+}
+/** "The next battle or effect damage you take this turn becomes 0" (one instance; expires at the end of the turn). */
+export function shieldNextDamage(s: GameState, player: PlayerId) {
+  s.players[player].flags.damageShieldTurn = s.turn;
 }
 
 /** Build a duel from two decks. Decks are shuffled with the seeded RNG. */

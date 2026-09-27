@@ -13,12 +13,16 @@ export function summonWindowFor(s: GameState, p: PlayerId, specialOnly = false):
   if (specialOnly && (s.summoning.kind === 'normal' || s.summoning.kind === 'tribute')) return false;
   return true;
 }
-/** Negate the Chain Link the Counter Trap answered and destroy the card that activated it (wherever it still is). */
+/**
+ * "Negate the activation, and if you do, destroy it": negate the Chain Link's ACTIVATION and destroy the card that
+ * activated it (wherever it still is). Returns null (nothing destroyed) when the activation cannot be negated
+ * ("the activation cannot be negated", Magical Meltdown) — the "and if you do" part then does not happen.
+ */
 export function negateAndDestroy(ctx: Ctx, linkId: number, by: string, how: 'destroy' | 'banish' = 'destroy'): string | null {
   const s = ctx.s;
   const l = s.chain.find((x) => x.id === linkId);
   if (!l) return null;
-  negateLink(s, l.id, by, 'activation');
+  if (!negateLink(s, l.id, by, 'activation')) return null;
   const c = s.cards[l.uid];
   if (!c) return null;
   const same = isOnField(c) ? c.entryId === l.entryId : c.loc.zone === 'hand' && l.fromZone === 'hand';

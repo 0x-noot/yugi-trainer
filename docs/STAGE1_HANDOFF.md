@@ -161,21 +161,30 @@ export const checks: Check[] = [
 ## 5. Odion card status
 
 All Main and Extra Deck cards are implemented; partial ones say why in the Library (`setSupport` notes):
-Ancient Fairy Life Dragon (no "Ancient Fairy Dragon" clause), PSY-Framelord Lambda (automatic End Phase pick),
-I:P Masquerena (its Link Summon during the Chain has no Summon-negation window). Side: Retaliating "C" (no
+Ancient Fairy Life Dragon (no "Ancient Fairy Dragon" clause), PSY-Framelord Lambda (automatic End Phase pick).
+(I:P Masquerena is now full: its Link Summon follows RULES_SCOPE §4a.) Side: Retaliating "C" (no
 banish-instead), Artifact Lancea (no Set-as-Spell). Upgrades: Anubis / Serket (revival restriction), Temple of the Kings
 (Serket effect). Full table: `docs/DECKLIST.md`. Checks: `src/engine/checks/odion.ts` (per card), `rulings.ts` (the 9
 required rulings + extras), `engine.ts`, `generic.ts`.
 
 ## 6. Known engine gaps (see RULES_SCOPE.md §4–5)
 - Missing the timing of optional "When … you can" triggers is not modeled.
-- Damage Step: only "start of the Damage Step" triggers and damage calculation; no window after a Battle-Step Chain.
-- A Summon performed during a Chain (Masquerena, Accel-style Synchros) has no Summon-negation window (judge call).
+- Damage Step: one activation window before damage calculation (Counter Traps / `damageStep` effects); no separate
+  "during damage calculation" window; no second open window in the Battle Step after a Chain resolves there.
 - Evenly Matched timing approximated; Crossout does not negate later arrivals' continuous effects.
 - Judge calls chosen: Dominus drawback applies even if negated; Verdict's wipe needs the Spell to be destroyed; Trap
   Monsters attached as Xyz Material are Traps (Lars pays 2); Trap Monsters count as Traps for "Spells/Traps".
-- `apply` deep-clones the state and keeps the full event log: long AI-vs-AI loops slow down after ~20 turns (fine for
-  duels; batch simulations should trim `events`).
+- `apply` copies the state with `cloneState` (event objects shared, the full log kept): no need to trim `events`.
+
+## 6b. Engine additions after Stage 2 (docs/ENGINE_REQUESTS.md has the details and the checks)
+- `registerHidden(def)` (drill-only effects), `summonAfterResolution(ctx, uids, kind, from)` ("immediately after this
+  effect resolves" Summons: negatable at Chain Link 1 only — RULES_SCOPE §4a), `addLevelMod` / `ContinuousDef.levelMod`
+  (Levels), `registerRestriction` / `addRestriction` (player locks), `ContinuousDef.cannotBeBanished` /
+  `protectActivation` / `forbidAttack`, `EffectDef.damageStep` / `activationUnnegatable` / `noResponses`,
+  `shieldNextDamage`, `SummonProcedure.toOpponent` / `position` / `phases`, `registerSynchroHandClause`,
+  `specialSummonToken(ctx, id, { toOpponent })` and the `mech-beast-token` card.
+- Replays (rulebook p.22), Damage Step windows, Pendulum-Zone effects are Spell effects, `negateLink` returns whether it
+  negated, `banish` returns whether it banished.
 
 ## 7. Notes for Stage 2 opponent authors
 - Only touch `src/engine/effects/opp/<deck>/**`, `src/opponents/<deck>/**`, `src/engine/checks/opp/<deck>*.ts`.
@@ -185,7 +194,8 @@ required rulings + extras), `engine.ts`, `generic.ts`.
   Dominus Impulse, Solemn Warning, Ash, Ghost Belle and Songs of the Dominators key off them. Card activations of
   Spells/Traps are recognised automatically (Verdict of Anubis, Solemn Judgment).
 - Inherent Summons (Black Chaos, Synchro/Link/Xyz via the procedures) automatically open the Summon window: Solemn
-  Warning works without extra code. Summons from effect resolution never do.
+  Warning works without extra code. Summons that are part of an effect's resolution never do; "immediately after this
+  effect resolves" Summons go through `summonAfterResolution` (window only when that effect was Chain Link 1).
 - Already implemented generically (do NOT re-register): Ash Blossom, Effect Veiler, Infinite Impermanence, Droll & Lock
   Bird, Nibiru, Mulcharmy Fuwalos/Purulia/Meowls, Ghost Ogre, Ghost Belle, D.D. Crow, Bystial Magnamhut/Druiswurm,
   PSY-Framegear Gamma/Delta, Artifact Lancea, Retaliating "C", Called by the Grave, Crossout Designator, Triple Tactics

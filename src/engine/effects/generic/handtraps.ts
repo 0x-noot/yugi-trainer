@@ -212,7 +212,7 @@ function psyFramegear(id: string, cardId: string, what: 'monster' | 'spell'): Ef
       markSummon(s, ctx.card.uid, 'special', ctx.player, from1); markSummon(s, driver, 'special', ctx.player, from2);
       for (const u of [ctx.card.uid, driver]) s.delayed.push({ kind: 'endPhase', action: 'psy-banish', uid: u, player: ctx.player, turn: s.turn, data: { entry: s.cards[u].entryId } });
       const l = s.chain.find((x) => x.id === ctx.data.linkId);
-      if (l) { negateLink(s, l.id, getCard(cardId).name, 'activation'); const c = s.cards[l.uid]; if (c && isOnField(c)) destroy(s, c.uid, 'effect', { src: sourceOf(ctx) }); else if (c && c.loc.zone === 'hand' && l.fromZone === 'hand') destroy(s, c.uid, 'effect'); }
+      if (l && negateLink(s, l.id, getCard(cardId).name, 'activation')) { const c = s.cards[l.uid]; if (c && isOnField(c)) destroy(s, c.uid, 'effect', { src: sourceOf(ctx) }); else if (c && c.loc.zone === 'hand' && l.fromZone === 'hand') destroy(s, c.uid, 'effect'); }
     },
   };
 }

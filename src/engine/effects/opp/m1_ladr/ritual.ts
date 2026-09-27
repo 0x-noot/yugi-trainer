@@ -12,7 +12,7 @@ import { registerProcedure, ritualMaterialPool, runMaterialHooks, subsets, type 
 import { specialSummon } from '../../../commands';
 import {
   log, other, toGY, toHand, toDeck, banish, shuffleDeck, allFieldCards, fieldMonsters, faceUpMonsters, freeMainZones, freeSpellTrapZones,
-  isOnField, inMonsterZone, levelOf, hasLevel, currentName, isSpellTrapNow, draw, placeMonster, markSummon,
+  isOnField, inMonsterZone, levelOf, hasLevel, currentName, isSpellTrapNow, draw, placeMonster, markSummon, shieldNextDamage,
 } from '../../../state';
 import type { GameState, PlayerId, ChainLink } from '../../../types';
 import {
@@ -68,6 +68,7 @@ registerContinuous([
   {
     id: 'm1-modc-protect', cardId: ID.MODC, where: 'monsterZone', label: "Spells/Traps you control cannot be destroyed, or banished, by your opponent's card effects",
     cannotBeDestroyed: (s, self, t, by, src) => by === 'effect' && !!src && src.player !== self.controller && t.controller === self.controller && isOnField(t) && isSpellTrapNow(s, t.uid),
+    cannotBeBanished: (s, self, t, src) => src.player !== self.controller && t.controller === self.controller && isOnField(t) && isSpellTrapNow(s, t.uid),
   },
 ]);
 const modc: EffectDef[] = [
@@ -282,8 +283,8 @@ const griffoh: EffectDef = {
   },
   resolve: (ctx) => {
     if (ctx.data.mode === 'set') { setFromDeck(ctx, griffohSetFilter, T.griffohSet, { canActivateThisTurn: true }); return; }
-    ctx.s.players[ctx.player].flags.turnMem.noDamage = true;
-    log(ctx.s, 'Griffoh: the damage you take this turn becomes 0 (approximation of "the next damage")');
+    shieldNextDamage(ctx.s, ctx.player);
+    log(ctx.s, 'Griffoh: the next battle or effect damage you take this turn becomes 0');
   },
 };
 
@@ -462,9 +463,9 @@ const raggedMine = !claimed(ID.RAGGED);
 if (raggedMine) register(ragged);
 
 setSupport(ID.BLS, 'full', 'Unaffected by your non-targeting activated effects, battle-indestructible, banish on Special Summon, +1500 ATK and a second attack after destroying a monster by battle (modelled as 1 extra attack this turn).');
-setSupport(ID.MODC, 'partial', 'Unaffected clause, Spell add and face-down banish implemented; its Spell/Trap protection covers DESTRUCTION only — "cannot be banished by your opponent\'s card effects" needs an engine hook (docs/ENGINE_REQUESTS.md).');
+setSupport(ID.MODC, 'full', 'Unaffected clause, Spell add, face-down banish, and its Spell/Trap protection (not destroyed or banished by your opponent\'s card effects).');
 setSupport(ID.BC, 'full', 'Own-procedure Special Summon (Solemn Warning can negate it), "place" Mind Shuffle (not an activation), unaffected while a Ritual Spell is in its controller\'s GY, non-targeting banish of 2.');
-setSupport(ID.GRIFFOH, 'partial', 'Set mode and the Ritual Tribute substitute (Light and Darkness Ritual) implemented; the damage mode makes ALL damage 0 for the rest of the turn instead of only the next instance.');
+setSupport(ID.GRIFFOH, 'full', 'Set mode, the one-shot damage shield (the next battle or effect damage this turn becomes 0) and the Ritual Tribute substitute (Light and Darkness Ritual).');
 setSupport(ID.SKULL, 'full');
 setSupport(ID.CELTIC, 'partial', 'Both effects implemented; the "only 1 Special Summon from the Extra Deck" restriction is tracked while Celtic Mystic is in the hand, field, GY or face-up banishment (not if it was shuffled into the Deck).');
 setSupport(ID.LADR, 'full', 'Ritual Summon (Tributes from hand/field and/or GY banish; Griffoh as the entire Tribute) and the GY recursion.');

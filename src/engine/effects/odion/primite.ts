@@ -60,8 +60,8 @@ const drillbeam: EffectDef[] = [
       if (!canAffect(ctx, t, true)) { log(ctx.s, `${currentName(ctx.s, t)} is unaffected`); return; }
       c.negated = 'field';
       emit(ctx.s, { t: 'negateCard', uid: t, by: 'Primite Drillbeam' });
-      banish(ctx.s, t, { byPlayer: ctx.player });
-      log(ctx.s, `Primite Drillbeam negates and banishes ${getCard(c.cardId).name}`);
+      if (banish(ctx.s, t, { byPlayer: ctx.player })) log(ctx.s, `Primite Drillbeam negates and banishes ${getCard(c.cardId).name}`);
+      else log(ctx.s, `Primite Drillbeam negates ${getCard(c.cardId).name}; it stays on the field (it cannot be banished)`);
     },
   },
   {

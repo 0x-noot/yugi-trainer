@@ -121,6 +121,8 @@ registerContinuous([{
 }]);
 const crystalWing: EffectDef = {
   id: 'm3-crystal-wing', cardId: ID.crystalWing, label: 'When another monster\'s effect is activated: negate the activation, destroy that monster, and gain its original ATK', kind: 'quick', from: ['field'], opt: 'soft', tags: ['negate', 'destroy'], speed: 2,
+  // It changes its own ATK (and negates an activation): usable in the Damage Step (engine Damage Step rule, RULES_SCOPE §3).
+  damageStep: true,
   rule: 'Once per turn (soft: a second Crystal Wing could also use it). It negates hand traps too (the monster is already in the GY, so only the negation happens).',
   condition: (s, c) => { const l = top(s); return !!l && !l.negated && l.monsterEffect && l.uid !== c.uid; },
   activate: (ctx) => { ctx.data.linkId = top(ctx.s)!.id; },
@@ -410,7 +412,7 @@ const arcanite: EffectDef[] = [
 register([june, strelitzia, crystalWing, ...blackRose, ...stardust, ...accel, ...archethys, ...junora, librarian, dawn, ...arcanite]);
 if (FREE.chaosAngel) { register([chaosAngel]); setSupport(ID.chaosAngel, 'full'); }
 setSupport(ID.june, 'full', '"Neither player can declare attacks, except with center monsters" is enforced with cannotAttack flags refreshed after every action.');
-setSupport(ID.strelitzia, 'partial', 'Summon + Synchro-only lock implemented; its "-3 Levels" is tracked by the Elfnote module (honoured by EPP/Accel Synchro Summons and Dawn Dragster, not by the engine\'s own Synchro Summon command).');
+setSupport(ID.strelitzia, 'full', 'Summon + Synchro-only lock; its "-3 Levels" is an engine Level modifier (every Synchro/Xyz Summon sees it).');
 setSupport(ID.crystalWing, 'full', 'The damage-calculation ATK gain is applied between the start of the Damage Step and the battle result.');
 setSupport(ID.blackRose, 'full');
 setSupport(ID.stardust, 'full');
@@ -421,4 +423,4 @@ setSupport(ID.librarian, 'full');
 setSupport(ID.dawn, 'partial', 'Negate + Level loss, ATK = Level x 300 and piercing implemented. "Each time an F.A. card is activated: +1 Level" is not (no F.A. cards in the Elfnote list).');
 setSupport(ID.arcanite, 'full');
 if (FREE.pegasus) { register(pegasus); setSupport(ID.pegasus, 'full'); }
-if (FREE.malong) { register(malong); setSupport(ID.malong, 'full', 'Its Level change is tracked by the Elfnote module (not by the engine\'s own Synchro Summon command).'); }
+if (FREE.malong) { register(malong); setSupport(ID.malong, 'full', 'Its Level change is an engine Level modifier.'); }

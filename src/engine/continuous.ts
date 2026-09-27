@@ -8,7 +8,7 @@
  * `unnegatable` is set; Spell/Trap continuous effects are also switched off by Infinite Impermanence's column rider.
  */
 import { getCard } from '../cards';
-import type { CardInstance, ChainLink, GameState, PlayerId, SummonKind } from './types';
+import type { CardInstance, ChainLink, GameState, PlayerId, PlayerRestriction, SummonKind } from './types';
 import type { EffectDef } from './effects/types';
 
 /** Who/what is trying to affect a card. */
@@ -44,6 +44,17 @@ export interface ContinuousDef {
   defMod?: (s: GameState, self: CardInstance, target: CardInstance) => number;
   cannotBeDestroyed?: (s: GameState, self: CardInstance, target: CardInstance, by: 'battle' | 'effect', src?: SourceInfo) => boolean;
   cannotBeTargeted?: (s: GameState, self: CardInstance, target: CardInstance, src: SourceInfo) => boolean;
+  /** "… cannot be banished by your opponent's card effects" (Magician of Dark Chaos - Black Chaos). Checked by `banish()` for cards on the field. */
+  cannotBeBanished?: (s: GameState, self: CardInstance, target: CardInstance, src: SourceInfo) => boolean;
+  /** Level modifier for a face-up monster on the field ("The Levels of monsters your opponent controls are increased by 2"). */
+  levelMod?: (s: GameState, self: CardInstance, target: CardInstance) => number;
+  /** "The activation of … cannot be negated" (Magical Meltdown): return true to protect this Chain Link's activation. */
+  protectActivation?: (s: GameState, self: CardInstance, link: ChainLink) => boolean;
+  /**
+   * Attack restrictions ("cannot declare attacks, except with …", "cannot attack, except to attack X"): return a reason to
+   * forbid `attacker` from attacking `target` (null = a direct attack). Checked by `attack()` and the attack moves.
+   */
+  forbidAttack?: (s: GameState, self: CardInstance, attacker: CardInstance, target: CardInstance | null) => string | null;
   unaffected?: (s: GameState, self: CardInstance, target: CardInstance, src: SourceInfo) => boolean;
   /** Return a reason string to forbid `player` from activating `eff` of `card`. */
   forbidActivation?: (s: GameState, self: CardInstance, player: PlayerId, card: CardInstance, eff: EffectDef) => string | null;
@@ -64,14 +75,25 @@ export interface ContinuousDef {
 }
 
 export const continuousRegistry = new Map<string, ContinuousDef[]>();
+/** Card ids that carry at least one `levelMod` (fast path for `levelOf`). */
+const levelModCards = new Set<string>();
 export function registerContinuous(defs: ContinuousDef[]) {
   for (const d of defs) {
     const list = continuousRegistry.get(d.cardId) ?? [];
     if (!list.some((x) => x.id === d.id)) list.push(d);
     continuousRegistry.set(d.cardId, list);
+    if (d.levelMod) levelModCards.add(d.cardId);
   }
+  candidateCache = new WeakMap();
 }
 export function continuousOf(cardId: string): ContinuousDef[] { return continuousRegistry.get(cardId) ?? []; }
+/** Remove one continuous effect (tests that register a temporary effect clean up with this). */
+export function unregisterContinuous(cardId: string, id: string) {
+  const list = (continuousRegistry.get(cardId) ?? []).filter((d) => d.id !== id);
+  if (list.length) continuousRegistry.set(cardId, list); else continuousRegistry.delete(cardId);
+  if (!list.some((d) => d.levelMod)) levelModCards.delete(cardId);
+  candidateCache = new WeakMap();
+}
 
 /** Summon conditions printed on the card itself ("Cannot be Normal or Special Summoned if you control a monster"). */
 export type SummonCondition = (s: GameState, player: PlayerId, cardId: string, kind: SummonKind, byEffect: boolean) => string | null;
@@ -105,12 +127,26 @@ export function effectsNegated(s: GameState, c: CardInstance): boolean {
   if (c.negated) return true;
   return columnNegated(s, c);
 }
+/**
+ * Uids of the cards that have continuous effects at all. Card ids never change and new instances (Tokens) always bump
+ * `nextUid`, so the list is cached per `cards` object and `nextUid` (the engine copies `cards` on every command).
+ */
+let candidateCache = new WeakMap<object, { nextUid: number; uids: string[] }>();
+function candidates(s: GameState): string[] {
+  const hit = candidateCache.get(s.cards);
+  if (hit && hit.nextUid === s.nextUid) return hit.uids;
+  const uids: string[] = [];
+  for (const uid in s.cards) if (continuousRegistry.has(s.cards[uid].cardId)) uids.push(uid);
+  candidateCache.set(s.cards, { nextUid: s.nextUid, uids });
+  return uids;
+}
 /** Every continuous effect that currently applies. */
 export function activeContinuous(s: GameState): { def: ContinuousDef; card: CardInstance }[] {
   const out: { def: ContinuousDef; card: CardInstance }[] = [];
   if (continuousRegistry.size === 0) return out;
-  for (const uid in s.cards) {
+  for (const uid of candidates(s)) {
     const c = s.cards[uid];
+    if (!c) continue;
     const defs = continuousRegistry.get(c.cardId);
     if (!defs) continue;
     for (const def of defs) {
@@ -158,11 +194,78 @@ export function cannotBeTargeted(s: GameState, target: CardInstance, src: Source
   for (const { def, card } of activeContinuous(s)) if (def.cannotBeTargeted && def.cannotBeTargeted(s, card, target, src)) return true;
   return false;
 }
+/** Is `target` protected from being banished by `src` (a card effect)? */
+export function cannotBeBanished(s: GameState, target: CardInstance, src: SourceInfo): boolean {
+  for (const { def, card } of activeContinuous(s)) if (def.cannotBeBanished && def.cannotBeBanished(s, card, target, src)) return true;
+  return false;
+}
+/** Sum of the continuous Level modifiers that apply to a face-up monster on the field. */
+export function continuousLevelMod(s: GameState, target: CardInstance): number {
+  if (levelModCards.size === 0 || !isFaceUpMonster(target)) return 0;
+  let n = 0;
+  for (const uid of candidates(s)) {
+    const c = s.cards[uid];
+    if (!c || !levelModCards.has(c.cardId)) continue;
+    for (const def of continuousRegistry.get(c.cardId)!) {
+      if (!def.levelMod || !inZoneFor(def, c)) continue;
+      if (!def.unnegatable && effectsNegated(s, c)) continue;
+      if (def.active && !def.active(s, c)) continue;
+      n += def.levelMod(s, c, target);
+    }
+  }
+  return n;
+}
+/** Is the activation of this Chain Link protected by a continuous effect ("cannot be negated")? Returns the protecting card's name. */
+export function activationProtectedBy(s: GameState, link: ChainLink): string | null {
+  for (const { def, card } of activeContinuous(s)) if (def.protectActivation && def.protectActivation(s, card, link)) return getCard(card.cardId).name;
+  return null;
+}
 export function isUnaffected(s: GameState, target: CardInstance, src: SourceInfo): boolean {
   for (const { def, card } of activeContinuous(s)) if (def.unaffected && def.unaffected(s, card, target, src)) return true;
   return false;
 }
+// ---------------------------------------------------------------------------------------------------------------
+// Player-level restrictions ("for the rest of this turn, you cannot Special Summon, except Tuners")
+// ---------------------------------------------------------------------------------------------------------------
+export interface RestrictionDef {
+  id: string;
+  /** Default text (log / explain panels). */
+  label?: string;
+  /** Return a reason to forbid `player` from Summoning `cardId` this way. */
+  forbidSummon?: (s: GameState, player: PlayerId, cardId: string, kind: SummonKind, r: PlayerRestriction) => string | null;
+  /** Return a reason to forbid `player` from activating `eff` of `card`. */
+  forbidActivation?: (s: GameState, player: PlayerId, card: CardInstance, eff: EffectDef, r: PlayerRestriction) => string | null;
+}
+export const restrictionRegistry = new Map<string, RestrictionDef>();
+/** Register the rule of a player restriction once (module level). Apply it to a player with `addRestriction`. */
+export function registerRestriction(def: RestrictionDef) { restrictionRegistry.set(def.id, def); }
+/**
+ * Apply a registered restriction to `player` until the end of turn `untilTurn` (default: this turn). Stored as data in
+ * `flags.restrictions`, so it does not depend on any card staying on the field (a restriction is not an effect of a card
+ * on the field and cannot be negated). Re-applying the same id extends it.
+ */
+export function addRestriction(s: GameState, player: PlayerId, id: string, opts: { untilTurn?: number; data?: Record<string, unknown>; label?: string } = {}): void {
+  if (!restrictionRegistry.has(id)) throw new Error(`Unknown restriction ${id}`);
+  const f = s.players[player].flags;
+  const list = (f.restrictions ?? []).slice();
+  const untilTurn = opts.untilTurn ?? s.turn;
+  const i = list.findIndex((r) => r.id === id);
+  const r: PlayerRestriction = { id, untilTurn: i >= 0 ? Math.max(untilTurn, list[i].untilTurn) : untilTurn, ...(opts.data ? { data: opts.data } : {}), ...(opts.label ? { label: opts.label } : {}) };
+  if (i >= 0) list[i] = r; else list.push(r);
+  f.restrictions = list;
+}
+/** The restrictions that apply to `player` right now. */
+export function activeRestrictions(s: GameState, player: PlayerId): PlayerRestriction[] {
+  return (s.players[player].flags.restrictions ?? []).filter((r) => r.untilTurn >= s.turn);
+}
+export function hasRestriction(s: GameState, player: PlayerId, id: string): boolean { return activeRestrictions(s, player).some((r) => r.id === id); }
+
 export function activationForbidden(s: GameState, player: PlayerId, c: CardInstance, eff: EffectDef): string | null {
+  for (const r of activeRestrictions(s, player)) {
+    const def = restrictionRegistry.get(r.id);
+    const why = def?.forbidActivation?.(s, player, c, eff, r);
+    if (why) return why;
+  }
   for (const { def, card } of activeContinuous(s)) {
     if (!def.forbidActivation) continue;
     const why = def.forbidActivation(s, card, player, c, eff);
@@ -175,6 +278,11 @@ export function summonForbidden(s: GameState, player: PlayerId, cardId: string, 
   if (own) { const why = own(s, player, cardId, kind, byEffect); if (why) return why; }
   const f = s.players[player].flags;
   if (f.noSummonTurn === s.turn) return 'You cannot Summon monsters for the rest of this turn';
+  for (const r of activeRestrictions(s, player)) {
+    const def = restrictionRegistry.get(r.id);
+    const why = def?.forbidSummon?.(s, player, cardId, kind, r);
+    if (why) return why;
+  }
   for (const { def, card } of activeContinuous(s)) {
     if (!def.forbidSummon) continue;
     const why = def.forbidSummon(s, card, player, cardId, kind);
@@ -191,6 +299,14 @@ export function notifyActivation(s: GameState, link: ChainLink) {
 }
 export function negatedAtResolution(s: GameState, link: ChainLink): string | null {
   for (const { def, card } of activeContinuous(s)) if (def.negateAtResolution && def.negateAtResolution(s, card, link)) return getCard(card.cardId).name;
+  return null;
+}
+export function attackForbidden(s: GameState, attacker: CardInstance, target: CardInstance | null): string | null {
+  for (const { def, card } of activeContinuous(s)) {
+    if (!def.forbidAttack) continue;
+    const why = def.forbidAttack(s, card, attacker, target);
+    if (why) return why;
+  }
   return null;
 }
 export function noBattleDestruction(s: GameState, attacker: CardInstance, target: CardInstance): boolean {

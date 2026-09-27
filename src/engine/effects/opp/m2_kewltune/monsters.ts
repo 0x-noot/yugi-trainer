@@ -7,7 +7,7 @@ import { log, other, banish, toHand, toGY, fieldMonsters, spellTrapsControlled, 
 import type { GameState, PlayerId } from '../../../types';
 import {
   CUE, RECO, MIX, CLIP, HARMONIA, isKewlTuneMonster, sentAsSynchroMaterial, summonedNotFlip, top, lockTunerOnly, offerSynchro, canSpecialSummonNow,
-  LOCK, claimed, summonTo,
+  claimed, summonTo, lockHarmonia,
 } from './core';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ const harmonia: EffectDef = {
       if (mons.length) { const u = ctx.choose<string>('Fydraulis Harmonia: destroy 1 monster your opponent controls', opts(s, mons)); destroyBy(ctx, u); }
     }
     const until = s.turnPlayer === p ? s.turn + 2 : s.turn + 1;
-    s.players[p].flags.duelMem[LOCK.harmonia] = Math.max(Number(s.players[p].flags.duelMem[LOCK.harmonia] ?? -1), until);
+    lockHarmonia(s, p, until);
     log(s, 'Fydraulis Harmonia: until the end of your next turn you cannot activate the effects of monsters Special Summoned from the Extra Deck, except Synchro Monsters');
   },
 };
@@ -196,7 +196,7 @@ register([cueSS, materialTrigger(CUE, 'm2-cue-gy'), kewlAdd('m2-reco-add', RECO,
 setSupport(CUE, 'full', 'Material clause, Normal Summon trigger (+ Tuner-only lock) and material trigger (excavate 2, banish 1, top/bottom) implemented.');
 setSupport(RECO, 'full');
 setSupport(MIX, 'full');
-setSupport(CLIP, 'full', 'Its Quick Effect Synchro Summon happens during the Chain (no Summon-negation window, like I:P Masquerena).');
+setSupport(CLIP, 'full', 'Its Synchro Summon happens right after the Quick Effect resolves: negatable by Summon negation when the effect was Chain Link 1 (RULES_SCOPE §4).');
 if (!claimed(HARMONIA)) {
   register([harmonia]);
   setSupport(HARMONIA, 'full', 'The Extra Deck lock is enforced for non-Synchro monsters Special Summoned from the Extra Deck.');

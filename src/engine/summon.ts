@@ -8,7 +8,7 @@
  */
 import { getCard } from '../cards';
 import type { CardData } from '../cards/types';
-import type { GameState, PlayerId, Location, PromptOption, SummonKind } from './types';
+import type { GameState, PlayerId, Location, PromptOption, SummonKind, Phase } from './types';
 import type { Ctx } from './effects/types';
 import { IllegalChoice } from './effects/types';
 import {
@@ -16,7 +16,7 @@ import {
   usableExtraZones, summonableZones, zoneOccupant, sameLoc, levelOf, hasLevel, isTunerNow, attributeOf, raceOf, isEffectMonsterNow,
   isNormalMonsterNow, isTokenCard, detachAll, pointedZones, inMonsterZone, log, shuffleDeck,
 } from './state';
-import { summonForbidden } from './continuous';
+import { summonForbidden, effectsNegated } from './continuous';
 import { cardOption } from './ctx';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -157,12 +157,46 @@ export function runMaterialHooks(s: GameState, hostUid: string, materialCardIds:
 }
 
 // ---------- Synchro ----------
+/**
+ * Hand-material clause printed on a monster: "If this card on the field would be used as Synchro Material, 1 Tuner in your
+ * hand can be used as 1 of the other materials" (Kewl Tune Cue / Reco / Mix / Clip / Track Maker). Register it on the FIELD
+ * card; `validateSynchro` and `legalMoves` then accept at most 1 monster from the hand when a face-up material whose clause
+ * applies (effects not negated) is used. `accepts` filters the hand card (default: a Tuner).
+ */
+export interface SynchroHandClause { accepts?: (s: GameState, handUid: string, fieldUid: string) => boolean }
+export const SYNCHRO_HAND_CLAUSES = new Map<string, SynchroHandClause>();
+export function registerSynchroHandClause(cardId: string, clause: SynchroHandClause = {}) { SYNCHRO_HAND_CLAUSES.set(cardId, clause); }
+export function unregisterSynchroHandClause(cardId: string) { SYNCHRO_HAND_CLAUSES.delete(cardId); }
+/** Does this face-up field material's hand clause apply right now? */
+export function handClauseActive(s: GameState, fieldUid: string): boolean {
+  const c = s.cards[fieldUid];
+  return !!c && SYNCHRO_HAND_CLAUSES.has(c.cardId) && inMonsterZone(c) && c.faceUp && !effectsNegated(s, c);
+}
+function handClauseAccepts(s: GameState, fieldUid: string, handUid: string): boolean {
+  const cl = SYNCHRO_HAND_CLAUSES.get(s.cards[fieldUid].cardId);
+  return !!cl && (cl.accepts ? cl.accepts(s, handUid, fieldUid) : isTunerNow(s, handUid));
+}
+/** Monsters in `player`'s hand that a clause on the field currently lets them use as Synchro Material. */
+export function handSynchroCandidates(s: GameState, player: PlayerId): string[] {
+  if (!SYNCHRO_HAND_CLAUSES.size) return [];
+  const field = faceUpMonsters(s, player).map((m) => m.uid).filter((u) => handClauseActive(s, u));
+  if (!field.length) return [];
+  return s.players[player].hand.filter((h) => data(s, h).cardType === 'monster' && hasLevel(s, h) && field.some((f) => handClauseAccepts(s, f, h)));
+}
 export function validateSynchro(s: GameState, player: PlayerId, uid: string, materials: string[]): string | null {
   const why = extraSummonCheck(s, player, uid, 'synchro'); if (why) return why;
   const d = data(s, uid);
   const req = synchroReq(d.id);
   if (!req) return 'This Synchro Monster is not supported by the engine (material line not parsed)';
-  const own = ownFaceUp(s, player, materials); if (own) return own;
+  const mine = new Set(faceUpMonsters(s, player).map((m) => m.uid));
+  const fromHand = materials.filter((m) => !mine.has(m) && s.cards[m]?.loc.zone === 'hand' && s.cards[m].owner === player);
+  if (fromHand.length) {
+    if (fromHand.length > 1) return 'Only 1 monster in your hand can be used as Synchro Material';
+    const clause = materials.filter((m) => mine.has(m) && handClauseActive(s, m));
+    if (!clause.some((f) => handClauseAccepts(s, f, fromHand[0]))) return 'A monster in your hand can be Synchro Material only with a face-up material whose effect allows it';
+  }
+  const own = ownFaceUp(s, player, materials.filter((m) => !fromHand.includes(m))); if (own) return own;
+  if (new Set(materials).size !== materials.length) return 'Duplicate material';
   for (const m of materials) { const w = materialAllowed(s, m, 'synchro'); if (w) return w; if (!hasLevel(s, m)) return 'Xyz and Link Monsters have no Level'; }
   const tuners = materials.filter((m) => req.tuner(s, m));
   const rest = materials.filter((m) => !tuners.includes(m));
@@ -368,8 +402,21 @@ export interface SummonProcedure {
   /** Hard "once per turn this way" key. */
   oncePerTurn?: boolean;
   condition: (s: GameState, player: PlayerId, uid: string) => boolean;
-  /** Pay the procedure (Tribute, banish, shuffle, attach…). Return the zone/position (zone chosen by the engine if omitted). */
+  /**
+   * Pay the procedure (Tribute, banish, shuffle, attach…). Return the zone/position (zone chosen by the Summoning player if
+   * omitted). With `toOpponent` the zone is a Main Monster Zone of the opponent.
+   */
   perform: (ctx: Ctx) => { zone?: Location; position?: 'attack' | 'defense'; materials?: string[] } | void;
+  /**
+   * "Special Summon this card (from your hand) to your opponent's field" (Kaiju, Lava Golem, Santa Claws): the monster is
+   * placed on the opponent's field under their control; you are still the player Summoning it (it counts as your Summon,
+   * and the Summon-negation window is your opponent's).
+   */
+  toOpponent?: boolean;
+  /** Default battle position (Santa Claws: Defense Position). `perform` can still return one. */
+  position?: 'attack' | 'defense';
+  /** Phases of your turn in which it can be used (default: your Main Phase). */
+  phases?: Phase[];
 }
 export const procedureRegistry = new Map<string, SummonProcedure[]>();
 export const procedureById = new Map<string, SummonProcedure>();
@@ -381,7 +428,19 @@ export function registerProcedure(procs: SummonProcedure[]) {
     procedureById.set(p.id, p);
   }
 }
+/** Remove a procedure (tests that register a temporary procedure clean up with this). */
+export function unregisterProcedure(id: string) {
+  const p = procedureById.get(id);
+  if (!p) return;
+  procedureById.delete(id);
+  const list = (procedureRegistry.get(p.cardId) ?? []).filter((x) => x.id !== id);
+  if (list.length) procedureRegistry.set(p.cardId, list); else procedureRegistry.delete(p.cardId);
+}
 export function proceduresOf(cardId: string): SummonProcedure[] { return procedureRegistry.get(cardId) ?? []; }
+/** Can this procedure be used in the current phase? */
+export function procedurePhaseOk(s: GameState, proc: SummonProcedure): boolean {
+  return proc.phases ? proc.phases.includes(s.phase) : s.phase === 'main1' || s.phase === 'main2';
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tribute Summon rules

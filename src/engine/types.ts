@@ -63,6 +63,31 @@ export interface CardInstance {
   counters?: Record<string, number>;
   /** Free per-instance storage for card modules (cleared when the card leaves the field). */
   mem?: Record<string, unknown>;
+  /** Level modifiers applied to this card by effects ("increase its Level by 3 until the end of this turn"); cleared when it moves. */
+  levelMods?: LevelMod[];
+}
+
+/** A Level change applied to one card by an effect (see `addLevelMod` in state.ts). */
+export interface LevelMod {
+  /** Change (+3, -2 …). */
+  d: number;
+  /** Last turn number it applies ("until the end of this turn" = the current turn); undefined = while the card stays where it is. */
+  untilTurn?: number;
+  /** Name of the card that applied it (log / explain panels). */
+  by?: string;
+}
+
+/**
+ * A player-level restriction ("for the rest of this turn, you cannot Special Summon, except Tuners"). The state only holds
+ * data; the rule itself is registered by the card module with `registerRestriction(id, …)` (continuous.ts) and applied by
+ * `summonForbidden` / `activationForbidden` while `untilTurn >= turn`.
+ */
+export interface PlayerRestriction {
+  id: string;
+  /** Last turn number it applies (the current turn for "for the rest of this turn"). */
+  untilTurn: number;
+  data?: Record<string, unknown>;
+  label?: string;
 }
 
 export interface ExtraDeckRestriction { uid: string; entryId: number }
@@ -95,6 +120,10 @@ export interface PlayerFlags {
   monsterEffectsActivated: number;
   /** Solemn Accusation: names that cannot be activated this turn. */
   bannedNamesThisTurn: string[];
+  /** "The next battle or effect damage you take this turn becomes 0" (Griffoh): the turn number it applies to; consumed by the next damage. */
+  damageShieldTurn?: number;
+  /** Player-level restrictions registered with `registerRestriction` (continuous.ts). */
+  restrictions?: PlayerRestriction[];
   /** Free storage for card modules; reset at the end of each turn. */
   turnMem: Record<string, unknown>;
   /** Free storage for card modules; kept for the whole Duel. */
@@ -205,6 +234,11 @@ export interface ChainLink {
   positionAtActivation?: 'attack' | 'defense' | null;
   /** Entry id of the card when activated, to know if it is still "that card" at resolution. */
   entryId: number;
+  /** "The activation … cannot be negated" (Magical Meltdown, "this card's activation cannot be negated"): negating the ACTIVATION
+   *  fails (Verdict of Anubis / Solemn Warning / Solemn Judgment can be activated but do nothing); negating the EFFECT still works. */
+  activationUnnegatable?: boolean;
+  /** "Neither player can activate cards or effects in response to this card's activation" (Super Polymerization). */
+  noResponses?: boolean;
 }
 
 export interface PromptOption { label: string; value: unknown; uid?: string; group?: string; hint?: string }
@@ -297,7 +331,18 @@ export interface GameState {
   nextUid: number;
   nextEntryId: number;
   pending: Pending | null;
-  battle: { attacker: string; target: string | null; stage?: 'declare' | 'damage' } | null;
+  /**
+   * The attack in progress. `stage`: 'declare' = Battle Step, 'damage' = Damage Step (until damage calculation).
+   * `oppCount`: monsters the defender controlled at the attack declaration (a change causes a replay).
+   * `dsOffered`: the Damage Step activation window (Counter Traps, ATK/DEF modifiers) was already offered.
+   */
+  battle: { attacker: string; target: string | null; stage?: 'declare' | 'damage'; oppCount?: number; dsOffered?: boolean } | null;
+  /** Replay: this monster may declare its attack again (new target or directly), or the turn player may do something else. */
+  battleReplay?: { uid: string; entryId: number } | null;
+  /** After damage calculation, until the Damage Step ends: only Counter Traps (and Trigger Effects) can be activated. */
+  damageStepAfterCalc?: boolean;
+  /** Summons performed "immediately after this effect resolves" by Chain Link 1: they happen once the Chain is over (Summon-negation window). */
+  summonQueue?: { uids: string[]; player: PlayerId; kind: SummonKind; from: ZoneKind[]; procedure?: string }[];
   result: { winner: PlayerId | null; reason: string } | null;
   lastError: string | null;
   resolvingLink?: number | null;

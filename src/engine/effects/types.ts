@@ -64,6 +64,15 @@ export interface EffectDef {
   /** One-line ruling / teaching note shown in the Library and explain panels. */
   rule?: string;
   negatableOnField?: boolean;
+  /**
+   * Can be activated during the Damage Step (before damage calculation): effects that directly change ATK/DEF and effects
+   * whose text says so. Counter Traps (Spell Speed 3) and Trigger Effects never need it.
+   */
+  damageStep?: boolean;
+  /** "This card's activation cannot be negated": copied to the Chain Link (`ChainLink.activationUnnegatable`). */
+  activationUnnegatable?: boolean;
+  /** "Neither player can activate cards or effects in response to this card's activation" (`ChainLink.noResponses`). */
+  noResponses?: boolean;
 }
 
 export const registry = new Map<string, EffectDef[]>();
@@ -78,6 +87,35 @@ export function register(defs: EffectDef[]) {
   }
 }
 export function effectsOf(cardId: string): EffectDef[] { return registry.get(cardId) ?? []; }
+
+/**
+ * Hidden (scripted) effects: a real EffectDef — card, kind, location, Spell Speed, tags — that is activatable by id with
+ * `{ type: 'activate', uid, effectId }` but is NOT in the card's effect list, so `legalMoves`, the AIs, the Library and
+ * Trigger collection never see it. Used by drills that need an opponent action before (or without) the full card module.
+ * Idempotent: registering the same id again returns the first definition.
+ */
+const hiddenIds = new Set<string>();
+export function registerHidden(def: EffectDef): EffectDef {
+  const existing = effectById.get(def.id);
+  if (existing) {
+    if (existing.cardId !== def.cardId) throw new Error(`Duplicate effect id ${def.id}`);
+    return existing;
+  }
+  effectById.set(def.id, def);
+  hiddenIds.add(def.id);
+  return def;
+}
+/** Was this effect registered with `registerHidden` (not part of the card's own effect list)? */
+export function isHiddenEffect(id: string): boolean { return hiddenIds.has(id); }
+/** Remove an effect (regression checks that register a temporary effect clean up with this). */
+export function unregisterEffect(id: string) {
+  const d = effectById.get(id);
+  if (!d) return;
+  effectById.delete(id);
+  hiddenIds.delete(id);
+  const list = (registry.get(d.cardId) ?? []).filter((x) => x.id !== id);
+  if (list.length) registry.set(d.cardId, list); else registry.delete(d.cardId);
+}
 export function getEffect(id: string): EffectDef {
   const e = effectById.get(id);
   if (!e) throw new Error(`Unknown effect ${id}`);

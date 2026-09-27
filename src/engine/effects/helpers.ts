@@ -4,15 +4,15 @@
  */
 import { getCard, inArchetype, mentions as mentionsName } from '../../cards';
 import type { CardData } from '../../cards/types';
-import type { GameState, PlayerId, PromptOption } from '../types';
+import type { GameState, Location, PlayerId, PromptOption } from '../types';
 import type { Ctx } from './types';
 import { IllegalChoice } from './types';
 import {
   data, toGY, toHand, banish, log, other, isOnField, faceUpMonsters, fieldMonsters, placeSpellTrap, emit, newInstance, currentName,
-  freeSpellTrapZones, allFieldCards, card as cardOf, inMonsterZone, destroy as destroyCard,
+  freeSpellTrapZones, allFieldCards, card as cardOf, inMonsterZone, destroy as destroyCard, freeMainZones, placeMonster, markSummon,
 } from '../state';
-import { cardOption } from '../ctx';
-import { cannotBeTargeted, isUnaffected, type SourceInfo } from '../continuous';
+import { cardOption, zoneLabel } from '../ctx';
+import { cannotBeTargeted, isUnaffected, summonForbidden, type SourceInfo } from '../continuous';
 import { sourceOf } from '../commands';
 
 export type Filter = (d: CardData, uid: string, s: GameState) => boolean;
@@ -187,6 +187,31 @@ export function monstersInGY(s: GameState, p: PlayerId): string[] { return s.pla
 export function newToken(s: GameState, id: string, owner: PlayerId): string {
   const c = newInstance(s, id, owner, { zone: 'mmz', index: -1 });
   return c.uid;
+}
+/**
+ * Special Summon a Token (card data id, e.g. 'mech-beast-token') by this effect, to your field or — `toOpponent` — to your
+ * opponent's field ("Special Summon 1 Mech Beast Token to your opponent's field"). You are the Summoning player (your
+ * restrictions apply, the Summon counts as yours); the Token is controlled by the player whose field it is on.
+ * Returns the Token's uid, or null if it could not be Summoned (no free Main Monster Zone, or a restriction).
+ */
+export function specialSummonToken(ctx: Ctx, tokenId: string, o: { toOpponent?: boolean; position?: 'attack' | 'defense'; atk?: number; def?: number } = {}): string | null {
+  const s = ctx.s;
+  const summoner = ctx.player;
+  const field = o.toOpponent ? other(summoner) : summoner;
+  const name = getCard(tokenId).name;
+  const why = summonForbidden(s, summoner, tokenId, 'special', true);
+  if (why) { log(s, `${name} cannot be Special Summoned: ${why}`); return null; }
+  const zones = freeMainZones(s, field);
+  if (!zones.length) { log(s, `No free Main Monster Zone for ${name}`); return null; }
+  const zone = zones.length === 1 ? zones[0] : ctx.choose<Location>(`${name}: choose a Main Monster Zone${o.toOpponent ? " on your opponent's field" : ''}`, zones.map((z) => ({ label: zoneLabel(z), value: z })));
+  const uid = newToken(s, tokenId, field);
+  const c = s.cards[uid];
+  if (o.atk !== undefined) c.baseAtk = o.atk;
+  if (o.def !== undefined) c.baseDef = o.def;
+  placeMonster(s, uid, zone, o.position ?? 'attack', true);
+  markSummon(s, uid, 'special', summoner, 'mmz');
+  log(s, `Special Summon ${name}${o.toOpponent ? " to your opponent's field" : ''}`);
+  return uid;
 }
 export function playerName(p: PlayerId): string { return p === 0 ? 'You' : 'Opponent'; }
 export { inMonsterZone };

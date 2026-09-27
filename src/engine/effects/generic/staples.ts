@@ -209,7 +209,8 @@ const evenlyMatched: EffectDef = {
     const excess = theirs.length - mine;
     if (excess <= 0) return;
     const keep = ctx.chooseMany<string>(`Choose the ${mine} card(s) you keep; the rest are banished face-down`, opts(s, theirs), mine, mine, { player: opp });
-    for (const u of theirs) if (!keep.includes(u)) banish(s, u, { faceUp: false, byPlayer: ctx.player });
+    // QA 21194 / 21243: cards banished this way are not banished "by a card effect" (protections do not apply).
+    for (const u of theirs) if (!keep.includes(u)) banish(s, u, { faceUp: false, byPlayer: ctx.player, noProtect: true });
   },
 };
 const antiSpell: EffectDef = {

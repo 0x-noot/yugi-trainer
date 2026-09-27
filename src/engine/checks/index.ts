@@ -3,6 +3,7 @@ import { odionChecks } from './odion';
 import { rulingChecks } from './rulings';
 import { engineChecks } from './engine';
 import { genericChecks } from './generic';
+import { requestChecks } from './requests';
 
 export interface Check { id: string; name: string; group: string; run: () => void; source?: string }
 
@@ -10,7 +11,7 @@ export interface Check { id: string; name: string; group: string; run: () => voi
 const oppModules = import.meta.glob<{ checks?: Check[] }>('./opp/*.ts', { eager: true });
 const oppChecks: Check[] = Object.values(oppModules).flatMap((m) => m.checks ?? []);
 
-export const CHECKS: Check[] = [...rulingChecks, ...odionChecks, ...engineChecks, ...genericChecks, ...oppChecks];
+export const CHECKS: Check[] = [...rulingChecks, ...odionChecks, ...engineChecks, ...genericChecks, ...requestChecks, ...oppChecks];
 export interface CheckResult { id: string; ok: boolean; error?: string; ms: number }
 export function runCheck(c: Check): CheckResult {
   const t = performance.now();

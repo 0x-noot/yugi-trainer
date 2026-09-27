@@ -52,7 +52,7 @@ Source: `ygo-meta-breaker/work/redteam/ODION_real.json` (generated into `src/car
 | 1 | PSY-Framelord Lambda | partial (End Phase search picks automatically) |
 | 1 | S:P Little Knight | full |
 | 1 | Silhouhatte Rabbit | full |
-| 1 | I:P Masquerena | partial (its Link Summon during the Chain cannot be Summon-negated) |
+| 1 | I:P Masquerena | full (its Link Summon can be Summon-negated when its effect was Chain Link 1: RULES_SCOPE §4a) |
 
 ## Side Deck (15)
 | Qty | Card | Engine |

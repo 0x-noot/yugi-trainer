@@ -2,17 +2,14 @@
  * M3 Elfnote — shared helpers for the card modules (center Main Monster Zone, Level modifiers, Synchro Summons made by
  * an effect, zone prompts, and the engine housekeeping this deck needs).
  *
- * Engine gaps worked around here (requested in docs/ENGINE_REQUESTS.md):
- * - Level modifiers: `levelOf` only reads printed Levels. This deck keeps its own modifiers in `card.mem.m3Lv`
- *   (`lvl()`), honoured by every Synchro Summon this module performs (EPP, Accel Synchro Stardust) and by F.A. Dawn Dragster.
- *   The engine's own `synchroSummon` command still reads printed Levels.
- * - "Immediately after this effect resolves, you can Synchro Summon": when the effect resolved as Chain Link 1 the Summon
- *   happens in an open game state, so the opponent gets a Summon-negation window (Solemn Warning can negate the June
- *   Pride Synchro Summon). We place the monster during the resolution and open the engine's own Summon window from a
- *   state effect right after the Chain (`openPendingSummon`), hiding the events from trigger collection until the
- *   Summon is completed or negated (`restoreCursor`). Mid-Chain (Chain Link 2+) the Summon is completed at once (no window).
- * - Attack restrictions: the engine has no "cannot declare attacks except…" hook; June Pride's and Terminus's locks are
- *   maintained as `cannotAttack` flags by `refreshAttackLocks` (run after every action).
+ * - Level modifiers are the engine's (`addLevelMod` / `levelOf`, docs/ENGINE_REQUESTS.md M3 #1): `lvl()` / `addLevel()` are
+ *   thin wrappers, so the engine's own Synchro/Xyz checks see EPP's +3, Strelitzia's -3, Malong's ±1 and Dawn Dragster's -2.
+ *   `addLevel` still leaves a zero-delta marker in `card.mem.m3Lv` because the M3 AI reads it ("this monster's Level was changed").
+ * - "Immediately after this effect resolves, you can Synchro Summon" uses the engine's `summonAfterResolution`: as Chain
+ *   Link 1 the Summon happens after the Chain and can be negated (Solemn Warning on the June Pride Synchro Summon);
+ *   mid-Chain (Chain Link 2+) it cannot. (The former pending-Summon hooks below are kept as no-ops for compatibility.)
+ * - Attack restrictions: June Pride's and Terminus's locks are maintained as `cannotAttack` flags by `refreshAttackLocks`
+ *   (run after every action). The engine now also has `ContinuousDef.forbidAttack` (not used by this module yet).
  */
 import { getCard, isExtraDeckCard } from '../../../../cards';
 import type { CardData } from '../../../../cards/types';
@@ -20,10 +17,10 @@ import type { CardInstance, GameState, Location, PlayerId, PromptOption } from '
 import { IllegalChoice, effectsOf, type Ctx } from '../../types';
 import { registerContinuous, continuousOf, effectsNegated, summonForbidden, type ContinuousDef } from '../../../continuous';
 import {
-  levelOf, hasLevel, faceUpMonsters, fieldMonsters, summonableZones, usableExtraZones, sameLoc, toGY, placeMonster, markSummon, log, currentName,
-  inMonsterZone, freeMainZones,
+  levelOf, hasLevel, faceUpMonsters, fieldMonsters, summonableZones, usableExtraZones, sameLoc, toGY, placeMonster, log, currentName,
+  inMonsterZone, freeMainZones, addLevelMod,
 } from '../../../state';
-import { beginSummon, specialSummon, type SpecialSummonOpts } from '../../../commands';
+import { beginSummon, specialSummon, summonAfterResolution, type SpecialSummonOpts } from '../../../commands';
 import { synchroReq, runMaterialHooks, subsets } from '../../../summon';
 import { opts } from '../../helpers';
 
@@ -76,19 +73,17 @@ export function switchWithCenter(s: GameState, uid: string): boolean {
 
 // ---------------------------------------------------------------------------------------------------------------- levels
 interface LvMod { d: number; turn: number | null }
-/** Current Level including this module's modifiers (EPP +3, Strelitzia -3, Malong ±1, Dawn Dragster -2). */
+/** Current Level (the engine's `levelOf` includes every Level modifier: EPP +3, Strelitzia -3, Malong ±1, Dawn Dragster -2). */
 export function lvl(s: GameState, uid: string): number {
-  if (!hasLevel(s, uid)) return 0;
-  const c = s.cards[uid];
-  const mods = (c.mem?.m3Lv as LvMod[] | undefined) ?? [];
-  const n = levelOf(s, uid) + mods.filter((m) => m.turn === null || m.turn === s.turn).reduce((a, m) => a + m.d, 0);
-  return Math.max(1, n);
+  return hasLevel(s, uid) ? levelOf(s, uid) : 0;
 }
 /** Change a monster's Level (until the end of this turn, or while it stays face-up on the field). */
 export function addLevel(s: GameState, uid: string, d: number, untilEndOfTurn: boolean) {
   const c = s.cards[uid];
-  const mods = [...((c.mem?.m3Lv as LvMod[] | undefined) ?? []), { d, turn: untilEndOfTurn ? s.turn : null }];
-  c.mem = { ...(c.mem ?? {}), m3Lv: mods };
+  addLevelMod(s, uid, d, { untilEndOfTurn });
+  // Marker for the M3 AI ("its Level was changed"); d = 0 because the engine already holds the modifier.
+  const marks = [...((c.mem?.m3Lv as LvMod[] | undefined) ?? []), { d: 0, turn: untilEndOfTurn ? s.turn : null }];
+  c.mem = { ...(c.mem ?? {}), m3Lv: marks };
   log(s, `${currentName(s, uid)} is now Level ${lvl(s, uid)}${untilEndOfTurn ? ' (until the end of this turn)' : ''}`);
 }
 
@@ -198,21 +193,22 @@ export function synchroSummonByEffect(ctx: Ctx, filter: (d: CardData) => boolean
   performSynchroByEffect(ctx, pick, mats, zone, o.window);
   return pick;
 }
-export function performSynchroByEffect(ctx: Ctx, synchroUid: string, mats: string[], zone: Location, windowWanted: boolean) {
+/**
+ * Perform the Synchro Summon "immediately after this effect resolves". Whether it can be negated is decided by the engine
+ * (`summonAfterResolution`): after the Chain when the effect was Chain Link 1, mid-Chain otherwise. `_windowWanted` is kept
+ * for the callers' signature (they compute the same Chain Link 1 test).
+ */
+export function performSynchroByEffect(ctx: Ctx, synchroUid: string, mats: string[], zone: Location, _windowWanted: boolean) {
   const s = ctx.s; const p = ctx.player;
   const c = s.cards[synchroUid];
-  // Only monsters carrying this module's pending-Summon hook can wait for the Summon-negation window.
-  const window = windowWanted && PENDING_HOOKED.has(c.cardId);
   c.summonMaterials = mats.map((m) => s.cards[m].cardId);
   for (const m of mats) toGY(s, m, { asMaterial: 'synchro' });
   c.controller = p;
   placeMonster(s, synchroUid, zone, 'attack');
   runMaterialHooks(s, synchroUid, c.summonMaterials, 'synchro');
-  if (window) {
-    c.mem = { ...(c.mem ?? {}), m3PendingSummon: p };
+  if (summonAfterResolution(ctx, [synchroUid], 'synchro', ['extra']) === 'queued') {
     log(s, `${cardName(s, synchroUid)} would be Synchro Summoned (right after the Chain: your opponent may negate the Summon)`);
   } else {
-    markSummon(s, synchroUid, 'synchro', p, 'extra');
     log(s, `Synchro Summon ${cardName(s, synchroUid)} (during the Chain: it cannot be negated)`);
   }
 }

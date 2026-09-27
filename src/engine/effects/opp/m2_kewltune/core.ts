@@ -5,23 +5,24 @@
  *   used as Synchro Material, 1 Tuner in your hand can be used as 1 of the other materials." The engine's Synchro
  *   command only takes face-up monsters, so a hand material goes through a Summon procedure registered here (an inherent
  *   Synchro Summon: it opens the Summon-negation window, Solemn Warning works) and through `offerSynchro` for the
- *   "then immediately after this effect resolves, you can Synchro Summon" clauses (Summons during a Chain: no window).
+ *   "then immediately after this effect resolves, you can Synchro Summon" clauses (engine rule `summonAfterResolution`:
+ *   negatable when that effect was Chain Link 1, not when it was chained to something — B2B always is).
  * - Player restrictions ("you cannot Special Summon, except Tuners", "…from the Extra Deck, except Synchro Monsters",
- *   Harmonia's lock). The engine has no player-level restriction hook, so they are stored in the player's flags and
- *   enforced by continuous effects anchored on this deck's own cards (docs/ENGINE_REQUESTS.md asks for a real hook).
+ *   Harmonia's lock) are engine restrictions (`registerRestriction` / `addRestriction`). The `turnMem` / `duelMem` markers
+ *   are still written because the M2 AI and checks read them.
  * - `claimed()`: cards shared with other opponent decks are registered only if no other module did it first.
  */
 import { getCard, inArchetype, mentions } from '../../../../cards';
 import type { CardData } from '../../../../cards/types';
 import type { GameState, Location, PlayerId, PromptOption, ChainLink } from '../../../types';
 import { effectsOf, IllegalChoice, type Ctx } from '../../types';
-import { continuousOf, registerContinuous, summonForbidden, effectsNegated } from '../../../continuous';
+import { continuousOf, summonForbidden, effectsNegated, registerRestriction, addRestriction } from '../../../continuous';
 import { synchroReq, registerProcedure } from '../../../summon';
 import {
-  currentName, faceUpMonsters, inMonsterZone, isTunerNow, levelOf, hasLevel, toGY, placeMonster, markSummon, log, summonableZones,
+  currentName, faceUpMonsters, inMonsterZone, isTunerNow, levelOf, hasLevel, toGY, placeMonster, log, summonableZones,
   freeMainZones, usableExtraZones, other, fieldMonsters, isOnField, destroy, emit,
 } from '../../../state';
-import { isMonsterEffect, negateLink, sourceOf, specialSummon, type SpecialSummonOpts } from '../../../commands';
+import { isMonsterEffect, negateLink, sourceOf, specialSummon, summonAfterResolution, type SpecialSummonOpts } from '../../../commands';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Card ids
@@ -125,41 +126,37 @@ export const LOCK = {
   /** Harmonia: "you cannot activate the effects of monsters Special Summoned from the Extra Deck until the end of your next turn …, except Synchro Monsters" (duelMem: last turn number). */
   harmonia: 'm2:harmoniaUntil',
 };
+registerRestriction({
+  id: LOCK.tunerOnly, label: 'You cannot Special Summon for the rest of this turn, except Tuners',
+  forbidSummon: (_s, _p, cardId, kind) => (kind !== 'normal' && kind !== 'tribute' && kind !== 'flip' && !getCard(cardId).isTuner ? 'You cannot Special Summon for the rest of this turn, except Tuners' : null),
+});
+registerRestriction({
+  id: LOCK.edSynchroOnly, label: 'You cannot Special Summon from the Extra Deck this turn, except Synchro Monsters',
+  forbidSummon: (_s, _p, _cardId, kind) => (kind === 'fusion' || kind === 'xyz' || kind === 'link' ? 'You cannot Special Summon from the Extra Deck this turn, except Synchro Monsters' : null),
+});
+registerRestriction({
+  id: LOCK.harmonia, label: 'Fydraulis Harmonia: no effects of monsters Special Summoned from the Extra Deck, except Synchro Monsters',
+  forbidActivation: (_s, _p, c, eff) => {
+    if (!isMonsterEffect(c.cardId, eff, c.loc.zone) || !inMonsterZone(c) || !c.fromExtra || !c.special) return null;
+    return getCard(c.cardId).monsterKind === 'synchro' ? null : 'Fydraulis Harmonia: you cannot activate the effects of monsters Special Summoned from the Extra Deck, except Synchro Monsters';
+  },
+});
 export function lockTunerOnly(s: GameState, p: PlayerId, by: string) {
   const f = s.players[p].flags;
   if (!f.turnMem[LOCK.tunerOnly]) log(s, `${by}: for the rest of this turn ${p === 0 ? 'you' : 'the opponent'} cannot Special Summon, except Tuners`);
   f.turnMem[LOCK.tunerOnly] = true;
+  addRestriction(s, p, LOCK.tunerOnly);
 }
 export function lockExtraDeckSynchroOnly(s: GameState, p: PlayerId, by: string) {
   const f = s.players[p].flags;
   if (!f.turnMem[LOCK.edSynchroOnly]) log(s, `${by}: for the rest of this turn ${p === 0 ? 'you' : 'the opponent'} cannot Special Summon from the Extra Deck, except Synchro Monsters`);
   f.turnMem[LOCK.edSynchroOnly] = true;
+  addRestriction(s, p, LOCK.edSynchroOnly);
 }
-function anyLock(s: GameState, p: PlayerId): boolean {
-  const f = s.players[p].flags;
-  return !!f.turnMem[LOCK.tunerOnly] || !!f.turnMem[LOCK.edSynchroOnly] || Number(f.duelMem[LOCK.harmonia] ?? -1) >= s.turn;
-}
-/** The cards that impose a restriction are always somewhere public or in the hand for the rest of that turn: they carry it. */
-const LOCK_ANCHORS = [CUE, RECO, MIX, CLIP, JJ, KTS, OVERTAKE, OVER_TUNING, HARMONIA];
-for (const id of LOCK_ANCHORS) for (const where of ['field', 'gy', 'banished', 'hand'] as const) {
-  registerContinuous([{
-    id: `m2-locks-${where}`, cardId: id, where, faceDownToo: true, unnegatable: true,
-    active: (s, self) => anyLock(s, self.owner),
-    forbidSummon: (s, self, player, cardId, kind) => {
-      if (self.owner !== player) return null;
-      const f = s.players[player].flags;
-      const special = kind !== 'normal' && kind !== 'tribute' && kind !== 'flip';
-      if (special && f.turnMem[LOCK.tunerOnly] && !getCard(cardId).isTuner) return 'You cannot Special Summon for the rest of this turn, except Tuners';
-      if (f.turnMem[LOCK.edSynchroOnly] && (kind === 'fusion' || kind === 'xyz' || kind === 'link')) return 'You cannot Special Summon from the Extra Deck this turn, except Synchro Monsters';
-      return null;
-    },
-    forbidActivation: (s, self, player, c, eff) => {
-      if (self.owner !== player) return null;
-      if (Number(s.players[player].flags.duelMem[LOCK.harmonia] ?? -1) < s.turn) return null;
-      if (!isMonsterEffect(c.cardId, eff) || !inMonsterZone(c) || !c.fromExtra || !c.special) return null;
-      return getCard(c.cardId).monsterKind === 'synchro' ? null : 'Fydraulis Harmonia: you cannot activate the effects of monsters Special Summoned from the Extra Deck, except Synchro Monsters';
-    },
-  }]);
+/** Harmonia: "until the end of your next turn" (turn number `until`). */
+export function lockHarmonia(s: GameState, p: PlayerId, until: number) {
+  s.players[p].flags.duelMem[LOCK.harmonia] = Math.max(Number(s.players[p].flags.duelMem[LOCK.harmonia] ?? -1), until);
+  addRestriction(s, p, LOCK.harmonia, { untilTurn: until });
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -279,7 +276,11 @@ export function synchroCombos(s: GameState, player: PlayerId, o: ComboOpts = {})
 export function comboLabel(s: GameState, c: SynchroCombo): string {
   return `${currentName(s, c.synchro)} (${c.materials.map((m) => `${currentName(s, m)}${s.cards[m].loc.zone === 'hand' ? ' [hand]' : ''}`).join(' + ')})`;
 }
-/** Perform a Synchro Summon while an effect resolves (no Summon-negation window). */
+/**
+ * Perform a Synchro Summon "immediately after this effect resolves". Engine rule (`summonAfterResolution`, RULES_SCOPE §4):
+ * if the effect resolved as Chain Link 1 the Summon happens after the Chain and the opponent may negate it (Solemn
+ * Warning); chained to something else it happens mid-Chain and cannot be negated.
+ */
 export function synchroNow(ctx: Ctx, synchroUid: string, materials: string[]): boolean {
   const s = ctx.s; const p = ctx.player;
   const err = synchroError(s, p, synchroUid, materials);
@@ -293,8 +294,8 @@ export function synchroNow(ctx: Ctx, synchroUid: string, materials: string[]): b
   if (!zone) { log(s, 'No zone for the Synchro Monster'); return false; }
   c.controller = p;
   placeMonster(s, synchroUid, zone, 'attack');
-  markSummon(s, synchroUid, 'synchro', p, 'extra');
   log(s, `Synchro Summon ${d.name} (${matNames.join(' + ')})`);
+  summonAfterResolution(ctx, [synchroUid], 'synchro', ['extra']);
   return true;
 }
 /** "…then immediately after this effect resolves, you can Synchro Summon 1 (Tuner) Synchro Monster." */

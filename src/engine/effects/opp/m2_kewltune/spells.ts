@@ -255,7 +255,7 @@ const reframing: EffectDef = {
 
 register([jjActivate, jjIgnition, kts, overtake, genesis, overTuning, reframing]);
 setSupport(JJ, 'full', 'Its additional Tuner Normal Summon is offered as a separate Normal Summon (it opens the Summon-negation window like any Normal Summon).');
-setSupport(KTS, 'full', '"Up to 2 per turn" is counted on activations. The Synchro Summon happens during the Chain (no Summon-negation window).');
+setSupport(KTS, 'full', '"Up to 2 per turn" is counted on activations. The Synchro Summon happens right after it resolves: negatable by Summon negation when it was Chain Link 1 (RULES_SCOPE §4).');
 setSupport(OVERTAKE, 'full', 'Named Synchro Materials are the quoted card names in the material line (Remix → Kewl Tune Mix, RS → Kewl Tune Reco, Crackle → Kewl Tune Clip).');
 setSupport(GENESIS, 'full');
 setSupport(OVER_TUNING, 'full');

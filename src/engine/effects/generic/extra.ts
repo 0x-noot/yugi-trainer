@@ -7,9 +7,9 @@ import { targetFrom, opts, listCards, canAffect, hasTarget, negateCardEffects, d
 import { rememberTarget, sameTarget } from './handtraps';
 import {
   data, toGY, toHand, banish, log, other, fieldMonsters, faceUpMonsters, isOnField, draw, currentAtk, currentName, inMonsterZone,
-  pointedZones, zoneOccupant, allFieldCards, spellTrapsControlled, toDeck, destroy, markSummon, controlsNamed,
+  pointedZones, zoneOccupant, allFieldCards, spellTrapsControlled, toDeck, destroy, controlsNamed,
 } from '../../state';
-import { specialSummon, sourceOf, isMonsterEffect } from '../../commands';
+import { specialSummon, sourceOf, isMonsterEffect, summonAfterResolution } from '../../commands';
 import { detach, detachCost, attachMaterials, performLink, validateLink, linkZones, linkReq, subsets, registerProcedure, registerMaterialHook, registerXyz, registerTributeRule } from '../../summon';
 import type { GameState, Location, PlayerId } from '../../types';
 import { zoneLabel } from '../../ctx';
@@ -54,7 +54,11 @@ const sp: EffectDef[] = [
 ];
 
 // ---------------------------------------------------------------- I:P Masquerena
-/** Link Summon during an effect's resolution using materials you control (including `mustInclude`). */
+/**
+ * "Immediately after this effect resolves, Link Summon 1 Link Monster using materials you control, including this card".
+ * The Summon itself goes through `summonAfterResolution`: as Chain Link 1 it happens after the Chain and can be negated
+ * (Solemn Warning / Strike / Judgment); chained to something else it happens mid-Chain and cannot.
+ */
 export function linkSummonByEffect(ctx: Ctx, mustInclude: string): string | null {
   const s = ctx.s; const me = ctx.player;
   const mons = faceUpMonsters(s, me).map((m) => m.uid);
@@ -74,13 +78,13 @@ export function linkSummonByEffect(ctx: Ctx, mustInclude: string): string | null
   const zones = linkZones(s, me, mats);
   const zone = zones.length === 1 ? zones[0] : ctx.choose<Location>('Choose a zone', zones.map((z) => ({ label: zoneLabel(z), value: z })));
   performLink(s, me, uid, mats, zone);
-  markSummon(s, uid, 'link', me, 'extra');
   log(s, `Link Summon ${getCard(s.cards[uid].cardId).name}`);
+  summonAfterResolution(ctx, [uid], 'link', ['extra']);
   return uid;
 }
 const masquerena: EffectDef = {
   id: 'masquerena-link', cardId: 'ip-masquerena', label: "Opponent's Main Phase: Link Summon 1 Link Monster using materials you control, including this card", kind: 'quick', from: ['field'], opt: 'hard', tags: ['specialSummon'], speed: 2, oppTurnOnly: true, phases: ['main1', 'main2'],
-  rule: 'The Link Summon happens right after this effect resolves; it is treated as a Link Summon made during the Chain (not negatable by Solemn Warning in this engine: flagged).',
+  rule: 'The Link Summon happens right after this effect resolves. As Chain Link 1 (the usual case) the Chain is over by then, so your opponent can negate that Link Summon with Solemn Warning / Strike / Judgment; if Masquerena\'s effect was chained to something, the Summon happens mid-Chain and cannot be negated.',
   condition: (s, c, p) => s.players[p].extra.some((u) => { const cc = s.cards[u]; if (cc.faceUp || getCard(cc.cardId).monsterKind !== 'link') return false; const r = linkReq(cc.cardId); return !!r && subsets(faceUpMonsters(s, p).map((m) => m.uid), r.min, r.max).some((combo) => combo.includes(c.uid) && validateLink(s, p, u, combo) === null); }),
   resolve: (ctx) => { if (inMonsterZone(ctx.card) && ctx.card.faceUp) linkSummonByEffect(ctx, ctx.card.uid); },
 };
@@ -277,7 +281,7 @@ const dugares: EffectDef = {
 
 register([...sp, masquerena, linkSpider, lambda, ...rabbit, bagooska, lars, typhonBounce, ...redoer, afld, crossSheep, dugares]);
 setSupport('sp-little-knight', 'full');
-setSupport('ip-masquerena', 'partial', 'Its Link Summon happens during the Chain and cannot be answered with Summon negation here (judge call: when it is Chain Link 1 a real Solemn Warning could hit it).');
+setSupport('ip-masquerena', 'full', 'The Link Summon happens right after the effect resolves: negatable by Summon negation when the effect was Chain Link 1 (RULES_SCOPE §4).');
 setSupport('link-spider', 'full');
 setSupport('psy-framelord-lambda', 'partial', 'The End Phase search picks the first "PSY-Frame" card in the Deck.');
 setSupport('silhouhatte-rabbit', 'full');

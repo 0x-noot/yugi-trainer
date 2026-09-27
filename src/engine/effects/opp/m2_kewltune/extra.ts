@@ -8,7 +8,7 @@ import { targetFrom, opts, hasTarget, destroyBy, negateCardEffects, addFromDeck,
 import { rememberTarget, sameTarget } from '../../generic/handtraps';
 import {
   log, other, banish, toHand, toGY, toDeck, toExtraDeck, fieldMonsters, faceUpMonsters, allFieldCards, spellTrapsControlled, data, currentName,
-  isTunerNow, inMonsterZone, shuffleDeck, destroy, freeMainZones, freeSpellTrapZones,
+  isTunerNow, inMonsterZone, shuffleDeck, destroy, freeMainZones, freeSpellTrapZones, originalAtk,
 } from '../../../state';
 import { sourceOf } from '../../../commands';
 import type { GameState, PlayerId } from '../../../types';
@@ -79,6 +79,8 @@ const b2bQuick: EffectDef = {
     offerSynchro(ctx, { tunerOnly: false, title: 'Kewl Tune B2B: you can Synchro Summon 1 Synchro Monster' });
   },
 };
+/** "The Levels of monsters your opponent controls are increased by 2." (engine Level modifier: Synchro/Xyz/Ritual math sees it) */
+registerContinuous([{ id: 'm2-b2b-levels', cardId: B2B, where: 'monsterZone', label: 'The Levels of monsters your opponent controls are increased by 2', levelMod: (_s, self, t) => (t.controller !== self.controller ? 2 : 0) }]);
 /** "Your Tuners can make a second attack during each Battle Phase." (granted while B2B is face-up; removed when it leaves) */
 registerContinuous([{
   id: 'm2-b2b-second-attack', cardId: B2B, where: 'monsterZone', label: 'Your Tuners can make a second attack during each Battle Phase',
@@ -137,7 +139,10 @@ const crackle: EffectDef[] = [
 // ---------------------------------------------------------------------------------------------------------------
 // Kewl Tune RS
 // ---------------------------------------------------------------------------------------------------------------
-registerContinuous([{ id: 'm2-rs-atk', cardId: RS, where: 'monsterZone', label: 'Gains 300 ATK for each Tuner in the GYs', atkMod: (s, self, t) => (t.uid === self.uid ? 300 * tunersInGYs(s) : 0) }]);
+registerContinuous([
+  { id: 'm2-rs-atk', cardId: RS, where: 'monsterZone', label: 'Gains 300 ATK for each Tuner in the GYs', atkMod: (s, self, t) => (t.uid === self.uid ? 300 * tunersInGYs(s) : 0) },
+  { id: 'm2-rs-levels', cardId: RS, where: 'monsterZone', label: 'The Levels of monsters your opponent controls with 1700 or less original ATK are increased by 1', levelMod: (s, self, t) => (t.controller !== self.controller && originalAtk(s, t.uid) <= 1700 ? 1 : 0) },
+]);
 const gyTuners = (s: GameState, p: PlayerId) => s.players[p].gy.filter((u) => { const d = getCard(s.cards[u].cardId); return d.cardType === 'monster' && !!d.isTuner; });
 const rsNegate: EffectDef = {
   id: 'm2-rs-negate', cardId: RS, label: 'Main Phase (Quick Effect): banish 1 Tuner from your GY, then target 1 face-up card your opponent controls; negate its effects until the end of this turn', kind: 'quick', from: ['field'], opt: 'hard', tags: ['negate'], speed: 2, phases: ['main1', 'main2'],
@@ -359,9 +364,9 @@ const albion: EffectDef = {
 
 // ---------------------------------------------------------------------------------------------------------------
 register([b2bQuick, ...crackle, rsNegate, remix, ...trackMaker, loudnessWar, zalen, ...visas]);
-setSupport(B2B, 'partial', 'Materials (permissive reading: a Synchro Tuner can fill the "Synchro Monsters" slot), the twice-per-turn recursion + Synchro and the second attack are implemented. "The Levels of monsters your opponent controls are increased by 2" is NOT applied: the engine has no Level modifier (docs/ENGINE_REQUESTS.md).');
+setSupport(B2B, 'full', 'Materials use the permissive reading (a Synchro Tuner can fill the "Synchro Monsters" slot). Level +2 to your monsters, the twice-per-turn recursion + Synchro (always chained, so its Synchro Summon cannot be negated) and the second attack are implemented.');
 setSupport(CRACKLE, 'full');
-setSupport(RS, 'partial', 'ATK gain and the Quick negation are implemented; "Levels of your opponent\'s monsters with 1700 or less original ATK +1" is NOT applied (no Level modifier in the engine).');
+setSupport(RS, 'full', 'ATK gain, Level +1 to your monsters with 1700 or less original ATK, and the Quick negation.');
 setSupport(REMIX, 'full');
 setSupport(TRACK_MAKER, 'full');
 setSupport(LOUDNESS_WAR, 'full');
