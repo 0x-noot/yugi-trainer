@@ -4,7 +4,7 @@ import type { SkillId } from '../progression/skills';
 import type { PolicyRule } from '../opponents/policies';
 
 export type PuzzleCategory = 'card-recognition' | 'opening-hand' | 'starter-extender' | 'search' | 'graveyard' | 'resource-recursion' | 'bait-negate' | 'interruption-recovery' | 'hand-trap-timing' | 'chain' | 'cost-vs-effect' | 'fusion-material' | 'xyz' | 'link' | 'pendulum' | 'board-breaking' | 'lethal' | 'false-lethal' | 'damage-order' | 'stop-or-extend' | 'follow-up' | 'side-deck' | 'locals-procedure';
-export type BookSection = 'Lunalight Fundamentals' | 'Opening Hands' | 'GY Tricks' | 'Fusion' | 'Xyz' | 'Links' | 'Pendulum' | 'Chains' | 'Ash Blossom' | 'Infinite Impermanence' | 'Nibiru' | 'Board Breaking' | 'Lethal' | 'Side Decking' | 'Locals Skills';
+export type BookSection = 'Odion Fundamentals' | 'Opening Hands' | 'GY Tricks' | 'Fusion' | 'Xyz' | 'Links' | 'Pendulum' | 'Chains' | 'Ash Blossom' | 'Infinite Impermanence' | 'Nibiru' | 'Board Breaking' | 'Lethal' | 'Side Decking' | 'Locals Skills';
 export type Grade = 'optimal' | 'reasonable' | 'suboptimal' | 'wrong' | 'illegal';
 export type Pick = string | RegExp | (string | RegExp)[];
 
@@ -36,4 +36,4 @@ export interface InteractivePuzzle extends PuzzleBase {
 }
 export type Puzzle = ChoicePuzzle | InteractivePuzzle;
 export const STAR_LABEL: Record<number, string> = { 1: 'Intro', 2: 'Basic', 3: 'Intermediate', 4: 'Advanced', 5: 'Expert' };
-export const BOOKS: BookSection[] = ['Lunalight Fundamentals', 'Opening Hands', 'GY Tricks', 'Fusion', 'Xyz', 'Links', 'Pendulum', 'Chains', 'Ash Blossom', 'Infinite Impermanence', 'Nibiru', 'Board Breaking', 'Lethal', 'Side Decking', 'Locals Skills'];
+export const BOOKS: BookSection[] = ['Odion Fundamentals', 'Opening Hands', 'GY Tricks', 'Fusion', 'Xyz', 'Links', 'Pendulum', 'Chains', 'Ash Blossom', 'Infinite Impermanence', 'Nibiru', 'Board Breaking', 'Lethal', 'Side Decking', 'Locals Skills'];

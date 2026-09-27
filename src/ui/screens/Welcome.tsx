@@ -8,7 +8,7 @@ import { idbStorage } from '../../progression/persist';
 import { navigate } from '../router';
 import { play } from '../sound';
 
-const AVATARS = ['lunalight-gold-leo', 'lunalight-kaleido-chick', 'lunalight-black-sheep', 'lunalight-yellow-marten', 'lunalight-tiger', 'lunalight-wolf', 'lunalight-perfume-dancer', 'lunalight-liger-dancer', 'lunalight-scarlet-tiger', 'lunalight-emerald-bird'];
+const AVATARS = ['apophis-the-serpent', 'the-man-with-the-mark', 'divine-serpent-apophis', 'apophis-the-swamp-deity', 'primite-dragon-ether-beryl', 'angel-trumpeter', 'inspector-boarder', 'anubis-the-last-judge', 'merciless-scorpion-of-serket', 'evolzar-lars', 'ancient-fairy-life-dragon', 'gemini-elf'];
 
 export default function Welcome(props: { force?: boolean; step?: number }) {
   const prof = activeProfile();
@@ -27,7 +27,7 @@ function ProfileSetup(props: { existing?: boolean }) {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <section className="panel-strong relative overflow-hidden rise">
-        <CardArt cardId="lunalight-liger-dancer" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.5} fade />
+        <CardArt cardId="divine-serpent-apophis" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.5} fade />
         <div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" />
         <div className="relative p-6 sm:p-8"><div className="eyebrow">Duel Flight School</div><h1 className="mt-2 font-display text-3xl sm:text-4xl">{profiles.length ? 'Who is flying today?' : 'Welcome, pilot.'}</h1><p className="mt-2 max-w-lg text-base text-moon-200">Each pilot keeps their own progress on this device. Nothing is uploaded anywhere — it lives in this browser.</p></div>
       </section>
@@ -40,7 +40,7 @@ function ProfileSetup(props: { existing?: boolean }) {
       {creating && (
         <div className="panel-strong rise space-y-4 p-6" style={{ ['--i' as string]: 1 }}>
           <label className="block"><span className="label">Your name</span><input autoFocus className="mt-1 w-full rounded-xl bg-night-800 px-4 py-3 text-base hairline focus:outline-none focus:ring-2 focus:ring-luna-400" placeholder="e.g. Noot" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} /></label>
-          <div><span className="label">Pick your Lunalight</span><div className="mt-2 flex flex-wrap gap-2">{AVATARS.map((a) => <CardTile key={a} cardId={a} size="sm" selected={avatar === a} onClick={() => { setAvatar(a); play('select'); }} />)}</div></div>
+          <div><span className="label">Pick your avatar</span><div className="mt-2 flex flex-wrap gap-2">{AVATARS.map((a) => <CardTile key={a} cardId={a} size="sm" selected={avatar === a} onClick={() => { setAvatar(a); play('select'); }} />)}</div></div>
           <div className="flex flex-wrap gap-2"><button className="btn-gold" onClick={create}>Create pilot →</button>{profiles.length > 0 && <button className="btn-ghost" onClick={() => setCreating(false)}>Back</button>}{props.existing && <button className="btn-ghost" onClick={() => navigate('home')}>Home</button>}</div>
         </div>
       )}
@@ -65,9 +65,9 @@ function Orientation(props: { step?: number }) {
   if (!path) {
     return (
       <div className="mx-auto max-w-3xl space-y-5">
-        <section className="panel-strong relative overflow-hidden rise"><CardArt cardId="lunalight-tiger" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.5} fade /><div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" /><div className="relative p-6 sm:p-8"><div className="eyebrow">Ground School</div><h1 className="mt-2 font-display text-3xl">How much do you already know?</h1><p className="mt-2 max-w-lg text-base text-moon-200">This sets how much of the orientation you see. You can always reopen any part from the Academy.</p></div></section>
+        <section className="panel-strong relative overflow-hidden rise"><CardArt cardId="apophis-the-serpent" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.5} fade /><div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" /><div className="relative p-6 sm:p-8"><div className="eyebrow">Ground School</div><h1 className="mt-2 font-display text-3xl">How much do you already know?</h1><p className="mt-2 max-w-lg text-base text-moon-200">This sets how much of the orientation you see. You can always reopen any part from the Academy.</p></div></section>
         <div className="grid gap-3 sm:grid-cols-3">
-          {[['zero', 'Nothing at all', 'Never played a trading card game. Start from "what is a card game".', 'lunalight-black-sheep'], ['some', 'Some card games', 'I know turns, decks and life points but not Yu-Gi-Oh!.', 'lunalight-kaleido-chick'], ['returning', 'Returning player', 'I played years ago (or Master Duel). Show me the deck and the app.', 'lunalight-gold-leo']].map(([k, t, d, art], j) => (
+          {[['zero', 'Nothing at all', 'Never played a trading card game. Start from "what is a card game".', 'gemini-elf'], ['some', 'Some card games', 'I know turns, decks and life points but not Yu-Gi-Oh!.', 'the-man-with-the-mark'], ['returning', 'Returning player', 'I played years ago (or Master Duel). Show me the deck and the app.', 'divine-serpent-apophis']].map(([k, t, d, art], j) => (
             <button key={k} onClick={() => { setPath(k as 'zero'); update((p) => { p.path = k as 'zero'; }); play('ui'); }} className="panel rise relative min-h-[11rem] overflow-hidden p-5 text-left transition-[transform,box-shadow] hover:-translate-y-1 hover:shadow-glow active:scale-[0.98]" style={{ ['--i' as string]: j }}><CardArt cardId={art} className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.35} /><div className="absolute inset-0 bg-gradient-to-r from-night-800 via-night-800/90 to-night-800/30" /><div className="relative"><div className="font-display text-xl">{t}</div><div className="mt-1 text-sm text-moon-200">{d}</div></div></button>
           ))}
         </div>

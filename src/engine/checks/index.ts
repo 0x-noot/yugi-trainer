@@ -1,9 +1,16 @@
 import { CheckError } from './harness';
-import { comboChecks } from './combo';
-import { interactionChecks } from './interactions';
+import { odionChecks } from './odion';
+import { rulingChecks } from './rulings';
+import { engineChecks } from './engine';
+import { genericChecks } from './generic';
 
 export interface Check { id: string; name: string; group: string; run: () => void; source?: string }
-export const CHECKS: Check[] = [...comboChecks, ...interactionChecks];
+
+/** Stage 2 opponent checks: src/engine/checks/opp/<deck>*.ts exporting `checks: Check[]` (picked up automatically). */
+const oppModules = import.meta.glob<{ checks?: Check[] }>('./opp/*.ts', { eager: true });
+const oppChecks: Check[] = Object.values(oppModules).flatMap((m) => m.checks ?? []);
+
+export const CHECKS: Check[] = [...rulingChecks, ...odionChecks, ...engineChecks, ...genericChecks, ...oppChecks];
 export interface CheckResult { id: string; ok: boolean; error?: string; ms: number }
 export function runCheck(c: Check): CheckResult {
   const t = performance.now();

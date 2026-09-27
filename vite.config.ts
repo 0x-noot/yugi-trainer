@@ -11,7 +11,7 @@ export default defineConfig({
       manifest: {
         name: 'Duel Flight School',
         short_name: 'Flight School',
-        description: 'Lunalight Yu-Gi-Oh! training simulator',
+        description: 'Primite Odion Yu-Gi-Oh! training simulator',
         theme_color: '#0b0d1a',
         background_color: '#0b0d1a',
         display: 'standalone',

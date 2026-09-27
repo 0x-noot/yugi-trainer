@@ -21,7 +21,7 @@ export default function PuzzleGym(props: { filter?: Record<string, string> }) {
   return (
     <div className="space-y-4">
       <div className="panel-strong relative overflow-hidden rise">
-        <CardArt cardId="lunalight-black-sheep" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.45} fade />
+        <CardArt cardId="solemn-warning" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.45} fade />
         <div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" />
         <div className="relative flex flex-wrap items-end justify-between gap-4 p-6">
           <div><div className="eyebrow">Puzzle Gym</div><h1 className="mt-1 font-display text-3xl">What's the best move?</h1><p className="mt-1 text-base text-moon-200">Chess-style tactics, 30–90 seconds each. {due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due.` : 'No reviews due.'}</p></div>

@@ -32,7 +32,7 @@ export function PromptModal(props: { prompt: Prompt; state: GameState; error?: s
                     return (
                       <div key={i} className="rise flex w-24 flex-col items-center gap-1.5 sm:w-28" style={{ ['--i' as string]: i }}>
                         <CardTile cardId={props.state.cards[o.uid].cardId} inst={{ ...props.state.cards[o.uid], position: null, faceUp: true }} size="md" className="sm:!w-36" selected={sel} onClick={() => (multi ? setPicked(sel ? picked.filter((x) => x !== i) : [...picked, i]) : props.onAnswer(o.value))} />
-                        <span className="w-full truncate text-center text-xs font-medium text-moon-100">{o.label.replace(/^Lunalight /, '')}</span>
+                        <span className="w-full truncate text-center text-xs font-medium text-moon-100">{o.label}</span>
                         {o.hint && <span className="text-center text-2xs text-moon-400">{o.hint}</span>}
                       </div>
                     );

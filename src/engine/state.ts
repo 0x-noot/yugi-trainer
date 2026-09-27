@@ -1,18 +1,22 @@
-import { getCard, isLunalightCard, isExtraDeckCard } from '../cards';
+import { getCard, isExtraDeckCard } from '../cards';
 import type { CardData } from '../cards/types';
 import { shuffleWith, nextRandom } from './rng';
-import type { CardInstance, GameState, Location, PlayerId, PlayerState, ZoneKind, GameEvent, Phase } from './types';
+import type { CardInstance, GameState, Location, PlayerId, PlayerState, ZoneKind, GameEvent, Phase, SummonKind } from './types';
+import { continuousNameOf, continuousAtkMod, continuousDefMod, cannotBeDestroyed, type SourceInfo } from './continuous';
 
 export class EngineError extends Error {
   constructor(message: string) { super(message); this.name = 'EngineError'; }
 }
 
+export function makeFlags(): PlayerState['flags'] {
+  return { crossoutNames: [], calledByNames: [], lockedAttributes: [], extraDeckSummonsByTurn: {}, monsterEffectsActivated: 0, bannedNamesThisTurn: [], turnMem: {}, duelMem: {} };
+}
 export function makePlayer(): PlayerState {
   return {
     lp: 8000, deck: [], hand: [], gy: [], banished: [], extra: [],
     mmz: [null, null, null, null, null], stz: [null, null, null, null, null], pzone: [null, null], field: null,
     normalSummonUsed: false, pendulumSummonUsed: false, summonsThisTurn: 0, hopt: [], activatedNames: [],
-    flags: { extraDeckLunalightOnly: [], crossoutNames: [], calledByNames: [] },
+    flags: makeFlags(),
   };
 }
 
@@ -20,7 +24,8 @@ export function emptyState(seed = 1): GameState {
   return {
     cards: {}, players: [makePlayer(), makePlayer()], emz: [null, null],
     turn: 1, turnPlayer: 0, phase: 'main1', chain: [], nextLinkId: 1, window: null, triggers: [],
-    events: [], eventCursor: 0, openCursor: 0, rng: seed >>> 0, nextUid: 1, nextEntryId: 1, pending: null, battle: null, result: null, lastError: null, delayed: [],
+    events: [], eventCursor: 0, openCursor: 0, phaseStart: 0, rng: seed >>> 0, nextUid: 1, nextEntryId: 1, pending: null, battle: null, result: null, lastError: null, delayed: [],
+    summoning: null, columnNegations: [],
   };
 }
 
@@ -50,21 +55,119 @@ export function card(s: GameState, uid: string): CardInstance {
   return c;
 }
 export function data(s: GameState, uid: string): CardData { return getCard(card(s, uid).cardId); }
+/** Printed name. Use currentName() for rules that read the name on the field. */
 export function nameOf(s: GameState, uid: string): string { return getCard(card(s, uid).cardId).name; }
-export function isLunalight(s: GameState, uid: string, forFusionMaterial = false): boolean {
-  const c = card(s, uid);
-  if (forFusionMaterial && c.treatedAsName?.startsWith('Lunalight')) return true;
-  return isLunalightCard(getCard(c.cardId));
-}
-export function materialName(s: GameState, uid: string): string {
-  const c = card(s, uid);
-  return c.treatedAsName ?? getCard(c.cardId).name;
-}
 export function other(p: PlayerId): PlayerId { return p === 0 ? 1 : 0; }
 export function isOnField(c: CardInstance): boolean {
+  if ((c.loc.zone === 'mmz' || c.loc.zone === 'emz') && c.loc.index === -1) return false; // Xyz material
   return c.loc.zone === 'mmz' || c.loc.zone === 'emz' || c.loc.zone === 'stz' || c.loc.zone === 'field' || c.loc.zone === 'pzone';
 }
 export function isMonsterZone(z: ZoneKind): boolean { return z === 'mmz' || z === 'emz'; }
+export function inMonsterZone(c: CardInstance): boolean { return (c.loc.zone === 'mmz' || c.loc.zone === 'emz') && c.loc.index !== -1; }
+
+// ------------------------------------------------------------------------------------------------
+// Current (dynamic) card properties. Trap Monsters, name changes and continuous modifiers live here.
+// ------------------------------------------------------------------------------------------------
+/** Name as the rules read it right now (Treasures of the Kings is "Temple of the Kings" in the Field Zone). */
+export function currentName(s: GameState, uid: string): string {
+  const c = card(s, uid);
+  if (c.treatedAsName && isOnField(c)) return c.treatedAsName;
+  return continuousNameOf(s, c) ?? getCard(c.cardId).name;
+}
+/** Is this card a monster right now? (Trap Monsters in a Monster Zone are monsters AND Traps.) */
+export function isMonsterNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (inMonsterZone(c)) return true;
+  return getCard(c.cardId).cardType === 'monster';
+}
+export function isTrapNow(s: GameState, uid: string): boolean { return getCard(card(s, uid).cardId).cardType === 'trap'; }
+export function isSpellNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.loc.zone === 'pzone') return true; // a Pendulum Scale is a Spell Card
+  return getCard(c.cardId).cardType === 'spell';
+}
+/** "Spell/Trap" as the rules count it: every card in the Spell & Trap Zones / Field Zone / Pendulum Zones, plus Trap Monsters. */
+export function isSpellTrapNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.loc.zone === 'stz' || c.loc.zone === 'field' || c.loc.zone === 'pzone') return true;
+  const d = getCard(c.cardId);
+  return d.cardType !== 'monster';
+}
+export function levelOf(s: GameState, uid: string): number {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.level;
+  const d = getCard(c.cardId);
+  if (d.monsterKind === 'xyz' || d.monsterKind === 'link') return 0;
+  return d.level ?? 0;
+}
+export function hasLevel(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return true;
+  const d = getCard(c.cardId);
+  return d.cardType === 'monster' && d.monsterKind !== 'xyz' && d.monsterKind !== 'link';
+}
+export function attributeOf(s: GameState, uid: string): string | undefined {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.attribute;
+  return getCard(c.cardId).attribute;
+}
+export function raceOf(s: GameState, uid: string): string | undefined {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.race;
+  return getCard(c.cardId).monsterType;
+}
+/** Normal Monster right now (Normal Monster cards, Tokens, Trap Monsters summoned "as a Normal Monster"). */
+export function isNormalMonsterNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.kind === 'normal';
+  const d = getCard(c.cardId);
+  return d.cardType === 'monster' && (d.monsterKind === 'normal' || d.monsterKind === 'token');
+}
+export function isTunerNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return false;
+  return !!getCard(c.cardId).isTuner;
+}
+export function isEffectMonsterNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.kind === 'effect';
+  const d = getCard(c.cardId);
+  return d.cardType === 'monster' && d.monsterKind !== 'normal' && d.monsterKind !== 'token';
+}
+export function isTokenCard(s: GameState, uid: string): boolean { return getCard(card(s, uid).cardId).monsterKind === 'token'; }
+/** Original ATK (printed, or the stats a Trap Monster / Token was Summoned with). */
+export function originalAtk(s: GameState, uid: string): number {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.atk;
+  if (c.baseAtk !== undefined) return c.baseAtk;
+  return getCard(c.cardId).atk ?? 0;
+}
+export function originalDef(s: GameState, uid: string): number {
+  const c = card(s, uid);
+  if (c.trapMonster && inMonsterZone(c)) return c.trapMonster.def;
+  if (c.baseDef !== undefined) return c.baseDef;
+  return getCard(c.cardId).def ?? 0;
+}
+export function currentAtk(s: GameState, uid: string): number {
+  const c = card(s, uid);
+  const atk = originalAtk(s, uid) + c.atkMod + (c.permAtkMod ?? 0) + continuousAtkMod(s, c);
+  return Math.max(0, atk);
+}
+export function currentDef(s: GameState, uid: string): number {
+  const c = card(s, uid);
+  return Math.max(0, originalDef(s, uid) + (c.defMod ?? 0) + continuousDefMod(s, c));
+}
+/** Monster card types on the field (Ritual, Fusion, Synchro, Xyz, Pendulum, Link) — Inspector Boarder. */
+export function monsterCardTypesOnField(s: GameState): number {
+  const kinds = new Set<string>();
+  for (const p of [0, 1] as PlayerId[]) for (const m of faceUpMonsters(s, p)) {
+    if (m.trapMonster) continue;
+    const d = getCard(m.cardId);
+    if (d.monsterKind && ['ritual', 'fusion', 'synchro', 'xyz', 'link'].includes(d.monsterKind)) kinds.add(d.monsterKind);
+    if (d.isPendulum) kinds.add('pendulum');
+  }
+  return kinds.size;
+}
 
 export function fieldMonsters(s: GameState, player: PlayerId): CardInstance[] {
   const out: CardInstance[] = [];
@@ -75,6 +178,7 @@ export function fieldMonsters(s: GameState, player: PlayerId): CardInstance[] {
 export function faceUpMonsters(s: GameState, player: PlayerId): CardInstance[] {
   return fieldMonsters(s, player).filter((c) => c.faceUp);
 }
+/** Cards in the Spell & Trap Zones, the Field Zone and the Pendulum Zones (not Trap Monsters). */
 export function fieldSpellTraps(s: GameState, player: PlayerId): CardInstance[] {
   const p = s.players[player];
   const out: CardInstance[] = [];
@@ -83,33 +187,31 @@ export function fieldSpellTraps(s: GameState, player: PlayerId): CardInstance[] 
   for (const uid of p.pzone) if (uid) out.push(s.cards[uid]);
   return out;
 }
+/** Every Spell/Trap a player controls as the rules count them (incl. Trap Monsters and Set cards). */
+export function spellTrapsControlled(s: GameState, player: PlayerId): CardInstance[] {
+  return [...fieldSpellTraps(s, player), ...fieldMonsters(s, player).filter((m) => !!m.trapMonster)];
+}
 export function allFieldCards(s: GameState, player: PlayerId): CardInstance[] {
   return [...fieldMonsters(s, player), ...fieldSpellTraps(s, player)];
 }
 export function controlsNoCards(s: GameState, player: PlayerId): boolean {
   return allFieldCards(s, player).length === 0;
 }
+/** Does `player` control a face-up card whose current name is `name`? */
+export function controlsNamed(s: GameState, player: PlayerId, name: string): boolean {
+  return allFieldCards(s, player).some((c) => c.faceUp && currentName(s, c.uid) === name);
+}
 export function emit(s: GameState, ev: GameEvent) { s.events.push(ev); }
 export function log(s: GameState, text: string) { s.events.push({ t: 'log', text }); }
 
-export function currentAtk(s: GameState, uid: string): number {
+/** Column (0-4, from player 0's point of view) of a card on the field, or null. */
+export function columnOf(s: GameState, uid: string): number | null {
   const c = card(s, uid);
-  const d = getCard(c.cardId);
-  let atk = (d.atk ?? 0) + c.atkMod + (c.permAtkMod ?? 0);
-  if (d.monsterType === 'Beast-Warrior') {
-    for (const st of fieldSpellTraps(s, c.controller)) if (st.faceUp && st.cardId === 'fire-formation-tenki') atk += 100;
-  }
-  if (d.id === 'lunalight-sabre-dancer') {
-    let n = 0;
-    for (const p of [0, 1] as PlayerId[]) for (const list of [s.players[p].gy, s.players[p].banished]) for (const u of list) if (getCard(s.cards[u].cardId).monsterType === 'Beast-Warrior') n++;
-    atk += 200 * n;
-  }
-  if (s.players[other(c.controller)].flags.perfumeDancerDebuff) atk -= d.def ?? 0;
-  return Math.max(0, atk);
-}
-export function currentDef(s: GameState, uid: string): number {
-  const d = data(s, uid);
-  return d.def ?? 0;
+  const z = c.loc.zone;
+  if (z === 'emz') return c.loc.index === 0 ? 1 : 3;
+  if (z === 'mmz' || z === 'stz') { if (c.loc.index === undefined || c.loc.index < 0) return null; return c.controller === 0 ? c.loc.index : 4 - c.loc.index; }
+  if (z === 'pzone') { const i = c.loc.index === 0 ? 0 : 4; return c.controller === 0 ? i : 4 - i; }
+  return null;
 }
 
 /** Remove a card from wherever it is. Returns the zone it left. Handles Xyz materials (they go to GY by rule). */
@@ -119,7 +221,6 @@ export function detachAll(s: GameState, uid: string): string[] {
   c.materials = [];
   for (const m of mats) {
     const mc = s.cards[m];
-    mc.loc = { zone: 'gy' };
     addToList(s, m, mc.owner, 'gy');
     emit(s, { t: 'toGY', uid: m, from: 'mmz', byEffect: false, fromField: false, player: mc.owner });
   }
@@ -127,7 +228,7 @@ export function detachAll(s: GameState, uid: string): string[] {
   return mats;
 }
 
-function removeFromZone(s: GameState, uid: string): ZoneKind {
+export function removeFromZone(s: GameState, uid: string): ZoneKind {
   const c = card(s, uid);
   const p = s.players[c.controller];
   const z = c.loc.zone;
@@ -139,7 +240,7 @@ function removeFromZone(s: GameState, uid: string): ZoneKind {
       else owner[z].splice(idx, 1);
       break;
     }
-    case 'mmz': p.mmz[c.loc.index!] = null; break;
+    case 'mmz': if (c.loc.index! >= 0) p.mmz[c.loc.index!] = null; else detachFromHost(s, uid); break;
     case 'emz': s.emz[c.loc.index!] = null; break;
     case 'stz': p.stz[c.loc.index!] = null; break;
     case 'pzone': p.pzone[c.loc.index!] = null; break;
@@ -147,26 +248,40 @@ function removeFromZone(s: GameState, uid: string): ZoneKind {
   }
   return z;
 }
-
-function clearFieldState(c: CardInstance) {
-  c.faceUp = false; c.position = null; c.treatedAsName = undefined; c.negated = undefined; c.cannotAttack = undefined;
-  c.destroyAtEnd = undefined; c.banishIfLeavesField = undefined; c.cannotActivate = undefined; c.special = undefined;
-  c.fromExtra = undefined; c.normalSummoned = undefined; c.attacks = 0; c.atkMod = 0; c.battleProtectOnce = undefined; c.attackAllTwice = undefined;
-  c.softOpt = []; c.fusionSummoned = undefined; c.negatedUntilTurn = undefined; c.linkMaterialFromExtra = undefined; c.protectedThisTurn = undefined; c.attackedTargets = undefined; c.permAtkMod = undefined; c.activatedTurn = undefined; c.setTurn = undefined; c.lockedTurn = undefined;
+function detachFromHost(s: GameState, uid: string) {
+  for (const c of Object.values(s.cards)) if (c.materials.includes(uid)) c.materials = c.materials.filter((x) => x !== uid);
 }
 
-export interface MoveOpts { byEffect?: boolean; asFusionMaterial?: boolean; effectCard?: string; faceUp?: boolean; top?: boolean }
+export function clearFieldState(c: CardInstance) {
+  c.faceUp = false; c.position = null; c.treatedAsName = undefined; c.negated = undefined; c.cannotAttack = undefined;
+  c.destroyAtEnd = undefined; c.banishIfLeavesField = undefined; c.cannotActivate = undefined; c.special = undefined;
+  c.fromExtra = undefined; c.normalSummoned = undefined; c.attacks = 0; c.atkMod = 0; c.defMod = undefined; c.battleProtectOnce = undefined;
+  c.softOpt = []; c.fusionSummoned = undefined; c.negatedUntilTurn = undefined; c.linkMaterialFromExtra = undefined; c.protectedThisTurn = undefined;
+  c.attackedTargets = undefined; c.permAtkMod = undefined; c.activatedTurn = undefined; c.setTurn = undefined; c.lockedTurn = undefined;
+  c.canActivateSetTurn = undefined; c.trapMonster = undefined; c.summonKind = undefined; c.procedure = undefined; c.summonMaterials = undefined;
+  c.counters = undefined; c.mem = undefined; c.baseAtk = undefined; c.baseDef = undefined;
+}
 
-/** Send a card to the GY (honoring Pendulum -> face-up Extra Deck, Yellow Marten banish clause). */
+export interface MoveOpts { byEffect?: boolean; asFusionMaterial?: boolean; asMaterial?: 'fusion' | 'synchro' | 'xyz' | 'link' | 'ritual' | 'tribute'; effectCard?: string; faceUp?: boolean; top?: boolean; byPlayer?: PlayerId }
+
+/** Tokens vanish when they leave the field. */
+function vanishToken(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (getCard(c.cardId).monsterKind !== 'token') return false;
+  removeFromZone(s, uid);
+  clearFieldState(c);
+  c.loc = { zone: 'banished', index: -2 };
+  return true;
+}
+
+/** Send a card to the GY (Pendulum Monsters from the field go face-up to the Extra Deck; "banish if it leaves the field" is honored). */
 export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'extra' | 'banished' {
   const c = card(s, uid);
   const d = getCard(c.cardId);
   const wasOnField = isOnField(c);
-  if (wasOnField && c.banishIfLeavesField) {
-    banish(s, uid, opts);
-    return 'banished';
-  }
-  if (wasOnField && d.isPendulum && c.faceUp) {
+  if (wasOnField && c.banishIfLeavesField) { banish(s, uid, opts); return 'banished'; }
+  if (wasOnField && vanishToken(s, uid)) return 'banished';
+  if (wasOnField && d.isPendulum && c.faceUp && !c.trapMonster) {
     const from = removeFromZone(s, uid);
     detachAll(s, uid);
     clearFieldState(c);
@@ -179,23 +294,29 @@ export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'ex
   clearFieldState(c);
   c.sentToGYTurn = s.turn;
   addToList(s, uid, c.owner, 'gy');
-  emit(s, { t: 'toGY', uid, from, byEffect: !!opts.byEffect, asFusionMaterial: opts.asFusionMaterial, fromField: wasOnField, player: c.owner, effectCard: opts.effectCard });
+  emit(s, { t: 'toGY', uid, from, byEffect: !!opts.byEffect, asFusionMaterial: opts.asFusionMaterial || opts.asMaterial === 'fusion', asMaterial: opts.asMaterial, fromField: wasOnField, player: c.owner, effectCard: opts.effectCard, byPlayer: opts.byPlayer });
   return 'gy';
 }
+/** Artifact Lancea: "neither player can banish cards for the rest of this turn". */
+export function banishLocked(s: GameState): boolean { return !!(s.players[0].flags.turnMem.noBanish || s.players[1].flags.turnMem.noBanish); }
 export function banish(s: GameState, uid: string, opts: MoveOpts = {}) {
   const c = card(s, uid);
+  if (banishLocked(s)) { log(s, `${getCard(c.cardId).name} cannot be banished this turn (Artifact Lancea)`); return; }
   const wasOnField = isOnField(c);
+  if (wasOnField && vanishToken(s, uid)) return;
   const from = removeFromZone(s, uid);
   if (wasOnField) detachAll(s, uid);
   clearFieldState(c);
   addToList(s, uid, c.owner, 'banished', !(opts.faceUp === false));
   if (opts.faceUp === false) c.faceUp = false;
-  emit(s, { t: 'banished', uid, from, player: c.owner });
+  emit(s, { t: 'banished', uid, from, player: c.owner, faceDown: opts.faceUp === false, byPlayer: opts.byPlayer });
 }
 export function toHand(s: GameState, uid: string) {
   const c = card(s, uid);
   const wasOnField = isOnField(c);
   if (wasOnField && c.banishIfLeavesField) { banish(s, uid); return; }
+  if (wasOnField && vanishToken(s, uid)) return;
+  if (isExtraDeckCard(getCard(c.cardId))) { toExtraDeck(s, uid, false); return; }
   const from = removeFromZone(s, uid);
   if (wasOnField) detachAll(s, uid);
   clearFieldState(c);
@@ -205,6 +326,7 @@ export function toHand(s: GameState, uid: string) {
 export function toExtraDeck(s: GameState, uid: string, faceUp = false) {
   const c = card(s, uid);
   const wasOnField = isOnField(c);
+  if (wasOnField && vanishToken(s, uid)) return;
   const from = removeFromZone(s, uid);
   if (wasOnField) detachAll(s, uid);
   clearFieldState(c);
@@ -213,34 +335,42 @@ export function toExtraDeck(s: GameState, uid: string, faceUp = false) {
 }
 export function toDeck(s: GameState, uid: string, top = false) {
   const c = card(s, uid);
+  if (isExtraDeckCard(getCard(c.cardId))) { toExtraDeck(s, uid, false); return; }
   const wasOnField = isOnField(c);
+  if (wasOnField && vanishToken(s, uid)) return;
   const from = removeFromZone(s, uid);
   if (wasOnField) detachAll(s, uid);
   clearFieldState(c);
   addToList(s, uid, c.owner, 'deck', false, top);
   emit(s, { t: 'toDeck', uid, from, player: c.owner });
 }
-/** Return a card to hand or Extra Deck depending on where it belongs (Perfume Dancer). */
-export function returnToHandOrExtra(s: GameState, uid: string) {
-  const d = data(s, uid);
-  const c = card(s, uid);
-  if (isExtraDeckCard(d)) toExtraDeck(s, uid, false);
-  else if (d.isPendulum && c.loc.zone === 'pzone') toHand(s, uid);
-  else toHand(s, uid);
+/** Place a card on the bottom of the owner's Deck. */
+export function toDeckBottom(s: GameState, uid: string) { toDeck(s, uid, false); }
+/** Return a card to hand or Extra Deck depending on where it belongs. */
+export function returnToHandOrExtra(s: GameState, uid: string) { toHand(s, uid); }
+
+/**
+ * Destroy a card on the field. Honors "cannot be destroyed" (continuous effects, protectedThisTurn) unless `force`.
+ * Returns true if the card was destroyed.
+ */
+export function destroy(s: GameState, uid: string, by: 'battle' | 'effect', opts: MoveOpts & { force?: boolean; src?: SourceInfo } = {}): boolean {
+  const c = s.cards[uid];
+  if (!c || !isOnField(c)) return false;
+  if (!opts.force && cannotBeDestroyed(s, c, by, opts.src)) { log(s, `${currentName(s, uid)} cannot be destroyed${by === 'battle' ? ' by battle' : ' by card effects'}`); return false; }
+  emit(s, { t: 'destroy', uid, by, player: c.controller, byPlayer: opts.src?.player ?? opts.byPlayer });
+  toGY(s, uid, { byEffect: by === 'effect', effectCard: opts.effectCard ?? opts.src?.uid, byPlayer: opts.src?.player ?? opts.byPlayer });
+  return true;
 }
 
-export function destroy(s: GameState, uid: string, by: 'battle' | 'effect', opts: MoveOpts = {}) {
-  const c = card(s, uid);
-  emit(s, { t: 'destroy', uid, by, player: c.controller });
-  toGY(s, uid, { byEffect: by === 'effect', ...opts });
-}
-
-export function draw(s: GameState, player: PlayerId, n: number): string[] {
+/** Draw cards. `byEffect` (default true) = a draw by a card effect: blocked by "you cannot draw by card effects". */
+export function draw(s: GameState, player: PlayerId, n: number, byEffect = true): string[] {
   const p = s.players[player];
   const drawn: string[] = [];
+  if (byEffect && p.flags.noEffectDraw) { log(s, `${player === 0 ? 'You' : 'Opponent'} cannot draw by card effects this turn`); return drawn; }
+  if (byEffect) p.flags.turnMem.drewByEffect = true;
   for (let i = 0; i < n; i++) {
     const uid = p.deck.shift();
-    if (!uid) { s.result = { winner: other(player), reason: 'deck out' }; break; }
+    if (!uid) { if (!s.result) s.result = { winner: other(player), reason: 'deck out' }; break; }
     const c = s.cards[uid];
     c.loc = { zone: 'hand' }; c.faceUp = false;
     p.hand.push(uid);
@@ -265,7 +395,9 @@ export function placeMonster(s: GameState, uid: string, loc: Location, position:
   const c = card(s, uid);
   const p = s.players[c.controller];
   if (c.loc.zone !== 'mmz' && c.loc.zone !== 'emz') removeFromZone(s, uid);
-  else if (c.loc.index === -1) { /* was Xyz material */ }
+  else if (c.loc.index === -1) detachFromHost(s, uid);
+  else if (c.loc.zone === 'mmz') { const owner = s.players.find((pl) => pl.mmz[c.loc.index!] === uid); if (owner) owner.mmz[c.loc.index!] = null; }
+  else if (c.loc.zone === 'emz') s.emz[c.loc.index!] = null;
   if (loc.zone === 'mmz') { if (p.mmz[loc.index!]) throw new EngineError('Zone occupied'); p.mmz[loc.index!] = uid; }
   else if (loc.zone === 'emz') { if (s.emz[loc.index!]) throw new EngineError('Extra Monster Zone occupied'); s.emz[loc.index!] = uid; }
   else throw new EngineError('Invalid monster zone');
@@ -284,10 +416,14 @@ export function placeSpellTrap(s: GameState, uid: string, faceUp: boolean, force
     return c.loc;
   }
   // Prefer the middle zones so both Pendulum Zones (leftmost/rightmost) stay free.
-  let idx = forceIndex ?? [1, 2, 3, 0, 4].find((i) => p.stz[i] === null && (i === 0 ? p.pzone[0] === null : i === 4 ? p.pzone[1] === null : true)) ?? -1;
+  const idx = forceIndex ?? [1, 2, 3, 0, 4].find((i) => p.stz[i] === null && (i === 0 ? p.pzone[0] === null : i === 4 ? p.pzone[1] === null : true)) ?? -1;
   if (idx < 0) throw new EngineError('No free Spell & Trap Zone');
   p.stz[idx] = uid; c.loc = { zone: 'stz', index: idx }; c.faceUp = faceUp; c.entryId = s.nextEntryId++;
   return c.loc;
+}
+export function freeSpellTrapZones(s: GameState, player: PlayerId): number {
+  const p = s.players[player];
+  return p.stz.filter((z, i) => z === null && (i === 0 ? p.pzone[0] === null : i === 4 ? p.pzone[1] === null : true)).length;
 }
 export function placeScale(s: GameState, uid: string, side: 0 | 1) {
   const c = card(s, uid);
@@ -315,13 +451,13 @@ export function usableExtraZones(s: GameState, player: PlayerId): Location[] {
   return out;
 }
 const ARROW_DX: Record<string, number> = { 'Top-Left': -1, Top: 0, 'Top-Right': 1, Left: -1, Right: 1, 'Bottom-Left': -1, Bottom: 0, 'Bottom-Right': 1 };
-function columnOf(loc: Location): number { return loc.zone === 'emz' ? (loc.index === 0 ? 1 : 3) : loc.index!; }
-/** Own zones a link monster points to (for its controller). */
+function ownColumn(loc: Location): number { return loc.zone === 'emz' ? (loc.index === 0 ? 1 : 3) : loc.index!; }
+/** Own zones a Link Monster points to (for its controller). */
 export function pointedZones(s: GameState, linkUid: string): Location[] {
   const c = card(s, linkUid);
   const d = getCard(c.cardId);
-  if (d.monsterKind !== 'link' || !c.faceUp) return [];
-  const col = columnOf(c.loc);
+  if (d.monsterKind !== 'link' || !c.faceUp || !inMonsterZone(c)) return [];
+  const col = c.loc.zone === 'emz' && c.controller === 1 ? 4 - ownColumn(c.loc) : ownColumn(c.loc);
   const out: Location[] = [];
   for (const arrow of d.linkArrows ?? []) {
     const dx = ARROW_DX[arrow];
@@ -330,7 +466,10 @@ export function pointedZones(s: GameState, linkUid: string): Location[] {
       if (arrow.startsWith('Bottom') && target >= 0 && target <= 4) out.push({ zone: 'mmz', index: target });
     } else {
       if (arrow === 'Left' || arrow === 'Right') { if (target >= 0 && target <= 4) out.push({ zone: 'mmz', index: target }); }
-      else if (arrow.startsWith('Top')) { if (target === 1) out.push({ zone: 'emz', index: 0 }); if (target === 3) out.push({ zone: 'emz', index: 1 }); }
+      else if (arrow.startsWith('Top')) {
+        const emzIdx = c.controller === 0 ? (target === 1 ? 0 : target === 3 ? 1 : -1) : (target === 1 ? 1 : target === 3 ? 0 : -1);
+        if (emzIdx >= 0) out.push({ zone: 'emz', index: emzIdx });
+      }
     }
   }
   return out;
@@ -346,43 +485,38 @@ export function zoneOccupant(s: GameState, player: PlayerId, loc: Location): str
   return null;
 }
 /** Zones where `player` may Special Summon a monster with these properties. */
-export function summonableZones(s: GameState, player: PlayerId, opts: { fromExtra: boolean; needsLink: boolean }): Location[] {
+export function summonableZones(s: GameState, player: PlayerId, opts: { fromExtra: boolean; needsLink: boolean; mainOnly?: boolean }): Location[] {
   const free = freeMainZones(s, player);
-  if (!opts.fromExtra || !opts.needsLink) return [...free, ...usableExtraZones(s, player)];
+  if (opts.mainOnly) return free;
+  if (!opts.fromExtra) return free;
+  if (!opts.needsLink) return [...free, ...usableExtraZones(s, player)];
   const linked = linkedZones(s, player).filter((z) => zoneOccupant(s, player, z) === null && z.zone === 'mmz');
   const emzFree = usableExtraZones(s, player);
   return [...emzFree, ...linked];
 }
 export function sameLoc(a: Location, b: Location): boolean { return a.zone === b.zone && a.index === b.index; }
 
-/** Silver Hound restriction: cannot Special Summon non-Lunalight from Extra Deck while the summoned monster is face-up. */
-export function extraDeckRestricted(s: GameState, player: PlayerId, cardId: string): boolean {
-  const d = getCard(cardId);
-  if (isLunalightCard(d)) return false;
-  const p = s.players[player];
-  p.flags.extraDeckLunalightOnly = p.flags.extraDeckLunalightOnly.filter((r) => {
-    const c = s.cards[r.uid];
-    return c && isOnField(c) && c.faceUp && c.entryId === r.entryId;
-  });
-  return p.flags.extraDeckLunalightOnly.length > 0;
-}
-
 export function hoptKey(cardName: string, effectId: string): string { return `${cardName}::${effectId}`; }
-export function markSummon(s: GameState, uid: string, kind: 'normal' | 'special' | 'fusion' | 'xyz' | 'link' | 'pendulum', player: PlayerId, from: ZoneKind = 'hand') {
+export function markSummon(s: GameState, uid: string, kind: SummonKind, player: PlayerId, from: ZoneKind = 'hand', procedure?: string) {
   const c = card(s, uid);
   s.players[player].summonsThisTurn++;
-  if (kind === 'normal') c.normalSummoned = true; else c.special = true;
-  if (kind === 'fusion' || kind === 'xyz' || kind === 'link') c.fromExtra = true;
+  c.summonKind = kind;
+  if (procedure) c.procedure = procedure;
+  if (kind === 'normal' || kind === 'tribute') c.normalSummoned = true; else if (kind !== 'flip') c.special = true;
+  if (from === 'extra') c.fromExtra = true;
   if (kind === 'fusion') c.fusionSummoned = true;
-  emit(s, { t: 'summon', uid, kind, player, fromExtra: c.fromExtra, from, zone: { ...c.loc } });
+  if (from === 'extra') { const f = s.players[player].flags; f.extraDeckSummonsByTurn[s.turn] = (f.extraDeckSummonsByTurn[s.turn] ?? 0) + 1; }
+  emit(s, { t: 'summon', uid, kind, player, fromExtra: c.fromExtra, from, zone: { ...c.loc }, procedure });
   const opp = s.players[other(player)];
-  if (opp.flags.fuwalos && (from === 'deck' || from === 'extra') && kind !== 'normal') draw(s, other(player), 1);
-  if (opp.flags.purulia && from === 'hand') draw(s, other(player), 1);
-  if (opp.flags.meowls && (from === 'gy' || from === 'banished') && kind !== 'normal') draw(s, other(player), 1);
+  const special = kind !== 'normal' && kind !== 'tribute' && kind !== 'flip';
+  if (opp.flags.fuwalos && (from === 'deck' || from === 'extra') && special) draw(s, other(player), 1);
+  if (opp.flags.purulia && from === 'hand' && special) draw(s, other(player), 1);
+  if (opp.flags.meowls && (from === 'gy' || from === 'banished') && special) draw(s, other(player), 1);
 }
 
 export function setPhase(s: GameState, phase: Phase) {
   s.phase = phase;
+  s.phaseStart = s.events.length;
   emit(s, { t: 'phase', phase, turn: s.turn, turnPlayer: s.turnPlayer });
 }
 
@@ -391,6 +525,13 @@ export function lpChange(s: GameState, player: PlayerId, delta: number, reason: 
   p.lp = Math.max(0, p.lp + delta);
   emit(s, { t: 'lp', player, delta, reason });
   if (p.lp <= 0 && !s.result) s.result = { winner: other(player), reason: 'LP reached 0' };
+}
+/** Inflict effect damage (halved by Pot of Prosperity for its controller's opponent). */
+export function inflictDamage(s: GameState, player: PlayerId, amount: number, reason: string) {
+  let n = amount;
+  if (s.players[other(player)].flags.damageHalved) n = Math.floor(n / 2);
+  if (s.players[player].flags.turnMem.noDamage) n = 0;
+  if (n > 0) lpChange(s, player, -n, reason);
 }
 
 /** Build a duel from two decks. Decks are shuffled with the seeded RNG. */
@@ -403,9 +544,10 @@ export function createGame(opts: { seed: number; decks: [{ main: string[]; extra
   }
   s.turnPlayer = opts.first ?? 0;
   const n = opts.draw ?? 5;
-  draw(s, 0, n); draw(s, 1, n);
+  draw(s, 0, n, false); draw(s, 1, n, false);
   s.phase = 'main1';
   s.eventCursor = s.events.length;
   s.openCursor = s.events.length;
+  s.phaseStart = s.events.length;
   return s;
 }

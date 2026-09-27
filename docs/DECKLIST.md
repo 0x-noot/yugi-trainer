@@ -1,71 +1,80 @@
-# Default Deck — Legendary ARC-V Decks 2026: Lunalight
+# Default Deck — Primite Odion
 
-Reconstructed from S6 and validated against S3 (40 Main / 15 Extra / 6 UR / 1 SR). See `SOURCES.md`.
-Legal under the May 18, 2026 F&L list (S2).
+The Primite Odion list that won the Greenville WCQ Regional (January 2026), made legal for the Forbidden & Limited
+list effective **2026-09-21** (Dimension Shifter → Inspector Boarder; PSY-Framelord Omega → I:P Masquerena).
+Source: `ygo-meta-breaker/work/redteam/ODION_real.json` (generated into `src/cards/deckData.ts` by
+`scripts/build-card-data.mjs`). Engine support is declared by each card module (`setSupport`) and shown in the Library.
 
 ## Main Deck (40)
 
-### Monsters (19)
-| Qty | Card | Set code |
-|----|------|----------|
-| 3 | Lunalight Gold Leo | LAVD-ENL11 |
-| 3 | Lunalight Black Sheep | LAVD-ENL02 (2 Common + 1 Ultra) |
-| 2 | Lunalight Kaleido Chick | LAVD-ENL05 |
-| 2 | Lunalight Silver Hound | LAVD-ENL12 |
-| 1 | Lunalight Yellow Marten | LAVD-ENL08 |
-| 1 | Lunalight Emerald Bird | LAVD-ENL07 |
-| 1 | Lunalight Scarlet Tiger | LAVD-ENL13 (new) |
-| 1 | Lunalight Tiger | LAVD-ENL04 |
-| 1 | Lunalight Wolf | LAVD-ENL03 |
-| 1 | Tri-Brigade Fraktall | LAVD-ENL09 |
-| 1 | Ash Blossom & Joyous Spring | LAVD-ENL06 |
-| 1 | Effect Veiler | LAVD-ENL01 |
-| 1 | Mulcharmy Meowls | LAVD-ENL10 |
+### Monsters (8)
+| Qty | Card | Engine |
+|----|------|--------|
+| 2 | Primite Dragon Ether Beryl | full |
+| 1 | The Man with the Mark | full |
+| 1 | Angel Trumpeter | full (Normal Tuner) |
+| 3 | Ash Blossom & Joyous Spring | full |
+| 1 | Inspector Boarder | full |
 
-### Spells (18)
-| Qty | Card | Set code |
-|----|------|----------|
-| 3 | Lunalight Masquerade | LAVD-ENL26 |
-| 3 | Fire Formation - Tenki | LAVD-ENL16 |
-| 2 | Luna Light Perfume | LAVD-ENL17 |
-| 1 | Polymerization | LAVD-ENL14 |
-| 1 | Lunalight Fusion | LAVD-ENL20 |
-| 1 | Heavy Polymerization | LAVD-ENL25 |
-| 1 | Foolish Burial | LAVD-ENL15 |
-| 1 | Foolish Burial Goods | LAVD-ENL18 |
-| 1 | Called by the Grave | LAVD-ENL19 |
-| 1 | Crossout Designator | LAVD-ENL21 |
-| 1 | Triple Tactics Talent | LAVD-ENL22 |
-| 1 | Triple Tactics Thrust | LAVD-ENL24 |
-| 1 | Pot of Prosperity | LAVD-ENL23 |
+### Spells (12)
+| Qty | Card | Engine |
+|----|------|--------|
+| 3 | Treasures of the Kings | full |
+| 3 | Primite Lordly Lode | full |
+| 1 | Primite Drillbeam | full |
+| 2 | Pot of Extravagance | full |
+| 1 | Pot of Prosperity | full |
+| 1 | Terraforming | full |
+| 1 | Called by the Grave | full |
 
-### Traps (3)
-| Qty | Card | Set code |
-|----|------|----------|
-| 1 | Infinite Impermanence | LAVD-ENL27 |
-| 1 | Lunalight Serenade Dance | LAVD-ENL28 |
-| 1 | The Black Goat Laughs | LAVD-ENL29 |
+### Traps (20)
+| Qty | Card | Engine |
+|----|------|--------|
+| 2 | Apophis the Serpent | full |
+| 2 | Apophis the Swamp Deity | full |
+| 3 | Dominus Purge | full |
+| 3 | Dominus Impulse | full |
+| 3 | Songs of the Dominators | full |
+| 3 | Solemn Warning | full |
+| 3 | Infinite Impermanence | full |
+| 1 | Verdict of Anubis | full |
 
 ## Extra Deck (15)
-| Qty | Card | Set code |
-|----|------|----------|
-| 2 | Lunalight Liger Dancer | LAVD-ENL34 |
-| 2 | Lunalight Leo Dancer | LAVD-ENL32 |
-| 2 | Lunalight Perfume Dancer | LAVD-ENL35 |
-| 1 | Lunalight Sabre Dancer | LAVD-ENL33 |
-| 1 | Lunalight Panther Dancer | LAVD-ENL31 |
-| 1 | Lunalight Cat Dancer | LAVD-ENL30 |
-| 1 | Brotherhood of the Fire Fist - Tiger King | LAVD-ENL36 |
-| 1 | Time Thief Redoer | LAVD-ENL38 |
-| 1 | Outer Entity Nyarla | LAVD-ENL37 |
-| 1 | Cross-Sheep | LAVD-ENL40 |
-| 1 | S:P Little Knight | LAVD-ENL41 |
-| 1 | Salamangreat Almiraj | LAVD-ENL39 |
+| Qty | Card | Engine |
+|----|------|--------|
+| 3 | Divine Serpent Apophis | full |
+| 1 | Ancient Fairy Life Dragon | partial (the "Ancient Fairy Dragon attacks in Defense" clause) |
+| 1 | Evolzar Lars | full (judge call on Trap Monster materials, see RULES_SCOPE.md) |
+| 2 | Number 41: Bagooska the Terribly Tired Tapir | full |
+| 2 | Super Starslayer TY-PHON - Sky Crisis | full |
+| 1 | Time Thief Redoer | full |
+| 1 | Link Spider | full |
+| 1 | PSY-Framelord Lambda | partial (End Phase search picks automatically) |
+| 1 | S:P Little Knight | full |
+| 1 | Silhouhatte Rabbit | full |
+| 1 | I:P Masquerena | partial (its Link Summon during the Chain cannot be Summon-negated) |
 
-## Optional upgrades (not assumed owned)
-Legality checked against S2 on 2026-09-09.
-- Number 41: Bagooska the Terribly Tired Tapir — unrestricted; recommended by Konami (S4) as the Rank 4 at the end of the Gold Leo combo.
-- Pot of Sloth — unrestricted; recommended by Konami (S4) for going second.
-- Number 60: Dugares the Timeless — unrestricted; generic Rank 4 (in the brief; not in the Konami guide).
-- Ancient Warriors Oath - Double Dragon Lords — unrestricted, but its Link Summon **requires a WIND "Ancient Warriors" monster** as material, which the deck does not contain. It is stored as data but flagged *not usable with this list* until an Ancient Warriors engine is added.
-- Additional Tri-Brigade / Foolish Burial Goods / Heavy Polymerization copies — all unrestricted (Foolish Burial itself is Limited to 1).
+## Side Deck (15)
+| Qty | Card | Engine |
+|----|------|--------|
+| 2 | Ghost Belle & Haunted Mansion | full |
+| 3 | Retaliating "C" | partial (the "banish instead of GY" continuous effect) |
+| 3 | Artifact Lancea | partial (Set-as-Spell / destroyed-while-Set revive) |
+| 1 | PSY-Frame Driver | full (Normal Monster) |
+| 3 | PSY-Framegear Delta | full |
+| 1 | PSY-Framegear Gamma | full |
+| 1 | Anti-Spell Fragrance | full |
+| 1 | Solemn Judgment | full |
+
+## Optional upgrades (newest Odion lists; data + effects, not in the default list)
+| Card | Engine |
+|------|--------|
+| Solemn Accusation | full |
+| Dominus Spark | full |
+| Dominus Spiral | full |
+| Anubis the Last Judge | partial ("must first be Special Summoned" revival rule) |
+| Merciless Scorpion of Serket | partial (same) |
+| Temple of the Kings | partial (the Mystical Beast of Serket effect) |
+| Embodiment of Apophis | full |
+| Rainbow Bridge Bifrost | full |
+| Gemini Elf | full (Normal Monster) |

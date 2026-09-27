@@ -2,7 +2,7 @@ import { useStore } from '../store';
 import { LESSONS, STAGES } from '../../tutorials/lessons';
 import { href } from '../router';
 import { CardArt } from '../components/CardTile';
-const STAGE_ART = ['lunalight-tiger', 'lunalight-gold-leo', 'lunalight-black-sheep', 'lunalight-perfume-dancer', 'lunalight-kaleido-chick'];
+const STAGE_ART = ['treasures-of-the-kings', 'apophis-the-serpent', 'the-man-with-the-mark', 'divine-serpent-apophis', 'verdict-of-anubis'];
 
 export default function Academy() {
   const done = useStore((s) => s.progress.lessonsDone);

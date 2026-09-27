@@ -18,7 +18,7 @@ export default function DeckEditor() {
   );
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><div><h1 className="font-display text-2xl">Deck Editor</h1><p className="text-sm text-moon-300">Mirror your physical list. Default: Legendary ARC-V Decks 2026 Lunalight (40/15). Unsupported cards are stored and viewable but never simulated.</p></div><button className="btn-ghost" onClick={() => setDeck(DEFAULT_DECK)}>Reset to boxed list</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><h1 className="font-display text-2xl">Deck Editor</h1><p className="text-sm text-moon-300">Mirror your physical list. Default: Primite Odion (Greenville 2026 winner, legalized for the 2026-09-21 list; 40/15/15). Unsupported cards are stored and viewable but never simulated.</p></div><button className="btn-ghost" onClick={() => setDeck(DEFAULT_DECK)}>Reset to boxed list</button></div>
       {problems.length > 0 && <div className="rounded-lg border border-rose-400/40 bg-rose-500/10 p-3 text-sm text-rose-200">{problems.map((p) => <div key={p}>• {p}</div>)}</div>}
       <div className="grid gap-4 lg:grid-cols-3">
         {(['main', 'extra', 'side'] as const).map((z) => <div key={z} className="panel p-3"><div className="mb-2 font-display">{z === 'main' ? 'Main Deck' : z === 'extra' ? 'Extra Deck' : 'Side Deck'} ({deckSize(deck[z])})</div><div className="space-y-1">{Object.entries(deck[z]).sort((a, b) => getCard(a[0]).name.localeCompare(getCard(b[0]).name)).map(([id, n]) => <Row key={id} zone={z} id={id} n={n} />)}</div></div>)}

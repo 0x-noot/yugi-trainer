@@ -1,7 +1,7 @@
 # Duel Flight School
 
 A local-first, deterministic Yu-Gi-Oh! training simulator that teaches modern play from zero to
-locals-ready, using the **Lunalight** deck from *Legendary ARC-V Decks 2026* as the teaching vehicle.
+locals-ready, using **Primite Odion** (Greenville WCQ 2026 winner, legalized for the 2026-09-21 list) as the teaching vehicle.
 
 Not a Master Duel clone: a flight-school program. Assistance is very high at first, every action can
 explain **why**, and the hints fade until you can operate the deck without prompts.
@@ -22,7 +22,7 @@ Node 20+, Yarn 1.
 
 | Pillar | Where | Status |
 |---|---|---|
-| **Academy** Stages 0–4 (tabletop orientation, reading cards / PSCT, meet the Lunalights, summoning lab, first real combo) | `#/academy` | shipped |
+| **Academy** Stages 0–4 (tabletop orientation, reading cards / PSCT, meet the deck, summoning lab, first real combo) | `#/academy` | shipped |
 | **Combo Lab** — the official Konami 29-step Gold Leo one-card line as deterministic states, four assistance levels, *Explain Why* on every step, Gold Leo Checkride | `#/combo` | shipped |
 | **Opening Hand Lab** — seeded random legal hands, classification quiz, free play, best-line library | `#/hands` | shipped |
 | **Puzzle Gym** — 38 curated 30–90 s drills (choice + on-the-board), Elo-style skill ratings, spaced repetition, Daily Training (Quick 3 / 5 / 10 min), mistake library, badges | `#/gym`, `#/daily` | shipped |
@@ -72,7 +72,7 @@ export/import a pilot's progress as JSON to move it to another device).
 
 ## Onboarding
 
-First launch creates a pilot and runs **Ground School**: what a TCG is, Yu-Gi-Oh! in one page, the Lunalight plan, an
+First launch creates a pilot and runs **Ground School**: what a TCG is, Yu-Gi-Oh! in one page, the Odion plan, an
 interactive playmat tour, a first real action on the rules engine, a first puzzle, and a tour of the app. The path
 adapts to prior experience (nothing / some card games / returning player). Every lesson underlines glossary terms you
 can tap for a definition; the full list is at `#/glossary`. Replay it any time from Settings or the Academy.

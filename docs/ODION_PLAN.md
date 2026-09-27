@@ -13,7 +13,7 @@ attacking and denial; dislikes long Special Summon combos (1–2 per turn, no ch
 they create "gotcha" moments; does not want to memorize long lines. Theme: Egyptian myth fits. Local-first, phone
 layout must stay first-class (already built).
 
-**Lunalight is removed entirely** (code, data, lessons, puzzles, images). Nothing may still reference it at the end.
+**The previous (V1/V2) deck is removed entirely** (code, data, lessons, puzzles, images). Nothing may still reference it at the end.
 
 ## 2. The deck (source of truth)
 - Final list: `/Users/noot/ygo-meta-breaker/work/redteam/ODION_real.json` (Main 40 / Extra 15 / Side 15). It is the
@@ -131,7 +131,7 @@ Nobody commits; the orchestrator commits at stage boundaries. Do not delete othe
 
 ## 8. Acceptance (definition of done)
 - `yarn typecheck`, `yarn test`, `yarn build` pass; `yarn test:e2e` smoke passes.
-- No Lunalight references remain (grep clean).
+- No references to the previous deck remain (grep clean).
 - Every Odion Main/Extra card is implemented or explicitly flagged in the Library with its limitation.
 - Full opponents can play their main lines vs a passive Odion and react to at least: Dominus Purge, Dominus Impulse,
   Solemn Warning, Verdict of Anubis, Drillbeam, Inspector Boarder.

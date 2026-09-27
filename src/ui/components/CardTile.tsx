@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { getCard } from '../../cards';
+import { getCard, hasCard } from '../../cards';
 import type { CardData } from '../../cards/types';
 import type { CardInstance } from '../../engine/types';
 import { getCardImageUrl, cardArt } from '../../cards/images';
@@ -15,7 +15,7 @@ export function cardClass(d: CardData): string {
   return 'card-effect';
 }
 export function shortName(name: string): string {
-  return name.replace(/^Lunalight /, '').replace(/^Brotherhood of the Fire Fist - /, '').replace(/^Fire Formation - /, '').replace(' & Joyous Spring', '').replace(', the Primal Being', '').replace('Infinite Impermanence', 'Imperm').replace('Number 41: Bagooska the Terribly Tired Tapir', 'Bagooska').replace('Number 60: Dugares the Timeless', 'Dugares');
+  return name.replace(/^Brotherhood of the Fire Fist - /, '').replace(/^Fire Formation - /, '').replace(' & Joyous Spring', '').replace(', the Primal Being', '').replace('Infinite Impermanence', 'Imperm').replace('Number 41: Bagooska the Terribly Tired Tapir', 'Bagooska').replace('Number 60: Dugares the Timeless', 'Dugares');
 }
 export function statLine(d: CardData): string {
   if (d.cardType === 'spell') return `${cap(d.spellKind ?? 'normal')} Spell`;
@@ -35,7 +35,7 @@ export function CardTile(props: { cardId?: string; inst?: CardInstance; faceDown
   const faceDown = props.faceDown ?? (inst ? !inst.faceUp && (inst.loc.zone === 'mmz' || inst.loc.zone === 'emz' || inst.loc.zone === 'stz' || inst.loc.zone === 'deck' || inst.loc.zone === 'extra') : false);
   const size = props.size ?? 'md';
   const sz = props.fill ? 'w-full h-full' : SIZES[size];
-  if (!id) return <div className={`${sz} aspect-[5/7]`} />;
+  if (!id || !hasCard(id)) return <div className={`${sz} aspect-[5/7]`} />;
   const d = getCard(id);
   const img = !broken ? getCardImageUrl(d, template) : null;
   const negated = inst?.negated;
@@ -67,6 +67,7 @@ export function CardTile(props: { cardId?: string; inst?: CardInstance; faceDown
 
 /** Cropped card artwork used as decorative background (never for rules). */
 export function CardArt(props: { cardId: string; className?: string; fade?: boolean; opacity?: number }) {
+  if (!hasCard(props.cardId)) return null;
   const d = getCard(props.cardId);
   return <img src={cardArt(d)} alt="" aria-hidden className={`pointer-events-none select-none object-cover ${props.fade ? 'art-fade' : ''} ${props.className ?? ''}`} style={{ opacity: props.opacity ?? 0.5 }} draggable={false} />;
 }

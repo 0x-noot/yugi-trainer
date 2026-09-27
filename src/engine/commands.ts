@@ -1,10 +1,21 @@
-import { getCard } from '../cards';
-import type { Command, GameState, PlayerId, ChainLink, TriggerRef, Location, EffectTag } from './types';
+import { getCard, isExtraDeckCard } from '../cards';
+import type { Command, GameState, PlayerId, ChainLink, TriggerRef, Location, EffectTag, SummonKind, ZoneKind, GameEvent } from './types';
 import { NeedDecision, IllegalChoice, effectsOf, getEffect, zoneToFrom, type EffectDef, type ChoiceStream, type Ctx } from './effects/types';
-import { makeCtx } from './ctx';
-import { card, data, other, isOnField, toGY, placeMonster, placeSpellTrap, placeScale as placeScaleFn, markSummon, emit, log, EngineError, hoptKey, faceUpMonsters, fieldMonsters, currentAtk, currentDef, lpChange, destroy, setPhase, draw, freeMainZones, banish, controlsNoCards, allFieldCards } from './state';
-import { performXyz, performLink, performPendulum, pendulumCandidates } from './summon';
-import { summonableZones, usableExtraZones, pointedZones, zoneOccupant, sameLoc } from './state';
+import { makeCtx, zoneLabel, cardOption } from './ctx';
+import {
+  card, data, other, isOnField, inMonsterZone, toGY, placeMonster, placeSpellTrap, placeScale as placeScaleFn, markSummon, emit, log, EngineError,
+  hoptKey, faceUpMonsters, fieldMonsters, currentAtk, currentDef, lpChange, setPhase, draw, freeMainZones, banish, controlsNoCards, allFieldCards,
+  summonableZones, usableExtraZones, sameLoc, attributeOf, freeSpellTrapZones, destroy, currentName, controlsNamed, isMonsterNow,
+} from './state';
+import {
+  performXyz, performLink, performPendulum, performSynchro, pendulumCandidates, validateLink, validateXyz, validateSynchro, linkZones,
+  tributesNeeded, tributeCandidates, TRIBUTE_RULES, procedureById,
+} from './summon';
+import {
+  activationForbidden, summonForbidden, setTurnPermission, notifyActivation, negatedAtResolution, applyStateEffects, effectsNegated,
+  cannotBeDestroyed, noBattleDestruction, type SourceInfo,
+} from './continuous';
+import { delayedActions } from './effects/registry';
 
 export { NeedDecision, IllegalChoice };
 
@@ -36,9 +47,11 @@ export function apply(state: GameState, cmd: Command): GameState {
 }
 
 export function isOpen(s: GameState): boolean {
-  return s.window === null && s.chain.length === 0 && s.pending === null && !s.result;
+  return s.window === null && s.chain.length === 0 && s.pending === null && !s.result && !s.summoning;
 }
+/** The player who must act now (window holder, else the turn player). */
 export function actingPlayer(s: GameState): PlayerId {
+  if (s.pending) return s.pending.prompt.player;
   if (s.window) return s.window.player;
   return s.turnPlayer;
 }
@@ -46,78 +59,122 @@ export function actingPlayer(s: GameState): PlayerId {
 function requireOpen(s: GameState, player: PlayerId) {
   if (s.result) throw new EngineError('The Duel is over');
   if (s.window) throw new EngineError(s.window.kind === 'trigger' ? 'Resolve or decline the pending trigger effects first' : 'A Chain is being built — respond or pass');
-  if (s.turnPlayer !== player) throw new EngineError("It is not your turn");
+  if (s.summoning) throw new EngineError('A Summon is in progress');
+  if (s.chain.length) throw new EngineError('A Chain is resolving');
+  if (s.turnPlayer !== player) throw new EngineError('It is not your turn');
 }
 function requireMain(s: GameState) {
   if (s.phase !== 'main1' && s.phase !== 'main2') throw new EngineError('Only during your Main Phase');
 }
 
 function run(s: GameState, cmd: Command, stream: ChoiceStream) {
-  const me = actingPlayer(s);
+  const me = s.window ? s.window.player : s.turnPlayer;
   if (isOpen(s)) s.openCursor = s.events.length;
   switch (cmd.type) {
-    case 'normalSummon': return normalSummon(s, me, cmd.uid, cmd.zone, cmd.position, cmd.tributes ?? []);
-    case 'setMonster': return setMonster(s, me, cmd.uid, cmd.zone);
+    case 'normalSummon': return normalSummon(s, me, cmd.uid, cmd.zone, cmd.position ?? 'attack', cmd.tributes, stream);
+    case 'setMonster': return setMonster(s, me, cmd.uid, cmd.zone, cmd.tributes, stream);
     case 'activate': return activate(s, me, cmd.uid, cmd.effectId, stream);
     case 'setSpellTrap': return setSpellTrap(s, me, cmd.uid);
     case 'placeScale': return placeScale(s, me, cmd.uid, stream);
     case 'pendulumSummon': return pendulumSummonCmd(s, me, cmd.uids, cmd.zones, stream);
-    case 'xyzSummon': return xyzSummonCmd(s, me, cmd.uid, cmd.materials, cmd.zone, stream);
-    case 'linkSummon': return linkSummonCmd(s, me, cmd.uid, cmd.materials, cmd.zone, stream);
+    case 'xyzSummon': return extraSummonCmd(s, me, 'xyz', cmd.uid, cmd.materials, cmd.zone, stream);
+    case 'linkSummon': return extraSummonCmd(s, me, 'link', cmd.uid, cmd.materials, cmd.zone, stream);
+    case 'synchroSummon': return extraSummonCmd(s, me, 'synchro', cmd.uid, cmd.materials, cmd.zone, stream);
+    case 'procedureSummon': return procedureSummonCmd(s, me, cmd.uid, cmd.procId, stream);
     case 'attack': return attack(s, me, cmd.uid, cmd.target);
     case 'changePosition': return changePosition(s, me, cmd.uid);
     case 'pass': return pass(s, me, stream);
     case 'declineTriggers': return pass(s, me, stream);
-    case 'nextPhase': return nextPhase(s, me, stream);
-    case 'endTurn': return endTurn(s, me, stream);
+    case 'nextPhase': return nextPhase(s, me);
+    case 'endTurn': return endTurn(s, me);
   }
 }
+function promptCtx(s: GameState, me: PlayerId, uid: string, stream: ChoiceStream): Ctx { return makeCtx(s, me, card(s, uid), stream); }
 
-// ---------------- Summons ----------------
-function normalSummon(s: GameState, me: PlayerId, uid: string, zone: number, position: 'attack' | 'defense', tributes: string[]) {
+// =================================================================================================================
+// Summons
+// =================================================================================================================
+const NOMI = /Cannot be Normal Summoned\/Set|Cannot be Normal Summoned or Set/;
+function cannotNormalSummon(cardId: string): boolean {
+  const d = getCard(cardId);
+  return d.monsterKind === 'ritual' || isExtraDeckCard(d) || d.monsterKind === 'token' || NOMI.test(d.officialText);
+}
+function chooseTributes(s: GameState, me: PlayerId, uid: string, given: string[] | undefined, stream: ChoiceStream): string[] {
+  const d = data(s, uid);
+  const need = tributesNeeded(d);
+  const cands = tributeCandidates(s, me, d.id);
+  if (need === 0) { if (given && given.length) throw new EngineError('This monster does not need Tributes'); return []; }
+  if (cands.length < need) throw new EngineError(`A Level ${d.level} monster needs ${need} Tribute${need > 1 ? 's' : ''}`);
+  const picks = given ?? (cands.length === need ? cands : promptCtx(s, me, uid, stream).chooseMany<string>(`Tribute ${need} monster${need > 1 ? 's' : ''} for ${d.name}`, cands.map((u) => cardOption(s, u, { group: s.cards[u].controller === me ? 'your field' : "opponent's field" })), need, need));
+  if (picks.length !== need) throw new EngineError(`A Level ${d.level} monster needs ${need} Tribute${need > 1 ? 's' : ''}`);
+  for (const t of picks) if (!cands.includes(t)) throw new EngineError('Those monsters cannot be Tributed for this Summon');
+  const rule = TRIBUTE_RULES[d.id];
+  if (rule?.check && !rule.check(s, picks)) throw new EngineError('Those Tributes do not satisfy this monster\'s Summon condition');
+  return picks;
+}
+function pickMainZone(s: GameState, player: PlayerId, wanted: number | undefined): Location {
+  const free = freeMainZones(s, player);
+  if (!free.length) throw new EngineError('No free Main Monster Zone');
+  if (wanted !== undefined && free.some((z) => z.index === wanted)) return { zone: 'mmz', index: wanted };
+  // No zone requested: the first free Main Monster Zone (UIs pass `zone` to choose).
+  return free[0];
+}
+
+function normalSummon(s: GameState, me: PlayerId, uid: string, zone: number | undefined, position: 'attack' | 'defense', tributes: string[] | undefined, stream: ChoiceStream) {
   requireOpen(s, me); requireMain(s);
   const p = s.players[me];
   const c = card(s, uid);
   const d = getCard(c.cardId);
   if (!p.hand.includes(uid)) throw new EngineError('That card is not in your hand');
   if (d.cardType !== 'monster') throw new EngineError('Only monsters can be Normal Summoned');
+  if (cannotNormalSummon(d.id)) throw new EngineError(`${d.name} cannot be Normal Summoned`);
   if (p.normalSummonUsed) throw new EngineError('You already used your Normal Summon this turn');
-  const lv = d.level ?? 0;
-  const need = lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
-  if (tributes.length !== need) throw new EngineError(need === 0 ? 'This monster does not need Tributes' : `A Level ${lv} monster needs ${need} Tribute${need > 1 ? 's' : ''}`);
-  for (const t of tributes) if (!fieldMonsters(s, me).some((m) => m.uid === t)) throw new EngineError('Tributes must be monsters you control');
-  for (const t of tributes) toGY(s, t);
-  if (p.mmz[zone] !== null) throw new EngineError('That Monster Zone is occupied');
-  placeMonster(s, uid, { zone: 'mmz', index: zone }, position, true);
+  const need = tributesNeeded(d);
+  const why = summonForbidden(s, me, d.id, need ? 'tribute' : 'normal', false);
+  if (why) throw new EngineError(why);
+  const picks = chooseTributes(s, me, uid, tributes, stream);
+  const rule = TRIBUTE_RULES[d.id];
+  const fieldOwner = rule?.fieldFor ? rule.fieldFor(s, me, picks) : rule?.toOpponent ? other(me) : me;
+  if (!picks.length && freeMainZones(s, fieldOwner).length === 0) throw new EngineError('No free Main Monster Zone');
+  for (const t of picks) toGY(s, t, { asMaterial: 'tribute', byPlayer: me });
+  const z = pickMainZone(s, fieldOwner, zone);
+  c.controller = fieldOwner;
+  placeMonster(s, uid, z, position === 'defense' ? 'defense' : 'attack', true);
+  c.summonMaterials = picks.map((u) => s.cards[u].cardId);
   p.normalSummonUsed = true;
-  markSummon(s, uid, 'normal', me, 'hand');
-  log(s, `Normal Summon ${d.name}`);
-  afterAction(s);
+  log(s, `${picks.length ? 'Tribute Summon' : 'Normal Summon'} ${d.name}`);
+  beginSummon(s, me, [uid], picks.length ? 'tribute' : 'normal', ['hand']);
 }
-function setMonster(s: GameState, me: PlayerId, uid: string, zone: number) {
+function setMonster(s: GameState, me: PlayerId, uid: string, zone: number | undefined, tributes: string[] | undefined, stream: ChoiceStream) {
   requireOpen(s, me); requireMain(s);
   const p = s.players[me];
   const c = card(s, uid);
   const d = getCard(c.cardId);
   if (!p.hand.includes(uid) || d.cardType !== 'monster') throw new EngineError('Choose a monster in your hand');
+  if (cannotNormalSummon(d.id)) throw new EngineError(`${d.name} cannot be Set`);
   if (p.normalSummonUsed) throw new EngineError('You already used your Normal Summon/Set this turn');
-  if ((d.level ?? 0) >= 5) throw new EngineError('Tribute Set is not supported in this trainer');
-  if (p.mmz[zone] !== null) throw new EngineError('That Monster Zone is occupied');
-  placeMonster(s, uid, { zone: 'mmz', index: zone }, 'defense', false);
+  if (TRIBUTE_RULES[d.id]?.noSet) throw new EngineError(`${d.name} cannot be Normal Set`);
+  const picks = chooseTributes(s, me, uid, tributes, stream);
+  for (const t of picks) toGY(s, t, { asMaterial: 'tribute', byPlayer: me });
+  const z = pickMainZone(s, me, zone);
+  placeMonster(s, uid, z, 'defense', false);
   p.normalSummonUsed = true;
-  emit(s, { t: 'summon', uid, kind: 'set', player: me, from: 'hand', zone: { zone: 'mmz', index: zone } });
-  afterAction(s);
+  emit(s, { t: 'set', uid, player: me, zone: 'mmz', byEffect: false });
+  log(s, picks.length ? 'Tribute Set a monster' : 'Set a monster');
+  finishOpen(s);
 }
 function setSpellTrap(s: GameState, me: PlayerId, uid: string) {
   requireOpen(s, me); requireMain(s);
   const p = s.players[me];
   const d = data(s, uid);
   if (!p.hand.includes(uid) || d.cardType === 'monster') throw new EngineError('Choose a Spell or Trap in your hand');
+  if (!(d.cardType === 'spell' && d.spellKind === 'field') && freeSpellTrapZones(s, me) === 0) throw new EngineError('No free Spell & Trap Zone');
   const c = card(s, uid);
   placeSpellTrap(s, uid, false);
   c.setTurn = s.turn;
-  log(s, `Set a card`);
-  afterAction(s);
+  emit(s, { t: 'set', uid, player: me, zone: c.loc.zone, byEffect: false });
+  log(s, 'Set a card');
+  finishOpen(s);
 }
 function placeScale(s: GameState, me: PlayerId, uid: string, stream: ChoiceStream) {
   requireOpen(s, me); requireMain(s);
@@ -126,100 +183,226 @@ function placeScale(s: GameState, me: PlayerId, uid: string, stream: ChoiceStrea
   if (!p.hand.includes(uid) || !d.isPendulum) throw new EngineError('Choose a Pendulum Monster in your hand');
   const free = [0, 1].filter((i) => p.pzone[i] === null && p.stz[i === 0 ? 0 : 4] === null) as (0 | 1)[];
   if (free.length === 0) throw new EngineError('Both Pendulum Zones are in use');
-  const ctx = makeCtx(s, me, card(s, uid), stream);
-  const side = free.length === 1 ? free[0] : ctx.choose<0 | 1>('Which Pendulum Zone?', [{ label: 'Left Pendulum Zone', value: 0 }, { label: 'Right Pendulum Zone', value: 1 }]);
+  const side = free.length === 1 ? free[0] : promptCtx(s, me, uid, stream).choose<0 | 1>('Which Pendulum Zone?', [{ label: 'Left Pendulum Zone', value: 0 }, { label: 'Right Pendulum Zone', value: 1 }]);
   placeScaleFn(s, uid, side);
   log(s, `Placed ${d.name} in the Pendulum Zone (Scale ${d.scale})`);
-  afterAction(s);
+  finishOpen(s);
 }
 function changePosition(s: GameState, me: PlayerId, uid: string) {
   requireOpen(s, me); requireMain(s);
   const c = card(s, uid);
-  if (!isOnField(c) || c.controller !== me || !c.faceUp) throw new EngineError('Choose a face-up monster you control');
+  if (!inMonsterZone(c) || c.controller !== me) throw new EngineError('Choose a monster you control');
   if (c.summonedTurn === s.turn) throw new EngineError('Cannot change the battle position of a monster the turn it was Summoned');
   if (c.attacks > 0) throw new EngineError('This monster already attacked');
+  if (c.mem?.positionChangedTurn === s.turn) throw new EngineError('You already changed its battle position this turn');
+  if (!c.faceUp) { c.faceUp = true; c.position = 'attack'; log(s, `Flip Summon ${data(s, uid).name}`); c.mem = { ...(c.mem ?? {}), positionChangedTurn: s.turn }; beginSummon(s, me, [uid], 'flip', ['mmz']); return; }
+  if (data(s, uid).monsterKind === 'link') throw new EngineError('Link Monsters are always in Attack Position');
   c.position = c.position === 'attack' ? 'defense' : 'attack';
-  afterAction(s);
+  c.mem = { ...(c.mem ?? {}), positionChangedTurn: s.turn };
+  finishOpen(s);
 }
 
-function zoneLabel(z: Location): string { return z.zone === 'emz' ? `Extra Monster Zone ${z.index === 0 ? 'Left' : 'Right'}` : `Main Monster Zone ${(z.index ?? 0) + 1}`; }
-function pickZone(s: GameState, me: PlayerId, zones: Location[], stream: ChoiceStream, title = 'Choose a zone'): Location {
+function dedupeZones(zs: Location[]): Location[] { const out: Location[] = []; for (const z of zs) if (!out.some((o) => sameLoc(o, z))) out.push(z); return out; }
+function pickZone(s: GameState, me: PlayerId, zones: Location[], uid: string, stream: ChoiceStream, title = 'Choose a zone'): Location {
   if (zones.length === 0) throw new EngineError('No available Monster Zone');
   if (zones.length === 1) return zones[0];
-  const ctx = makeCtx(s, me, card(s, s.players[me].hand[0] ?? Object.keys(s.cards)[0]), stream);
-  return ctx.choose<Location>(title, zones.map((z) => ({ label: zoneLabel(z), value: z })));
+  return promptCtx(s, me, uid, stream).choose<Location>(title, zones.map((z) => ({ label: zoneLabel(z), value: z })));
 }
-function xyzSummonCmd(s: GameState, me: PlayerId, uid: string, materials: string[], zone: Location | undefined, stream: ChoiceStream) {
+function extraSummonCmd(s: GameState, me: PlayerId, kind: 'xyz' | 'link' | 'synchro', uid: string, materials: string[] | undefined, zone: Location | undefined, stream: ChoiceStream) {
   requireOpen(s, me); requireMain(s);
-  if (!zone) {
-    const cands = [...summonableZones(s, me, { fromExtra: true, needsLink: false }), ...materials.map((m) => s.cards[m].loc).filter((l) => l.zone === 'mmz')];
-    zone = pickZone(s, me, dedupeZones(cands), stream, `Xyz Summon ${data(s, uid).name}: choose a zone`);
+  const d = data(s, uid);
+  if (d.monsterKind !== kind) throw new EngineError(`${d.name} is not a${kind === 'xyz' ? 'n Xyz' : kind === 'link' ? ' Link' : ' Synchro'} Monster`);
+  if (!materials) {
+    const mons = faceUpMonsters(s, me).map((m) => m.uid);
+    materials = promptCtx(s, me, uid, stream).chooseMany<string>(`Choose materials for ${d.name} (${d.materials ?? ''})`, mons.map((u) => cardOption(s, u)), 1, mons.length);
   }
-  performXyz(s, me, uid, materials, zone);
-  afterAction(s);
-}
-function linkSummonCmd(s: GameState, me: PlayerId, uid: string, materials: string[], zone: Location | undefined, stream: ChoiceStream) {
-  requireOpen(s, me); requireMain(s);
+  const err = kind === 'xyz' ? validateXyz(s, me, uid, materials) : kind === 'link' ? validateLink(s, me, uid, materials) : validateSynchro(s, me, uid, materials);
+  if (err) throw new EngineError(err);
   if (!zone) {
-    const cands: Location[] = [...usableExtraZones(s, me)];
-    for (const m of faceUpMonsters(s, me)) if (!materials.includes(m.uid)) for (const z of pointedZones(s, m.uid)) { const occ = zoneOccupant(s, me, z); if (occ === null || materials.includes(occ)) cands.push(z); }
-    zone = pickZone(s, me, dedupeZones(cands), stream, `Link Summon ${data(s, uid).name}: choose a zone`);
+    let cands: Location[];
+    if (kind === 'link') cands = linkZones(s, me, materials);
+    else cands = [...summonableZones(s, me, { fromExtra: true, needsLink: false }), ...materials.map((m) => s.cards[m].loc).filter((l) => (l.zone === 'mmz' || (l.zone === 'emz' && usableExtraZones(s, me).length === 0)))];
+    zone = pickZone(s, me, dedupeZones(cands), uid, stream, `${kind === 'xyz' ? 'Xyz' : kind === 'link' ? 'Link' : 'Synchro'} Summon ${d.name}: choose a zone`);
   }
-  performLink(s, me, uid, materials, zone);
-  afterAction(s);
+  if (kind === 'xyz') performXyz(s, me, uid, materials, zone);
+  else if (kind === 'link') performLink(s, me, uid, materials, zone);
+  else performSynchro(s, me, uid, materials, zone);
+  log(s, `${kind === 'xyz' ? 'Xyz' : kind === 'link' ? 'Link' : 'Synchro'} Summon ${d.name}`);
+  beginSummon(s, me, [uid], kind, ['extra']);
 }
 function pendulumSummonCmd(s: GameState, me: PlayerId, uids: string[] | undefined, zones: Location[] | undefined, stream: ChoiceStream) {
   requireOpen(s, me); requireMain(s);
   if (!uids) {
     const cands = pendulumCandidates(s, me);
     if (!cands.length) throw new EngineError('No monster can be Pendulum Summoned');
-    const ctx = makeCtx(s, me, card(s, cands[0]), stream);
     const maxN = Math.min(cands.length, freeMainZones(s, me).length + usableExtraZones(s, me).length);
-    uids = cands.length === 1 ? cands : ctx.chooseMany<string>('Pendulum Summon which monsters?', cands.map((u) => ({ label: data(s, u).name, value: u, uid: u, group: s.cards[u].loc.zone === 'extra' ? 'Extra Deck' : 'Hand' })), 1, maxN);
+    uids = cands.length === 1 ? cands : promptCtx(s, me, cands[0], stream).chooseMany<string>('Pendulum Summon which monsters?', cands.map((u) => cardOption(s, u, { group: s.cards[u].loc.zone === 'extra' ? 'Extra Deck' : 'Hand' })), 1, maxN);
   }
   if (!zones) {
     zones = [];
     for (const u of uids) {
       const fromExtra = s.cards[u].loc.zone === 'extra';
       const legal = summonableZones(s, me, { fromExtra, needsLink: fromExtra }).filter((z) => !zones!.some((x) => sameLoc(x, z)));
-      zones.push(pickZone(s, me, legal, stream, `Zone for ${data(s, u).name}`));
+      zones.push(pickZone(s, me, legal, u, stream, `Zone for ${data(s, u).name}`));
     }
   }
-  performPendulum(s, me, uids, zones);
-  afterAction(s);
+  const from = performPendulum(s, me, uids, zones);
+  log(s, `Pendulum Summon ${uids.map((u) => data(s, u).name).join(', ')}`);
+  beginSummon(s, me, uids, 'pendulum', from);
 }
-function dedupeZones(zs: Location[]): Location[] { const out: Location[] = []; for (const z of zs) if (!out.some((o) => sameLoc(o, z))) out.push(z); return out; }
+function procedureSummonCmd(s: GameState, me: PlayerId, uid: string, procId: string, stream: ChoiceStream) {
+  requireOpen(s, me);
+  const proc = procedureById.get(procId);
+  if (!proc) throw new EngineError('Unknown Summon procedure');
+  const c = card(s, uid);
+  if (c.cardId !== proc.cardId) throw new EngineError('That procedure belongs to another card');
+  const zoneNow = c.loc.zone as 'hand' | 'extra' | 'gy' | 'banished' | 'deck';
+  if (!proc.from.includes(zoneNow) || c.owner !== me) throw new EngineError('That card cannot be Summoned from there this way');
+  if (proc.kind !== 'special' || !(proc.from.includes('hand') && zoneNow === 'hand')) requireMain(s); else requireMain(s);
+  const p = s.players[me];
+  const key = hoptKey(data(s, uid).name, `proc:${proc.id}`);
+  if (proc.oncePerTurn && p.hopt.includes(key)) throw new EngineError(`You can only Special Summon "${data(s, uid).name}" once per turn this way`);
+  const why = summonForbidden(s, me, c.cardId, proc.kind, false);
+  if (why) throw new EngineError(why);
+  if (!proc.condition(s, me, uid)) throw new EngineError('The Summon condition is not met');
+  const ctx = makeCtx(s, me, c, stream);
+  const res = proc.perform(ctx) ?? {};
+  const fromExtra = zoneNow === 'extra';
+  const d = data(s, uid);
+  const zone = res.zone ?? ctx.chooseZone({ fromExtra, needsLink: fromExtra && d.monsterKind === 'link' });
+  c.controller = me;
+  placeMonster(s, uid, zone, res.position ?? 'attack', true);
+  if (res.materials) c.summonMaterials = res.materials.map((m) => s.cards[m].cardId);
+  if (proc.oncePerTurn) p.hopt.push(key);
+  log(s, `${proc.label}: ${d.name}`);
+  beginSummon(s, me, [uid], proc.kind, [zoneNow], proc.id);
+}
 
-// ---------------- Activation ----------------
+/** An inherent Summon: the monster "would be Summoned"; the opponent may negate it (Solemn Warning) before it resolves. */
+export function beginSummon(s: GameState, player: PlayerId, uids: string[], kind: SummonKind, from: ZoneKind[], procedure?: string) {
+  s.summoning = { uids, player, kind, from, procedure, negated: [] };
+  const opp = other(player);
+  s.window = { kind: 'summon', player: opp, passes: 0 };
+  if (!anyActivation(s, opp)) { s.window = null; completeSummon(s); }
+}
+export function completeSummon(s: GameState) {
+  const sm = s.summoning;
+  if (!sm) return;
+  s.summoning = null;
+  s.window = null;
+  sm.uids.forEach((u, i) => {
+    if (sm.negated.includes(u)) return;
+    const c = s.cards[u];
+    if (!c || !inMonsterZone(c)) return;
+    markSummon(s, u, sm.kind, sm.player, sm.from[i] ?? sm.from[0], sm.procedure);
+  });
+  finishOpen(s, { offerQuick: true });
+}
+/** Negate the Summon in progress ("negate the Summon, and if you do, destroy it"). Returns the monsters destroyed. */
+export function negateSummon(s: GameState, by: string, destroyIt = true): string[] {
+  const sm = s.summoning;
+  if (!sm) return [];
+  const out: string[] = [];
+  for (const u of sm.uids) {
+    if (sm.negated.includes(u)) continue;
+    sm.negated.push(u);
+    emit(s, { t: 'summonNegated', uid: u, player: sm.player, by });
+    log(s, `The Summon of ${data(s, u).name} is negated by ${by}`);
+    const c = s.cards[u];
+    if (destroyIt && c && inMonsterZone(c)) { destroy(s, u, 'effect', { force: true }); out.push(u); }
+  }
+  return out;
+}
+
+// =================================================================================================================
+// Activation
+// =================================================================================================================
+function inPrivateZone(z: ZoneKind): boolean { return z === 'hand' || z === 'gy' || z === 'banished' || z === 'extra' || z === 'deck'; }
+/** Activation of a Spell/Trap CARD (from hand or Set) — as opposed to an effect of a card already face-up. */
+export function isCardActivation(c: { loc: Location; faceUp: boolean }, eff: EffectDef): boolean {
+  if (eff.kind !== 'spell' && eff.kind !== 'trap') return false;
+  return c.loc.zone === 'hand' || ((c.loc.zone === 'stz' || c.loc.zone === 'field') && !c.faceUp);
+}
+/** An effect of a monster card (in any location). Pendulum Effects are Spell effects; Trap Monsters activate Trap effects. */
+export function isMonsterEffect(cardId: string, eff: EffectDef): boolean {
+  const d = getCard(cardId);
+  return d.cardType === 'monster' && eff.kind !== 'spell' && eff.kind !== 'trap' && eff.kind !== 'pendulum';
+}
+
 export function canActivate(s: GameState, uid: string, eff: EffectDef, player: PlayerId): string | null {
   const c = card(s, uid);
   const d = getCard(c.cardId);
-  if (c.controller !== player && !(c.loc.zone === 'hand' || c.loc.zone === 'gy' || c.loc.zone === 'banished' || c.loc.zone === 'extra' ? c.owner === player : false)) return 'Not your card';
+  if (s.result) return 'The Duel is over';
+  if (inPrivateZone(c.loc.zone) ? c.owner !== player : c.controller !== player) return 'Not your card';
+  if ((c.loc.zone === 'mmz' || c.loc.zone === 'emz') && (c.loc.index ?? 0) < 0) return 'Xyz Material cannot activate effects';
   const from = zoneToFrom(c.loc.zone, c.faceUp);
   if (!eff.from.includes(from)) return 'Cannot activate from here';
+  if (inMonsterZone(c) && !c.faceUp) return 'Face-down monsters cannot activate effects';
   const p = s.players[player];
-  if (eff.opt === 'hard' && p.hopt.includes(hoptKey(d.name, eff.optKey ?? eff.id))) return `You already used this effect of "${d.name}" this turn (hard once per turn)`;
-  if (eff.opt === 'soft' && c.softOpt.includes(eff.id)) return 'This card already used that effect this turn (once per turn)';
+  const name = d.name;
+  if (eff.opt === 'hard' && p.hopt.includes(hoptKey(name, eff.optKey ?? eff.id))) return `You already used this effect of "${name}" this turn (hard once per turn)`;
+  if (eff.opt === 'soft' && c.softOpt.includes(eff.optKey ?? eff.id)) return 'This card already used that effect this turn (once per turn)';
+  if (eff.oncePerTurnCard && p.activatedNames.includes(name)) return `You can only activate 1 "${name}" per turn`;
+  if (p.flags.bannedNamesThisTurn.includes(name)) return `Cards named "${name}" cannot be activated this turn`;
   if (c.cannotActivate && isOnField(c)) return 'This monster cannot activate its effects';
-  if (p.flags.crossoutNames.includes(d.name)) return 'Negated by Crossout Designator this turn';
-  if (p.flags.calledByNames.some((x) => x.name === d.name && x.untilTurn >= s.turn) && (eff.kind !== 'spell' && eff.kind !== 'trap')) return 'Negated by Called by the Grave';
-  if (s.turnPlayer !== player && s.phase === 'battle' && p.flags.noBattlePhaseActivations) return 'Cannot activate during the Battle Phase (Kaleido Chick)';
+  const monsterEff = isMonsterEffect(c.cardId, eff);
+  if (monsterEff) {
+    const attr = attributeOf(s, uid);
+    if (attr && p.flags.lockedAttributes.includes(attr)) return `You cannot activate the effects of ${attr} monsters for the rest of the Duel (Dominus drawback)`;
+    if (p.flags.handGYBanishedLockUntilTurn !== undefined && s.turn <= p.flags.handGYBanishedLockUntilTurn && (c.loc.zone === 'hand' || c.loc.zone === 'gy' || c.loc.zone === 'banished')) return 'You cannot activate the effects of monsters in your hand, GY or banishment (Songs of the Dominators)';
+    if (p.flags.noSpecialSummonedFieldEffectsTurn === s.turn && inMonsterZone(c) && c.special) return 'You cannot activate the effects of Special Summoned monsters on the field this turn (Primite Lordly Lode)';
+  }
+  const forb = activationForbidden(s, player, c, eff);
+  if (forb) return forb;
+  if (from === 'set' && c.setTurn === s.turn) {
+    if (d.cardType === 'trap' && c.canActivateSetTurn !== s.turn && !(eff.setTurnActivation && eff.setTurnActivation(s, c, player)) && !setTurnPermission(s, player, c)) return 'A Trap Card cannot be activated the turn it was Set';
+    if (d.cardType === 'spell' && d.spellKind === 'quick-play') return 'A Quick-Play Spell cannot be activated the turn it was Set';
+  }
   if (c.lockedTurn === s.turn && from === 'set') return 'That card cannot be activated this turn';
-  if (eff.kind === 'trap' && from === 'set' && c.setTurn === s.turn) return 'A Trap cannot be activated the turn it was Set';
-  if (eff.kind === 'spell' && d.spellKind === 'quick-play' && from === 'set' && c.setTurn === s.turn) return 'A Quick-Play Spell cannot be activated the turn it was Set';
   if (eff.oppTurnOnly && s.turnPlayer === player) return "Only during your opponent's turn";
-  if (eff.phases && !eff.phases.includes(s.phase as 'main1')) return 'Wrong phase';
-  if (eff.condition && !eff.condition(s, c, player)) return 'Activation conditions are not met';
+  if (eff.ownTurnOnly && s.turnPlayer !== player) return 'Only during your turn';
+  if (eff.phases && !eff.phases.includes(s.phase)) return 'Wrong phase';
+  const cardAct = isCardActivation(c, eff);
+  if (cardAct && from === 'hand' && !(d.cardType === 'spell' && d.spellKind === 'field') && freeSpellTrapZones(s, player) === 0) return 'No free Spell & Trap Zone';
+  if (cardAct && d.cardType === 'spell' && d.spellKind === 'quick-play' && from === 'hand' && s.turnPlayer !== player) return 'Quick-Play Spells can be activated from the hand only during your own turn';
+  if (cardAct && d.cardType === 'trap' && from === 'hand' && !eff.from.includes('hand')) return 'Traps must be Set before they can be activated';
+  const w = s.window;
   if (eff.kind === 'trigger') {
-    if (s.window && s.window.kind !== 'trigger' && !s.triggers.some((t) => t.uid === uid && t.effectId === eff.id)) return 'Trigger Effects are placed on the Chain when they trigger';
-    return null;
+    const ref = s.triggers.find((t) => t.uid === uid && t.effectId === eff.id && t.player === player);
+    if (!ref) return 'Trigger Effects are activated when they trigger';
+    if (w && w.player !== player) return 'Not your priority';
+    if (w && w.kind === 'summon') return 'Only effects that negate a Summon can be activated now';
+    if (ref.armed) { const top = s.chain[s.chain.length - 1]; if (top && top.speed === 3 && eff.speed < 3) return 'Only Spell Speed 3 can respond to a Counter Trap'; }
+  } else {
+    if (w) {
+      if (w.player !== player) return 'Not your priority';
+      if (w.kind === 'trigger') return 'Only Trigger Effects can be activated now';
+      if (w.kind === 'summon' && !eff.negatesSummon) return 'Only effects that negate a Summon can be activated now';
+      if (eff.speed < 2) return 'Spell Speed 1 effects cannot be activated in response';
+      const top = s.chain[s.chain.length - 1];
+      if (top && top.speed === 3 && eff.speed < 3) return 'Only Spell Speed 3 (Counter Traps) can respond to a Counter Trap';
+      if (top && top.data.forbidMonsterResponses && monsterEff) return 'Monster effects cannot be activated in response to this card';
+    } else {
+      if (s.chain.length) return 'A Chain is resolving';
+      if (s.summoning) return 'A Summon is in progress';
+      if (s.turnPlayer !== player) return 'Wait for priority: you can respond when your opponent acts';
+      if (eff.speed === 1 && !eff.phases && s.phase !== 'main1' && s.phase !== 'main2') return 'Only during your Main Phase';
+    }
+    if (eff.speed === 1 && s.turnPlayer !== player) return 'Only during your own turn';
   }
-  if (eff.speed === 1) {
-    if (s.window || s.chain.length) return 'Spell Speed 1 effects cannot be activated in response';
-    if (s.turnPlayer !== player) return 'Only during your own turn';
-    if (!eff.phases && s.phase !== 'main1' && s.phase !== 'main2') return 'Only during your Main Phase';
-  }
+  if (eff.condition && !eff.condition(s, c, player)) return 'Activation conditions are not met';
   return null;
+}
+
+/** Is there any effect `player` could activate right now if they held priority in the current window? */
+export function anyActivation(s: GameState, player: PlayerId): boolean {
+  const p = s.players[player];
+  const uids = [...p.hand, ...fieldMonsters(s, player).map((m) => m.uid), ...p.stz.filter(Boolean) as string[], ...p.pzone.filter(Boolean) as string[], ...(p.field ? [p.field] : []), ...p.gy, ...p.banished, ...p.extra.filter((u) => s.cards[u].faceUp)];
+  for (const uid of uids) for (const eff of effectsOf(s.cards[uid].cardId)) {
+    if (eff.kind === 'ignition' || (eff.kind === 'spell' && eff.speed === 1)) continue;
+    if (canActivate(s, uid, eff, player) === null) return true;
+  }
+  return false;
 }
 
 function activate(s: GameState, me: PlayerId, uid: string, effectId: string, stream: ChoiceStream) {
@@ -228,270 +411,368 @@ function activate(s: GameState, me: PlayerId, uid: string, effectId: string, str
   const c = card(s, uid);
   const d = getCard(c.cardId);
   if (eff.cardId !== c.cardId) throw new EngineError('Effect does not belong to that card');
-  const isTrigger = eff.kind === 'trigger';
-  if (isTrigger) {
-    if (!s.window) throw new EngineError('That Trigger Effect is not available right now');
-    if (!s.triggers.some((t) => t.uid === uid && t.effectId === effectId && t.player === me)) throw new EngineError('That effect did not trigger');
-    if (s.window.kind !== 'trigger' && s.window.player !== me) throw new EngineError('Not your priority');
-  } else {
-    if (s.window) {
-      if (s.window.player !== me) throw new EngineError('Not your priority');
-      if (eff.speed < 2) throw new EngineError('Only Quick Effects, Quick-Play Spells and Traps can be chained');
-    }
-  }
   const why = canActivate(s, uid, eff, me);
   if (why) throw new EngineError(why);
   const p = s.players[me];
-  // Spell/Trap placement on activation
   const fromZone = c.loc.zone;
-  if (d.cardType !== 'monster' && (fromZone === 'hand' || (fromZone === 'stz' && !c.faceUp))) {
+  const cardAct = isCardActivation(c, eff);
+  const trig = eff.kind === 'trigger' ? s.triggers.find((t) => t.uid === uid && t.effectId === effectId) : undefined;
+  let setTurnSource: ReturnType<typeof setTurnPermission> = null;
+  let setTurnSelf = false;
+  if (cardAct && fromZone !== 'hand' && d.cardType === 'trap' && c.setTurn === s.turn && c.canActivateSetTurn !== s.turn) {
+    if (eff.setTurnActivation && eff.setTurnActivation(s, c, me)) setTurnSelf = true;
+    else setTurnSource = setTurnPermission(s, me, c);
+  }
+  const attribute = attributeOf(s, uid);
+  const position = c.position;
+  const monsterEff = isMonsterEffect(c.cardId, eff);
+  if (cardAct) {
     if (fromZone === 'hand') placeSpellTrap(s, uid, true); else c.faceUp = true;
     c.activatedTurn = s.turn;
     p.activatedNames.push(d.name);
   }
-  const link: ChainLink = { id: s.nextLinkId++, effectId, uid, cardId: c.cardId, controller: me, label: `${d.name}: ${eff.label}`, targets: [], data: {}, negated: false, tags: [], speed: eff.speed, fromZone };
-  const batch = isTrigger ? s.events.slice(s.triggers.find((t) => t.uid === uid && t.effectId === effectId)!.eventIndex) : [];
+  if (setTurnSource) { setTurnSource.def.consumeSetTurnActivation?.(s, setTurnSource.source, me); log(s, `${currentName(s, setTurnSource.source.uid)} lets ${d.name} be activated the turn it was Set`); }
+  const link: ChainLink = {
+    id: s.nextLinkId++, effectId, uid, cardId: c.cardId, controller: me, label: `${d.name}: ${eff.label}`, targets: [], data: {}, negated: false, tags: [],
+    speed: eff.speed, fromZone, cardActivation: cardAct, cardType: d.cardType, monsterEffect: monsterEff, attribute, positionAtActivation: position, entryId: c.entryId,
+  };
+  if (setTurnSelf) link.data.setTurnSelf = true;
+  const batch = trig ? s.events.slice(trig.eventIndex) : [];
   const ctx = makeCtx(s, me, c, stream, link, batch);
   if (eff.opt === 'hard') p.hopt.push(hoptKey(d.name, eff.optKey ?? eff.id));
-  if (eff.opt === 'soft') c.softOpt.push(eff.id);
+  if (eff.opt === 'soft') c.softOpt.push(eff.optKey ?? eff.id);
   if (eff.activate) eff.activate(ctx);
   link.tags = typeof eff.tags === 'function' ? eff.tags(ctx) : eff.tags;
+  if (s.cards[uid] && isOnField(s.cards[uid])) link.entryId = s.cards[uid].entryId;
   s.chain.push(link);
+  // "the activated effects … of cards with the same original name are negated" (Called by the Grave, Crossout Designator)
+  if (monsterEff && p.flags.calledByNames.some((x) => x.name === d.name && x.untilTurn >= s.turn)) negateLink(s, link.id, 'Called by the Grave', 'effect');
+  if (p.flags.crossoutNames.includes(d.name)) negateLink(s, link.id, 'Crossout Designator', 'effect');
   p.flags.activatedCardOrEffectThisTurn = true;
-  if (d.cardType === 'monster') {
+  if (monsterEff) {
+    p.flags.monsterEffectsActivated++;
     const op = s.players[other(me)].flags;
     op.oppMonsterEffectThisTurn = true;
     if (s.turnPlayer !== me && (s.phase === 'main1' || s.phase === 'main2')) op.oppMonsterEffectInMyMain = true;
+    if (fromZone === 'hand' || fromZone === 'gy') op.oppHandOrGYMonsterEffectThisTurn = true;
   }
-  emit(s, { t: 'activate', linkId: link.id, effectId, uid, player: me, label: link.label });
+  notifyActivation(s, link);
+  const ev: GameEvent = { t: 'activate', linkId: link.id, effectId, uid, player: me, label: link.label, cardActivation: cardAct, cardType: d.cardType, fromZone };
+  emit(s, ev);
   const wasTriggerWindow = s.window?.kind === 'trigger';
   s.triggers = s.triggers.filter((t) => !(t.uid === uid && t.effectId === effectId));
-  // Hand triggers that key off an activation (Scarlet Tiger) stay "armed" for the rest of this Chain and can be activated in any response window.
-  collectTriggers(s, true);
-  const remainingSegoc = s.triggers.filter((t) => !isArmedHandTrigger(s, t));
-  if (isTrigger && wasTriggerWindow && remainingSegoc.length > 0) s.window = { kind: 'trigger', player: me, passes: 0 };
-  else s.window = { kind: 'response', player: other(me), passes: 0 };
+  collectArmed(s, ev);
+  if (wasTriggerWindow) {
+    if (pendingSegoc(s, me).length) { s.window = { kind: 'trigger', player: me, passes: 0 }; return; }
+    if (me === s.turnPlayer && pendingSegoc(s, other(me)).length) { s.window = { kind: 'trigger', player: other(me), passes: 0 }; return; }
+    s.triggers = s.triggers.filter((t) => t.armed);
+  }
+  s.window = { kind: 'response', player: armedFor(s, me).length ? me : other(me), passes: 0 };
+}
+
+function pendingSegoc(s: GameState, p: PlayerId): TriggerRef[] { return s.triggers.filter((t) => t.player === p && !t.armed); }
+function armedFor(s: GameState, p: PlayerId): TriggerRef[] {
+  return s.triggers.filter((t) => t.player === p && t.armed && canActivate(s, t.uid, getEffect(t.effectId), p) === null);
 }
 
 function pass(s: GameState, me: PlayerId, stream: ChoiceStream) {
   if (s.result) throw new EngineError('The Duel is over');
   if (!s.window) throw new EngineError('Nothing to pass on');
   if (s.window.player !== me) throw new EngineError('Not your priority');
-  if (s.window.kind === 'trigger') {
-    s.triggers = [];
-    if (s.chain.length === 0) { s.window = null; return finishOpen(s); }
+  const w = s.window;
+  if (w.kind === 'trigger') {
+    const mine = pendingSegoc(s, me).filter((t) => t.mandatory && canActivate(s, t.uid, getEffect(t.effectId), me) === null);
+    if (mine.length) throw new EngineError(`Mandatory Trigger Effect: ${mine[0].label} must be activated`);
+    s.triggers = s.triggers.filter((t) => t.player !== me || t.armed);
+    if (me === s.turnPlayer && pendingSegoc(s, other(me)).length) { s.window = { kind: 'trigger', player: other(me), passes: 0 }; return; }
+    s.triggers = s.triggers.filter((t) => t.armed);
+    if (s.chain.length === 0) { s.window = null; s.triggers = []; return finishOpen(s, { offerQuick: true }); }
     s.window = { kind: 'response', player: other(me), passes: 0 };
     return;
   }
-  s.window.passes++;
-  if (s.window.passes >= 2 || (s.window.kind === 'attack' && s.window.passes >= 2)) {
+  if (w.kind === 'summon') { s.window = null; return completeSummon(s); }
+  if (w.kind === 'quick') { s.window = null; s.quickOfferedAt = s.events.length; return; }
+  w.passes++;
+  if (w.passes >= 2) {
     s.triggers = [];
-    if (s.chain.length) { resolveChain(s, stream); }
-    if (s.battle && s.chain.length === 0) { resolveBattle(s, stream); }
     s.window = null;
-    return finishOpen(s);
+    if (s.chain.length) resolveChain(s, stream);
+    if (s.result) return;
+    if (s.summoning) return completeSummon(s);
+    if (s.battle) return battleStep(s, stream);
+    return finishOpen(s, { offerQuick: true });
   }
-  s.window.player = other(me);
+  w.player = other(me);
 }
 
-/** After an open action or chain resolution: detect triggers, open trigger window if any. */
-function afterAction(s: GameState) { finishOpen(s); }
-function finishOpen(s: GameState) {
+/** After an open action or a Chain resolution: detect triggers, open trigger / attack / quick windows. */
+export function finishOpen(s: GameState, opts: { offerQuick?: boolean } = {}) {
   if (s.result) return;
-  if (s.chain.length) return;
-  collectTriggers(s, false);
-  if (s.triggers.length > 0) s.window = { kind: 'trigger', player: s.turnPlayer, passes: 0 };
-  else if (s.battle && !s.window) s.window = { kind: 'attack', player: other(s.turnPlayer), passes: 0 };
+  if (s.chain.length || s.summoning || s.window) return;
+  applyStateEffects(s);
+  collectTriggers(s);
+  const tp = s.turnPlayer;
+  if (pendingSegoc(s, tp).length) { s.window = { kind: 'trigger', player: tp, passes: 0 }; return; }
+  if (pendingSegoc(s, other(tp)).length) { s.window = { kind: 'trigger', player: other(tp), passes: 0 }; return; }
+  s.triggers = [];
+  if (s.battle) { s.window = { kind: 'attack', player: other(tp), passes: 0 }; return; }
+  if (opts.offerQuick) offerQuick(s);
+}
+/** Hand priority to the non-turn player in an open game state, if they have something they could activate. */
+function offerQuick(s: GameState) {
+  if (!isOpen(s)) return;
+  if (s.phase === 'draw' || s.phase === 'standby') return;
+  if (s.quickOfferedAt === s.events.length) return;
+  s.quickOfferedAt = s.events.length;
+  const nt = other(s.turnPlayer);
+  s.window = { kind: 'quick', player: nt, passes: 0 };
+  if (!anyActivation(s, nt)) s.window = null;
 }
 
-/** Scan events since the cursor for trigger effects of the turn player (SEGOC simplified). */
-export function collectTriggers(s: GameState, handOnly: boolean) {
+/** Scan events since the cursor for Trigger Effects of both players (SEGOC: turn player's first). */
+export function collectTriggers(s: GameState) {
   const start = s.eventCursor;
   const evs = s.events.slice(start);
-  if (!handOnly) s.eventCursor = s.events.length;
+  s.eventCursor = s.events.length;
   if (evs.length === 0) return;
-  const existing = s.triggers;
-  const found: TriggerRef[] = [];
   for (const uid of Object.keys(s.cards)) {
     const c = s.cards[uid];
-    const p = c.loc.zone === 'hand' || c.loc.zone === 'gy' || c.loc.zone === 'banished' || c.loc.zone === 'extra' ? c.owner : c.controller;
-    if (p !== s.turnPlayer && !isHandTrigger(c)) continue;
+    const effs = effectsOf(c.cardId).filter((e) => e.kind === 'trigger' && e.trigger && !e.armed);
+    if (!effs.length) continue;
+    if ((c.loc.index ?? 0) < 0) continue;
+    const p = inPrivateZone(c.loc.zone) ? c.owner : c.controller;
     const from = zoneToFrom(c.loc.zone, c.faceUp);
-    for (const eff of effectsOf(c.cardId)) {
-      if (eff.kind !== 'trigger' || !eff.trigger) continue;
-      if (handOnly && !eff.from.includes('hand')) continue;
+    for (const eff of effs) {
       if (!eff.from.includes(from)) continue;
-      if (c.loc.zone === 'mmz' && c.loc.index === -1) continue; // xyz material
+      if (s.triggers.some((t) => t.uid === uid && t.effectId === eff.id)) continue;
       for (let i = 0; i < evs.length; i++) {
-        const ev = evs[i];
-        if (!eff.trigger(ev, c, s)) continue;
-        if (canActivate(s, uid, eff, p) !== null) continue;
-        if (existing.some((t) => t.uid === uid && t.effectId === eff.id) || found.some((t) => t.uid === uid && t.effectId === eff.id)) break;
-        found.push({ uid, effectId: eff.id, label: `${getCard(c.cardId).name}: ${eff.label}`, player: p, eventIndex: start });
+        if (!eff.trigger!(evs[i], c, s)) continue;
+        const ref: TriggerRef = { uid, effectId: eff.id, label: `${getCard(c.cardId).name}: ${eff.label}`, player: p, eventIndex: start, mandatory: eff.mandatory };
+        s.triggers.push(ref);
+        const w = s.window; s.window = null;
+        const ok = canActivate(s, uid, eff, p) === null;
+        s.window = w;
+        if (!ok) s.triggers.pop();
         break;
       }
     }
   }
-  s.triggers = [...existing, ...found];
 }
-function isHandTrigger(c: { loc: Location; cardId: string }): boolean {
-  return c.loc.zone === 'hand' && c.cardId === 'lunalight-scarlet-tiger';
+/** Triggers that fire on an activation (e.g. "if a Trap Card is activated") are chained right away and stay usable for this Chain. */
+function collectArmed(s: GameState, ev: GameEvent) {
+  const idx = s.events.length - 1;
+  for (const uid of Object.keys(s.cards)) {
+    const c = s.cards[uid];
+    for (const eff of effectsOf(c.cardId)) {
+      if (eff.kind !== 'trigger' || !eff.armed || !eff.trigger) continue;
+      if ((c.loc.index ?? 0) < 0) continue;
+      if (!eff.from.includes(zoneToFrom(c.loc.zone, c.faceUp))) continue;
+      if (s.triggers.some((t) => t.uid === uid && t.effectId === eff.id)) continue;
+      if (!eff.trigger(ev, c, s)) continue;
+      const p = inPrivateZone(c.loc.zone) ? c.owner : c.controller;
+      s.triggers.push({ uid, effectId: eff.id, label: `${getCard(c.cardId).name}: ${eff.label}`, player: p, eventIndex: idx, armed: true });
+    }
+  }
 }
-function isArmedHandTrigger(s: GameState, t: TriggerRef): boolean { const c = s.cards[t.uid]; return !!c && isHandTrigger(c); }
 
-// ---------------- Chain resolution ----------------
+// =================================================================================================================
+// Chain resolution
+// =================================================================================================================
 export function resolveChain(s: GameState, stream: ChoiceStream) {
   while (s.chain.length) {
     const link = s.chain[s.chain.length - 1];
     const eff = getEffect(link.effectId);
     const c = s.cards[link.uid];
-    const cardNegatedOnField = c && isOnField(c) && c.negated && link.fromZone !== 'hand' && link.fromZone !== 'gy' && eff.negatableOnField !== false && getCard(c.cardId).cardType === 'monster';
-    const negated = link.negated || !!cardNegatedOnField;
+    let negated = link.negated;
+    let why = link.negatedBy;
+    const stillThere = c && isOnField(c) && c.entryId === link.entryId && link.fromZone !== 'hand' && link.fromZone !== 'gy' && link.fromZone !== 'banished';
+    if (!negated && stillThere && eff.negatableOnField !== false && effectsNegated(s, c)) { negated = true; why = 'its effects are negated'; }
+    if (!negated) { const by = negatedAtResolution(s, link); if (by) { negated = true; why = by; } }
     s.resolvingLink = link.id;
     if (!negated) {
       const ctx = makeCtx(s, link.controller, c, stream, link);
       eff.resolve(ctx);
     } else {
-      log(s, `${link.label} — negated${link.negatedBy ? ` by ${link.negatedBy}` : cardNegatedOnField ? ' (its effects are negated)' : ''}, nothing happens`);
+      log(s, `${link.label} — negated${why ? ` (${why})` : ''}, nothing happens`);
     }
     emit(s, { t: 'resolve', linkId: link.id, effectId: link.effectId, uid: link.uid, negated });
     s.chain.pop();
-    // Normal / Quick-Play Spells and Normal Traps go to the GY after resolving
-    if (c && isOnField(c)) {
+    if (c && link.cardActivation && (c.loc.zone === 'stz' || c.loc.zone === 'field') && c.entryId === link.entryId) {
       const d = getCard(c.cardId);
-      if ((d.cardType === 'spell' && (d.spellKind === 'normal' || d.spellKind === 'quick-play')) || (d.cardType === 'trap' && d.trapKind === 'normal')) toGY(s, c.uid);
+      const oneShot = (d.cardType === 'spell' && (d.spellKind === 'normal' || d.spellKind === 'quick-play' || d.spellKind === 'ritual')) || (d.cardType === 'trap' && (d.trapKind === 'normal' || d.trapKind === 'counter'));
+      if (oneShot || link.negatedKind === 'activation') toGY(s, c.uid);
     }
+    if (s.result) break;
   }
   s.resolvingLink = null;
 }
 
-// ---------------- Battle ----------------
+// =================================================================================================================
+// Battle
+// =================================================================================================================
+export function maxAttacks(s: GameState, uid: string): number {
+  const c = card(s, uid);
+  return 1 + (Number(c.mem?.extraAttacks ?? 0));
+}
 function attack(s: GameState, me: PlayerId, uid: string, target: string | null) {
   requireOpen(s, me);
   if (s.phase !== 'battle') throw new EngineError('Attacks are declared during the Battle Phase');
   if (s.turn === 1) throw new EngineError('The player who goes first cannot conduct a Battle Phase on turn 1');
   const c = card(s, uid);
-  if (!isOnField(c) || c.controller !== me || !c.faceUp || c.position !== 'attack') throw new EngineError('Choose a face-up Attack Position monster you control');
+  if (!inMonsterZone(c) || c.controller !== me || !c.faceUp || c.position !== 'attack') throw new EngineError('Choose a face-up Attack Position monster you control');
   if (c.cannotAttack) throw new EngineError('This monster cannot attack');
-  const d = getCard(c.cardId);
-  const maxAttacks = c.attackAllTwice ? 99 : (d.id === 'lunalight-leo-dancer' || d.id === 'lunalight-liger-dancer') ? 2 : 1;
-  if (c.attacks >= maxAttacks) throw new EngineError('This monster has no attacks left this turn');
+  if (c.attacks >= maxAttacks(s, uid)) throw new EngineError('This monster has no attacks left this turn');
   const oppMonsters = fieldMonsters(s, other(me));
   if (target === null) {
     if (oppMonsters.length > 0) throw new EngineError('You cannot attack directly while your opponent controls a monster');
-    if (s.players[me].flags.cannotAttackDirectly) throw new EngineError('Your monsters cannot attack directly this turn (S:P Little Knight)');
-  } else {
-    if (!oppMonsters.some((m) => m.uid === target)) throw new EngineError('Target must be a monster your opponent controls');
-    if (c.attackAllTwice) {
-      const times = (c as unknown as { attackedTargets?: Record<string, number> }).attackedTargets?.[target] ?? 0;
-      if (times >= 2) throw new EngineError('Already attacked that monster twice');
-    }
-  }
+    if (s.players[me].flags.cannotAttackDirectly) throw new EngineError('Your monsters cannot attack directly this turn');
+  } else if (!oppMonsters.some((m) => m.uid === target)) throw new EngineError('Target must be a monster your opponent controls');
   c.attacks++;
   s.battle = { attacker: uid, target };
   emit(s, { t: 'attack', attacker: uid, target });
-  if (d.id === 'lunalight-cat-dancer') lpChange(s, other(me), -100, 'Cat Dancer attack declaration');
-  s.window = { kind: 'attack', player: other(me), passes: 0 };
+  log(s, `${currentName(s, uid)} attacks ${target ? currentName(s, target) : 'directly'}`);
+  finishOpen(s);
+}
+/** Both players passed in the battle step: enter the Damage Step (start-of-Damage-Step triggers), then calculate damage. */
+function battleStep(s: GameState, stream: ChoiceStream) {
+  const b = s.battle!;
+  if (b.stage !== 'damage') {
+    b.stage = 'damage';
+    const a = s.cards[b.attacker];
+    if (a && inMonsterZone(a) && a.faceUp) {
+      if (b.target && s.cards[b.target] && inMonsterZone(s.cards[b.target]) && !s.cards[b.target].faceUp) { s.cards[b.target].faceUp = true; log(s, `${currentName(s, b.target)} is flipped face-up`); }
+      emit(s, { t: 'damageStep', attacker: b.attacker, target: b.target });
+      collectTriggers(s);
+      const tp = s.turnPlayer;
+      if (pendingSegoc(s, tp).length) { s.window = { kind: 'trigger', player: tp, passes: 0 }; return; }
+      if (pendingSegoc(s, other(tp)).length) { s.window = { kind: 'trigger', player: other(tp), passes: 0 }; return; }
+      s.triggers = [];
+    }
+  }
+  resolveBattle(s, stream);
+  finishOpen(s, { offerQuick: true });
 }
 function resolveBattle(s: GameState, _stream: ChoiceStream) {
   const b = s.battle!;
   s.battle = null;
   const a = s.cards[b.attacker];
-  if (!a || !isOnField(a) || !a.faceUp) { log(s, 'Attacker left the field; attack is cancelled'); return; }
+  if (!a || !inMonsterZone(a) || !a.faceUp) { log(s, 'The attacker left the field; the attack is cancelled'); return; }
   const me = a.controller;
   const opp = other(me);
   const atk = currentAtk(s, a.uid);
   const destroyed: string[] = [];
   let damage = 0;
+  const hurt = (p: PlayerId, n: number, why: string) => { let x = n; if (s.players[other(p)].flags.damageHalved) x = Math.floor(x / 2); if (s.players[p].flags.turnMem.noDamage) x = 0; if (x > 0) lpChange(s, p, -x, why); return x; };
   if (b.target === null) {
-    damage = atk;
-    lpChange(s, opp, -damage, `direct attack by ${data(s, a.uid).name}`);
+    damage = hurt(opp, atk, `direct attack by ${currentName(s, a.uid)}`);
   } else {
     const t = s.cards[b.target];
-    if (!t || !isOnField(t)) { damage = atk; lpChange(s, opp, -damage, 'direct attack (target gone)'); }
-    else {
-      if (!t.faceUp) t.faceUp = true;
-      const tAtk = currentAtk(s, t.uid), tDef = currentDef(s, t.uid);
-      if (t.position === 'attack') {
-        if (atk > tAtk) { damage = atk - tAtk; lpChange(s, opp, -damage, 'battle damage'); if (!consumeProtect(t)) { destroyed.push(t.uid); } }
-        else if (atk < tAtk) { lpChange(s, me, -(tAtk - atk), 'battle damage'); if (!a.battleProtectOnce && data(s, a.uid).id !== 'lunalight-cat-dancer') destroyed.push(a.uid); }
-        else { if (!consumeProtect(t)) destroyed.push(t.uid); if (data(s, a.uid).id !== 'lunalight-cat-dancer') destroyed.push(a.uid); }
-      } else {
-        if (atk > tDef) {
-          if (!consumeProtect(t)) destroyed.push(t.uid);
-          const piercing = faceUpMonsters(s, me).some((m) => m.cardId === 'lunalight-wolf') && data(s, a.uid).archetype === 'Lunalight';
-          if (piercing) { damage = atk - tDef; lpChange(s, opp, -damage, 'piercing battle damage (Lunalight Wolf)'); }
-        } else if (atk < tDef) { lpChange(s, me, -(tDef - atk), 'battle damage'); }
-      }
-      if (destroyed.includes(t.uid) && data(s, a.uid).id === 'lunalight-panther-dancer') a.atkMod += 200;
+    if (!t || !inMonsterZone(t) || t.controller !== opp) { log(s, 'The attack target left the field; the attack is cancelled (replay)'); a.attacks = Math.max(0, a.attacks - 1); return; }
+    if (!t.faceUp) t.faceUp = true;
+    const noDestroy = noBattleDestruction(s, a, t);
+    const canDie = (x: typeof a) => !noDestroy && !cannotBeDestroyed(s, x, 'battle') && !consumeProtect(x);
+    const tAtk = currentAtk(s, t.uid), tDef = currentDef(s, t.uid);
+    if (t.position === 'attack') {
+      if (atk > tAtk) { damage = hurt(opp, atk - tAtk, 'battle damage'); if (canDie(t)) destroyed.push(t.uid); }
+      else if (atk < tAtk) { hurt(me, tAtk - atk, 'battle damage'); if (canDie(a)) destroyed.push(a.uid); }
+      else if (atk > 0) { if (canDie(t)) destroyed.push(t.uid); if (canDie(a)) destroyed.push(a.uid); }
+    } else {
+      if (atk > tDef) { if (canDie(t)) destroyed.push(t.uid); if (a.mem?.piercing) damage = hurt(opp, atk - tDef, 'piercing battle damage'); }
+      else if (atk < tDef) hurt(me, tDef - atk, 'battle damage');
     }
   }
-  for (const u of destroyed) destroy(s, u, 'battle');
+  for (const u of destroyed) destroy(s, u, 'battle', { force: true });
   emit(s, { t: 'battleResult', attacker: a.uid, target: b.target, damage, destroyed });
-  // Leo Dancer: once per turn, at the end of the Damage Step, if it attacked a monster, destroy all opponent's Special Summoned monsters (optional -> auto-offered via trigger)
 }
 function consumeProtect(t: { battleProtectOnce?: boolean }): boolean {
   if (t.battleProtectOnce) { t.battleProtectOnce = false; return true; }
   return false;
 }
 
-// ---------------- Phases ----------------
-function nextPhase(s: GameState, me: PlayerId, stream: ChoiceStream) {
+// =================================================================================================================
+// Phases
+// =================================================================================================================
+function nextPhase(s: GameState, me: PlayerId) {
   requireOpen(s, me);
   const order: GameState['phase'][] = ['draw', 'standby', 'main1', 'battle', 'main2', 'end'];
-  const i = order.indexOf(s.phase);
-  if (s.phase === 'end') return endTurn(s, me, stream);
-  let next = order[i + 1];
-  if (next === 'battle' && s.turn === 1) { next = 'main2'; }
+  if (s.phase === 'end') return endTurn(s, me);
+  let next = order[order.indexOf(s.phase) + 1];
+  if (next === 'battle' && s.turn === 1) next = 'main2';
   setPhase(s, next);
-  if (next === 'main1' || next === 'main2') {/* open */}
-  afterAction(s);
+  if (next === 'end') return enterEndPhase(s);
+  finishOpen(s, { offerQuick: next === 'battle' || next === 'main2' });
 }
-function endTurn(s: GameState, me: PlayerId, _stream: ChoiceStream) {
-  requireOpen(s, me);
-  if (s.phase !== 'end') setPhase(s, 'end');
-  // End Phase cleanup
-  for (const p of [0, 1] as PlayerId[]) {
-    for (const m of fieldMonsters(s, p)) {
-      if (m.destroyAtEnd) destroy(s, m.uid, 'effect');
-    }
-  }
+function enterEndPhase(s: GameState) {
+  for (const p of [0, 1] as PlayerId[]) for (const m of fieldMonsters(s, p)) if (m.destroyAtEnd) destroy(s, m.uid, 'effect', { force: true });
+  const keep: GameState['delayed'] = [];
   for (const d of s.delayed) {
-    const c = s.cards[d.uid];
-    if (c && c.loc.zone === 'banished') {
-      const owner = s.players[c.owner];
-      owner.banished.splice(owner.banished.indexOf(d.uid), 1);
-      const free = s.players[c.controller].mmz.indexOf(null);
-      if (free >= 0) { placeMonster(s, d.uid, { zone: 'mmz', index: free }, d.position); log(s, `${getCard(c.cardId).name} returns to the field`); }
+    if (d.kind === 'returnBanished') {
+      const c = s.cards[d.uid];
+      if (c && c.loc.zone === 'banished') {
+        const owner = s.players[c.owner];
+        const free = owner.mmz.indexOf(null);
+        if (free >= 0) { c.controller = c.owner; placeMonster(s, d.uid, { zone: 'mmz', index: free }, d.position ?? 'attack'); log(s, `${getCard(c.cardId).name} returns to the field`); }
+      }
+    } else if (d.kind === 'endPhase') {
+      if (d.turn !== undefined && d.turn !== s.turn) { keep.push(d); continue; }
+      const fn = delayedActions.get(d.action ?? '');
+      if (fn) fn(s, d);
     }
   }
-  s.delayed = [];
+  s.delayed = keep;
+  finishOpen(s, { offerQuick: true });
+}
+function endTurn(s: GameState, me: PlayerId) {
+  requireOpen(s, me);
+  if (s.phase !== 'end') {
+    setPhase(s, 'end');
+    enterEndPhase(s);
+    if (!isOpen(s)) { s.endTurnRequested = true; return; }
+  }
+  s.endTurnRequested = false;
+  passTurn(s);
+}
+function passTurn(s: GameState) {
   for (const uid of Object.keys(s.cards)) {
     const c = s.cards[uid];
     if (c.negated === 'turn' && (c.negatedUntilTurn === undefined || c.negatedUntilTurn <= s.turn)) { c.negated = undefined; c.negatedUntilTurn = undefined; }
-    c.protectedThisTurn = undefined; c.attackedTargets = undefined;
-    c.atkMod = 0; c.attacks = 0; c.treatedAsName = undefined; c.attackAllTwice = undefined; c.battleProtectOnce = undefined;
+    c.protectedThisTurn = undefined; c.attackedTargets = undefined; c.counters = undefined;
+    c.atkMod = 0; c.defMod = undefined; c.attacks = 0; c.battleProtectOnce = undefined;
+    if (c.mem) { delete c.mem.extraAttacks; }
   }
   for (const p of [0, 1] as PlayerId[]) {
     const ps = s.players[p];
     ps.normalSummonUsed = false; ps.pendulumSummonUsed = false; ps.summonsThisTurn = 0; ps.hopt = []; ps.activatedNames = [];
-    ps.flags = { ...ps.flags, oppMonsterEffectThisTurn: false, oppMonsterEffectInMyMain: false, noAddFromDeck: false, masqueradeGYMaterial: false, damageHalved: false, noEffectDraw: false, onlyBeastWarriorLinkMaterial: false, cannotAttackDirectly: false, activatedCardOrEffectThisTurn: false, fuwalos: false, purulia: false, meowls: false, noBattlePhaseActivations: false, crossoutNames: [], perfumeDancerDebuff: false, calledByNames: ps.flags.calledByNames.filter((x) => x.untilTurn > s.turn) };
+    const f = ps.flags;
+    ps.flags = {
+      ...f, noAddFromDeck: false, damageHalved: false, noEffectDraw: false, cannotAttackDirectly: false, activatedCardOrEffectThisTurn: false,
+      fuwalos: false, purulia: false, meowls: false, crossoutNames: [], oppMonsterEffectThisTurn: false, oppMonsterEffectInMyMain: false,
+      oppHandOrGYMonsterEffectThisTurn: false, monsterEffectsActivated: 0, bannedNamesThisTurn: [], turnMem: {},
+      calledByNames: f.calledByNames.filter((x) => x.untilTurn > s.turn),
+    };
   }
+  s.columnNegations = s.columnNegations.filter((n) => n.turn > s.turn);
+  s.triggers = [];
   s.turn++;
-  s.turnPlayer = other(me);
+  s.turnPlayer = other(s.turnPlayer);
   setPhase(s, 'draw');
   const np = s.players[s.turnPlayer];
-  if (np.flags.skipNextDraw) np.flags.skipNextDraw = false; else draw(s, s.turnPlayer, 1);
+  if (np.flags.skipNextDraw) np.flags.skipNextDraw = false; else draw(s, s.turnPlayer, 1, false);
+  if (s.result) return;
   setPhase(s, 'standby');
+  finishOpen(s);
+  if (!isOpen(s)) return;
   setPhase(s, 'main1');
-  s.eventCursor = s.events.length;
-  afterAction(s);
+  finishOpen(s);
 }
 
-// ---------------- Helpers used by effects ----------------
-export function negateLink(s: GameState, linkId: number, by: string) {
+// =================================================================================================================
+// Helpers used by effects
+// =================================================================================================================
+/** Negate a Chain Link. kind 'activation' also sends a Continuous/Field card whose activation was negated to the GY. */
+export function negateLink(s: GameState, linkId: number, by: string, kind: 'activation' | 'effect' = 'effect') {
   const l = s.chain.find((x) => x.id === linkId);
-  if (l) { l.negated = true; l.negatedBy = by; emit(s, { t: 'negate', linkId, by }); }
+  if (l && !l.negated) { l.negated = true; l.negatedBy = by; l.negatedKind = kind; emit(s, { t: 'negate', linkId, by, kind }); }
 }
 export function lastOpponentLink(s: GameState, me: PlayerId): ChainLink | null {
   const l = s.chain[s.chain.length - 1];
@@ -499,29 +780,91 @@ export function lastOpponentLink(s: GameState, me: PlayerId): ChainLink | null {
 }
 export function tagsOf(link: ChainLink): EffectTag[] { return link.tags; }
 export function hasTag(link: ChainLink, ...tags: EffectTag[]): boolean { return tags.some((t) => link.tags.includes(t)); }
+/** The Chain Link this effect responds to (the one directly below it). */
+export function linkBelow(ctx: Ctx): ChainLink | undefined {
+  const s = ctx.s;
+  if (!ctx.link) return s.chain[s.chain.length - 1];
+  const i = s.chain.findIndex((l) => l.id === ctx.link!.id);
+  return i > 0 ? s.chain[i - 1] : undefined;
+}
+export function sourceOf(ctx: Ctx, targets = false): SourceInfo {
+  return { player: ctx.player, uid: ctx.card.uid, cardId: ctx.card.cardId, activated: true, targets, cardType: getCard(ctx.card.cardId).cardType, monsterEffect: ctx.link?.monsterEffect, link: ctx.link };
+}
 
-export function specialSummon(ctx: Ctx, uid: string, opts: { position?: 'attack' | 'defense'; negate?: boolean; cannotAttack?: boolean; destroyAtEnd?: boolean; banishIfLeaves?: boolean; cannotActivate?: boolean; player?: PlayerId; zone?: Location; from?: 'hand' | 'deck' | 'gy' | 'extra' | 'banished' } = {}) {
+export interface SpecialSummonOpts {
+  position?: 'attack' | 'defense';
+  /** Ask the controller for the battle position (face-up Attack or Defense). */
+  choosePosition?: boolean;
+  faceDown?: boolean;
+  negate?: boolean;
+  cannotAttack?: boolean;
+  destroyAtEnd?: boolean;
+  banishIfLeaves?: boolean;
+  cannotActivate?: boolean;
+  player?: PlayerId;
+  zone?: Location;
+  kind?: SummonKind;
+  procedure?: string;
+  /** ignore "Cannot be Special Summoned" style conditions (only for effects that say so) */
+  ignoreConditions?: boolean;
+}
+/** Special Summon by a card effect (during resolution: no Summon-negation window). Returns false if it could not be Summoned. */
+export function specialSummon(ctx: Ctx, uid: string, opts: SpecialSummonOpts = {}): boolean {
   const { s } = ctx;
   const player = opts.player ?? ctx.player;
   const c = card(s, uid);
   const d = getCard(c.cardId);
-  const from = c.loc.zone as 'hand' | 'deck' | 'gy' | 'extra' | 'banished';
+  const from = c.loc.zone;
+  const kind = opts.kind ?? 'special';
+  if (d.cardType !== 'monster') throw new IllegalChoice('Only monsters can be Special Summoned');
+  if (!opts.ignoreConditions) { const why = summonForbidden(s, player, d.id, kind, true); if (why) { log(s, `${d.name} cannot be Special Summoned: ${why}`); return false; } }
   const fromExtra = from === 'extra';
-  if (fromExtra && d.monsterKind !== 'fusion' && d.monsterKind !== 'xyz' && d.monsterKind !== 'link' && !d.isPendulum) throw new IllegalChoice('Cannot Special Summon that from the Extra Deck');
-  if (fromExtra && d.cardType === 'monster' && d.monsterKind !== 'effect' && d.monsterKind !== 'normal' && !d.isPendulum && ['fusion', 'xyz', 'link'].includes(d.monsterKind ?? '') ) {
-    if (extraDeckRestricted(s, player, c.cardId)) throw new IllegalChoice('Cannot Special Summon non-"Lunalight" monsters from the Extra Deck (Lunalight Silver Hound)');
-  }
-  const needsLink = fromExtra && (d.monsterKind === 'link' || !!d.isPendulum);
+  if (fromExtra && !isExtraDeckCard(d) && !d.isPendulum) throw new IllegalChoice('Cannot Special Summon that from the Extra Deck');
+  const needsLink = fromExtra && (d.monsterKind === 'link' || (!!d.isPendulum && c.faceUp));
+  const zones = summonableZones(s, player, { fromExtra, needsLink });
+  if (!opts.zone && zones.length === 0) { log(s, `No Monster Zone available for ${d.name}`); return false; }
   const zone = opts.zone ?? ctx.chooseZone({ fromExtra, needsLink, player });
+  const position = opts.position ?? (opts.choosePosition && d.monsterKind !== 'link' ? ctx.choose<'attack' | 'defense'>(`${d.name}: Special Summon in which position?`, [{ label: 'Attack Position', value: 'attack' }, { label: 'Defense Position', value: 'defense' }], { player }) : 'attack');
   c.controller = player;
-  placeMonster(s, uid, zone, opts.position ?? 'attack', true);
-  if (opts.negate) { c.negated = 'field'; emit(s, { t: 'negateCard', uid, by: data(s, ctx.card.uid).name }); }
+  placeMonster(s, uid, zone, opts.faceDown ? 'defense' : position, !opts.faceDown);
+  if (opts.negate) { c.negated = 'field'; emit(s, { t: 'negateCard', uid, by: getCard(ctx.card.cardId).name }); }
   if (opts.cannotAttack) c.cannotAttack = true;
   if (opts.destroyAtEnd) c.destroyAtEnd = true;
   if (opts.banishIfLeaves) c.banishIfLeavesField = true;
   if (opts.cannotActivate) c.cannotActivate = true;
-  markSummon(s, uid, 'special', player, from);
-  log(s, `Special Summon ${d.name}`);
+  markSummon(s, uid, kind, player, from, opts.procedure);
+  log(s, `Special Summon ${d.name}${opts.faceDown ? ' (face-down)' : ''}`);
+  return true;
 }
-import { extraDeckRestricted } from './state';
-export { controlsNoCards, allFieldCards, freeMainZones, banish, draw };
+/** "Special Summon this card as a Normal Monster (…) (this card is also still a Trap)". */
+export function summonSelfAsTrapMonster(ctx: Ctx, opts: { position?: 'attack' | 'defense' } = {}): boolean {
+  const { s } = ctx;
+  const c = ctx.card;
+  const d = getCard(c.cardId);
+  const stats = d.trapMonster;
+  if (!stats) throw new Error(`${d.name} has no Trap Monster stats`);
+  if (c.loc.zone !== 'stz' || !c.faceUp) { log(s, `${d.name} is no longer face-up in the Spell & Trap Zone: it cannot be Special Summoned`); return false; }
+  const why = summonForbidden(s, ctx.player, d.id, 'special', true);
+  if (why) { log(s, `${d.name} cannot be Special Summoned: ${why}`); return false; }
+  const zones = freeMainZones(s, ctx.player);
+  if (!zones.length) { log(s, 'No free Main Monster Zone'); return false; }
+  const zone = zones.length === 1 ? zones[0] : ctx.choose<Location>(`${d.name}: choose a Main Monster Zone`, zones.map((z) => ({ label: zoneLabel(z), value: z })));
+  const position = opts.position ?? ctx.choose<'attack' | 'defense'>(`${d.name}: Special Summon in which position?`, [{ label: `Attack Position (ATK ${stats.atk})`, value: 'attack' }, { label: `Defense Position (DEF ${stats.def})`, value: 'defense' }]);
+  placeMonster(s, c.uid, zone, position, true);
+  c.trapMonster = stats;
+  markSummon(s, c.uid, 'special', ctx.player, 'stz');
+  log(s, `${d.name} is Special Summoned as a Normal Monster (${stats.race}/${stats.attribute}/Level ${stats.level}/ATK ${stats.atk}/DEF ${stats.def}); it is still a Trap`);
+  return true;
+}
+/** Can a trap monster Special Summon itself right now (used in activation conditions)? */
+export function canSummonTrapMonster(s: GameState, player: PlayerId, cardId: string): boolean {
+  return freeMainZones(s, player).length > 0 && summonForbidden(s, player, cardId, 'special', true) === null;
+}
+/** Pay Life Points as a cost. */
+export function payLP(ctx: Ctx, n: number) {
+  const p = ctx.s.players[ctx.player];
+  if (p.lp < n) throw new IllegalChoice(`You need ${n} LP to pay this cost`);
+  lpChange(ctx.s, ctx.player, -n, `cost: ${getCard(ctx.card.cardId).name}`);
+}
+export function canPayLP(s: GameState, player: PlayerId, n: number): boolean { return s.players[player].lp >= n; }
+export { controlsNoCards, allFieldCards, freeMainZones, banish, draw, controlsNamed, isMonsterNow };

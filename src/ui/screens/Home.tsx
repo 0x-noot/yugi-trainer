@@ -4,10 +4,9 @@ import { LESSONS } from '../../tutorials/lessons';
 import { dueReviews, composeSession } from '../../puzzles/engine';
 import { skillName } from '../../progression/skills';
 import { CardArt, CardTile } from '../components/CardTile';
-import { GOLD_LEO_COMBO } from '../../tutorials/goldLeoCombo';
 import { CURATED } from '../../puzzles/curated';
 
-const CARD_OF_DAY = ['lunalight-kaleido-chick', 'lunalight-gold-leo', 'lunalight-black-sheep', 'lunalight-yellow-marten', 'lunalight-silver-hound', 'lunalight-tiger', 'lunalight-wolf', 'lunalight-perfume-dancer', 'lunalight-liger-dancer', 'lunalight-masquerade', 'luna-light-perfume', 'lunalight-emerald-bird', 'lunalight-scarlet-tiger', 'brotherhood-of-the-fire-fist-tiger-king', 'cross-sheep'];
+const CARD_OF_DAY = ['treasures-of-the-kings', 'apophis-the-serpent', 'the-man-with-the-mark', 'divine-serpent-apophis', 'verdict-of-anubis', 'dominus-purge', 'dominus-impulse', 'solemn-warning', 'primite-drillbeam', 'primite-lordly-lode', 'primite-dragon-ether-beryl', 'apophis-the-swamp-deity', 'songs-of-the-dominators', 'inspector-boarder', 'infinite-impermanence'];
 
 export default function Home() {
   const progress = useStore((s) => s.progress);
@@ -21,7 +20,7 @@ export default function Home() {
   const todaySolved = progress.puzzleHistory.filter((h) => new Date(h.at).toISOString().slice(0, 10) === today).length;
   const dailyGoal = 7;
   const ringPct = Math.min(1, todaySolved / dailyGoal);
-  const cont = nextLesson ? { title: nextLesson.title, sub: `Academy · Stage ${nextLesson.stage} · ~${nextLesson.minutes} min`, go: () => navigate('lesson', { id: nextLesson.id }), art: ['lunalight-tiger', 'lunalight-gold-leo', 'lunalight-black-sheep', 'lunalight-wolf'][nextLesson.stage] ?? 'lunalight-gold-leo' } : comboDone.length < 4 ? { title: `Combo Lab · Level ${comboDone.length + 1}`, sub: 'The official Gold Leo line', go: () => navigate('combo', { level: String(comboDone.length + 1) }), art: 'lunalight-kaleido-chick' } : { title: 'Interruption Lab', sub: 'Your opponent gets a vote', go: () => navigate('interruption'), art: 'ash-blossom-and-joyous-spring' };
+  const cont = nextLesson ? { title: nextLesson.title, sub: `Academy · Stage ${nextLesson.stage} · ~${nextLesson.minutes} min`, go: () => navigate('lesson', { id: nextLesson.id }), art: ['treasures-of-the-kings', 'apophis-the-serpent'][nextLesson.stage] ?? 'the-man-with-the-mark' } : comboDone.length < 4 ? { title: 'Puzzle Gym', sub: 'Odion drills (seed set while the Gym is rebuilt)', go: () => navigate('gym'), art: 'solemn-warning' } : { title: 'Interruption Lab', sub: 'Your opponent gets a vote', go: () => navigate('interruption'), art: 'ash-blossom-and-joyous-spring' };
   const weak = (Object.entries(progress.ratings) as [string, number][]).sort((a, b) => a[1] - b[1])[0];
   const cod = CARD_OF_DAY[Math.floor(Date.now() / 86400000) % CARD_OF_DAY.length];
   const preview = composeSession(progress, '5min').slice(0, 3);
@@ -41,11 +40,11 @@ export default function Home() {
     <div className="space-y-6">
       {/* Hero */}
       <section className="panel-strong relative overflow-hidden rise">
-        <CardArt cardId="lunalight-liger-dancer" className="absolute inset-y-0 right-0 h-full w-[62%]" opacity={0.55} fade />
+        <CardArt cardId="divine-serpent-apophis" className="absolute inset-y-0 right-0 h-full w-[62%]" opacity={0.55} fade />
         <div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/80 to-transparent" />
         <div className="relative grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto]">
           <div>
-            <div className="eyebrow">Lunalight flight program · {rank.title}</div>
+            <div className="eyebrow">Odion flight program · {rank.title}</div>
             <h1 className="mt-2 font-display text-3xl leading-tight text-moon-100 sm:text-4xl">{doneToday ? 'Welcome back, pilot.' : 'Ready for today\'s flight?'}</h1>
             <p className="mt-2 max-w-xl text-base text-moon-200">A deterministic simulator that teaches WHY every action works, then fades the assistance until you can run the deck with real cards.</p>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -75,7 +74,7 @@ export default function Home() {
             {[
               { n: 1, t: 'Daily drills', s: `${preview.map((p) => p.title).join(' · ')}…`, go: () => navigate('daily', { preset: '5min' }), done: todaySolved >= dailyGoal },
               { n: 2, t: cont.title, s: cont.sub, go: cont.go, done: false },
-              { n: 3, t: 'One lethal', s: 'Find the kill, or correctly say no.', go: () => { const l = CURATED.filter((p) => p.book === 'Lethal'); navigate('lethal', { id: l[Math.floor(Date.now() / 86400000) % l.length].id }); }, done: false },
+              { n: 3, t: 'One lethal', s: 'Find the kill, or correctly say no.', go: () => { const l = CURATED.filter((p) => p.book === 'Lethal'); if (l.length) navigate('lethal', { id: l[Math.floor(Date.now() / 86400000) % l.length].id }); else navigate('gym'); }, done: false },
             ].map((x) => (
               <li key={x.n}><button onClick={x.go} className="flex h-full w-full items-start gap-3 rounded-2xl bg-white/[0.05] p-3 text-left transition-colors hover:bg-white/[0.09] hairline active:scale-[0.98]"><span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-sm ${x.done ? 'bg-emerald-500/30 text-emerald-100' : 'bg-luna-500/30 text-luna-100'}`}>{x.done ? '✓' : x.n}</span><span><span className="block font-semibold text-moon-100">{x.t}</span><span className="mt-0.5 block text-xs leading-snug text-moon-300">{x.s}</span></span></button></li>
             ))}
@@ -91,15 +90,15 @@ export default function Home() {
       <section>
         <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-xl">Training modes</h2><a className="text-sm text-luna-200" href={href('progress')}>Dashboard →</a></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Tile i={3} title="Puzzle Gym" sub="Chess-style drills: 30–90 seconds each." onClick={() => navigate('gym')} art="lunalight-black-sheep" />
-          <Tile i={4} title="Lethal Lab" sub="Find the kill." onClick={() => navigate('lethal')} art="lunalight-liger-dancer" />
-          <Tile i={5} title="Opening Hand Lab" sub="Random hand → find the line." onClick={() => navigate('hands')} art="lunalight-gold-leo" />
+          <Tile i={3} title="Puzzle Gym" sub="Chess-style drills: 30–90 seconds each." onClick={() => navigate('gym')} art="solemn-warning" />
+          <Tile i={4} title="Lethal Lab" sub="Find the kill." onClick={() => navigate('lethal')} art="divine-serpent-apophis" />
+          <Tile i={5} title="Opening Hand Lab" sub="Random hand → find the line." onClick={() => navigate('hands')} art="treasures-of-the-kings" />
           <Tile i={6} title="Interruption Lab" sub="Your opponent gets a vote." onClick={() => navigate('interruption')} art="ash-blossom-and-joyous-spring" />
-          <Tile i={7} title="Combo Lab" sub={`Gold Leo one-card line · ${comboDone.length}/4 levels · ${GOLD_LEO_COMBO.length} annotated steps`} onClick={() => navigate('combo', { level: String(Math.min(4, comboDone.length + 1)) })} art="lunalight-kaleido-chick" />
-          <Tile i={8} title="Academy" sub={`${progress.lessonsDone.length}/${LESSONS.length} lessons · Stages 0–4`} onClick={() => navigate('academy')} art="lunalight-tiger" />
-          <Tile i={9} title="Full Simulator" sub="Sandbox tabletop vs. a scripted mirror. Full duels: V2." onClick={() => navigate('sandbox')} art="lunalight-wolf" />
-          <Tile i={10} title="IRL Co-Pilot" sub="Coming in V2 — the Sandbox is the foundation." onClick={() => navigate('sandbox', { irl: '1' })} art="lunalight-scarlet-tiger" />
-          <Tile i={11} title="Deck & Card Library" sub="Official text, roles, engine support." onClick={() => navigate('library')} art="lunalight-masquerade" />
+          <Tile i={7} title="Combo Lab" sub="Core Lines Lab — being rebuilt for Primite Odion" onClick={() => navigate('combo', { level: String(Math.min(4, comboDone.length + 1)) })} art="apophis-the-serpent" />
+          <Tile i={8} title="Academy" sub={`${progress.lessonsDone.length}/${LESSONS.length} lessons · being rebuilt for Primite Odion`} onClick={() => navigate('academy')} art="the-man-with-the-mark" />
+          <Tile i={9} title="Full Simulator" sub="Sandbox tabletop vs. a scripted mirror. Full duels: V2." onClick={() => navigate('sandbox')} art="apophis-the-swamp-deity" />
+          <Tile i={10} title="IRL Co-Pilot" sub="Coming in V2 — the Sandbox is the foundation." onClick={() => navigate('sandbox', { irl: '1' })} art="primite-drillbeam" />
+          <Tile i={11} title="Deck & Card Library" sub="Official text, roles, engine support." onClick={() => navigate('library')} art="verdict-of-anubis" />
         </div>
       </section>
     </div>

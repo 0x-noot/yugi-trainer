@@ -13,15 +13,12 @@ import { fieldMonsters } from '../../engine/state';
 
 type Role = 'starter' | 'extender' | 'interaction' | 'resource' | 'brick';
 const ROLE_OF = (id: string): Role => { const r = rolesFor(id); if (r.includes('starter')) return 'starter'; if (r.includes('extender') || r.includes('fusion-enabler')) return 'extender'; if (r.includes('interaction') || r.includes('non-engine')) return 'interaction'; if (r.includes('wants-gy') || r.includes('pendulum-utility') || r.includes('recursion') || r.includes('searcher')) return 'resource'; return 'brick'; };
+/** Reference lines for Primite Odion (player guide, deliverables/odion/LEARN_THIS_FIRST.md §2). Stage 2 extends this. */
 const LINES: { when: (ids: string[]) => boolean; text: string }[] = [
-  { when: (h) => h.includes('lunalight-gold-leo'), text: 'Gold Leo line: NS Gold Leo → search Yellow Marten, discard it → Masquerade → send Silver Hound → Kaleido Chick → Chick sends Tiger (cost) → Gold Leo returns Tiger → Marten bounces Chick → Tiger King (Marten + Gold Leo) → Tenki → Black Sheep → Polymerization → … two Liger Dancers (see Combo Lab).' },
-  { when: (h) => h.includes('lunalight-masquerade'), text: 'Masquerade line: activate → send Silver Hound → Kaleido Chick from Deck → Chick sends Tiger/Leo Dancer (cost) → with a second Lunalight in hand + Polymerization (Black Sheep) → Perfume Dancer → Perfume → rebuild.' },
-  { when: (h) => h.includes('fire-formation-tenki'), text: 'Tenki line: search Gold Leo (if no Normal Summon used) or Black Sheep; then the Gold Leo line.' },
-  { when: (h) => h.includes('tri-brigade-fraktall'), text: 'Fraktall line: send Fraktall → Silver Hound to GY → Kaleido Chick from Deck without using your Normal Summon; keep the Normal Summon for Gold Leo/Chick #2.' },
-  { when: (h) => h.includes('foolish-burial-goods'), text: 'FBG line: send Luna Light Perfume → banish + discard a dead card → search Gold Leo → Gold Leo line.' },
-  { when: (h) => h.includes('foolish-burial'), text: 'Foolish Burial line: send Silver Hound → Kaleido Chick; or send Yellow Marten → Masquerade.' },
-  { when: (h) => h.filter((x) => getCard(x).archetype === 'Lunalight' && getCard(x).cardType === 'monster').length >= 2 && h.includes('polymerization'), text: 'Two Lunalight bodies + Polymerization: Normal Summon one, fuse into Perfume Dancer (materials sent by effect trigger Hound/Chick/Black Sheep), search Perfume, keep going.' },
-  { when: (h) => h.includes('lunalight-kaleido-chick'), text: 'Chick line: Normal Summon Chick, send Tiger/Wolf (cost) to set up the GY; weak alone — look for Polymerization access.' },
+  { when: (h) => h.includes('treasures-of-the-kings') || h.includes('terraforming'), text: 'Treasures line: activate Treasures of the Kings (Terraforming fetches it) → Set Apophis the Serpent from the Deck → Set a card from your hand (2 Set cards) → Treasures searches The Man with the Mark → Normal Summon it → take Verdict of Anubis → Set your Traps and pass.' },
+  { when: (h) => h.includes('the-man-with-the-mark'), text: 'The Man with the Mark line: Normal Summon it → take Treasures of the Kings → activate it → Set an Apophis Trap → Set the rest and pass. Temple + The Man with the Mark make your Apophis monsters indestructible.' },
+  { when: (h) => h.includes('primite-dragon-ether-beryl'), text: 'Primite line: Normal Summon Primite Dragon Ether Beryl → Set Primite Lordly Lode (or Drillbeam for next turn) → Lordly Lode searches another Primite card and Special Summons Angel Trumpeter.' },
+  { when: (h) => h.includes('primite-lordly-lode'), text: 'Lordly Lode line: activate it → add Primite Dragon Ether Beryl → Normal Summon it → Set a Primite card; declare Angel Trumpeter with Lordly Lode last (it stops your Special Summoned monsters\' effects this turn).' },
 ];
 
 export default function HandLab(props: { seed?: string }) {
@@ -38,14 +35,14 @@ export default function HandLab(props: { seed?: string }) {
   const hand = game.state.players[0].hand;
   const ids = hand.map((u) => game.state.cards[u].cardId);
   const truth = useMemo(() => Object.fromEntries(hand.map((u) => [u, ROLE_OF(game.state.cards[u].cardId)])), [hand, game.state.cards]);
-  const hasStarter = ids.some((i) => ROLE_OF(i) === 'starter') || (ids.filter((i) => getCard(i).archetype === 'Lunalight' && getCard(i).cardType === 'monster').length >= 2 && ids.includes('polymerization'));
+  const hasStarter = ids.some((i) => ROLE_OF(i) === 'starter');
   const lines = LINES.filter((l) => l.when(ids));
   const newHand = () => { const s2 = String(Math.floor(Math.random() * 1e6)); setSeed(s2); game.reset(createGame({ seed: seedFromString(s2), decks: [{ main: expandDeck(deck.main), extra: expandDeck(deck.extra) }, { main: [], extra: [] }], draw: 5, first: 0 })); setPhase('classify'); setAnswers({}); setChecked(false); setReveal(false); navigate('hands', { seed: s2 }); };
   const check = () => { setChecked(true); const correct = hand.filter((u) => answers[u] === truth[u]).length; update((p) => { p.stats.handsPracticed++; p.stats.startsTotal += hand.length; p.stats.startsCorrect += correct; for (const u of hand) if (answers[u] !== truth[u]) p.stats.cardMisplays[game.state.cards[u].cardId] = (p.stats.cardMisplays[game.state.cards[u].cardId] ?? 0) + 1; }); };
   const coach: CoachMessage[] = [];
   if (game.state.lastError) coach.push({ category: 'LEGALITY', title: 'Not allowed', body: game.state.lastError });
-  if (phase === 'play') coach.push({ category: 'OBJECTIVE', title: 'Find the line', body: hasStarter ? 'Play the hand out. Aim for at least Perfume Dancer; two Liger Dancers is the dream. Press "Evaluate" when done.' : 'This hand has no clean starter. Decide: is there any play, or do you Set interaction and pass?' });
-  if (phase === 'review') { const names = fieldMonsters(game.state, 0).map((m) => getCard(m.cardId).name); const ligers = names.filter((n) => n === 'Lunalight Liger Dancer').length; coach.push({ category: ligers >= 1 ? 'FOLLOW-UP' : 'STRATEGY', title: `Board: ${names.join(', ') || 'nothing'}`, body: ligers >= 2 ? 'Full combo. Excellent.' : ligers === 1 ? 'One Liger Dancer — solid. Was a second one available through Wolf?' : hasStarter ? 'A starter was in the hand. Compare with the best line.' : 'Dead-ish hand; preserving interaction was reasonable.' }); }
+  if (phase === 'play') coach.push({ category: 'OBJECTIVE', title: 'Find the line', body: hasStarter ? 'Play the hand out: Treasures of the Kings (Temple) on the field, Traps Set, The Man with the Mark if you can. Press "Evaluate" when done.' : 'This hand has no clean starter. Set your interaction and pass — Odion wins on the opponent\'s turn.' });
+  if (phase === 'review') { const setCards = game.state.players[0].stz.filter((u) => u && !game.state.cards[u].faceUp).length; const temple = !!game.state.players[0].field; coach.push({ category: temple ? 'FOLLOW-UP' : 'STRATEGY', title: `Board: ${temple ? 'Temple of the Kings, ' : ''}${setCards} Set card(s)${fieldMonsters(game.state, 0).length ? `, ${fieldMonsters(game.state, 0).map((m) => getCard(m.cardId).name).join(', ')}` : ''}`, body: temple && setCards >= 3 ? 'A full Odion board: Temple up and 3+ Set cards (Verdict of Anubis is live).' : hasStarter ? 'A starter was in the hand. Compare with the reference line.' : 'No starter: Set everything and pass is fine.' }); }
 
   return (
     <div className="space-y-3">
@@ -61,8 +58,8 @@ export default function HandLab(props: { seed?: string }) {
       )}
       {phase !== 'classify' && (
         <>
-          <div className="flex flex-wrap gap-2 text-xs">{phase === 'play' && <button className="btn-primary !py-1" onClick={() => { setPhase('review'); bump('combosAttempted'); if (fieldMonsters(game.state, 0).some((m) => m.cardId === 'lunalight-liger-dancer')) bump('combosDone'); }}>Evaluate my board</button>}<button className="btn-ghost !py-1" onClick={() => setReveal(!reveal)}>{reveal ? 'Hide' : 'Reveal'} best line</button><button className="btn-ghost !py-1" onClick={() => { game.reset(build()); setPhase('play'); }}>Replay same hand</button></div>
-          {reveal && <div className="panel p-3 text-sm"><div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-luna-300">Line library</div>{lines.length ? lines.map((l, i) => <p key={i} className="mb-1 text-moon-100">{l.text}</p>) : <p className="text-moon-300">No known line for this hand. Reasonable: Normal Summon your best Lunalight body, Set interaction, pass.</p>}<p className="mt-1 text-xs text-moon-400">Lines are references, not the only correct answers.</p></div>}
+          <div className="flex flex-wrap gap-2 text-xs">{phase === 'play' && <button className="btn-primary !py-1" onClick={() => { setPhase('review'); bump('combosAttempted'); if (game.state.players[0].field) bump('combosDone'); }}>Evaluate my board</button>}<button className="btn-ghost !py-1" onClick={() => setReveal(!reveal)}>{reveal ? 'Hide' : 'Reveal'} best line</button><button className="btn-ghost !py-1" onClick={() => { game.reset(build()); setPhase('play'); }}>Replay same hand</button></div>
+          {reveal && <div className="panel p-3 text-sm"><div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-luna-300">Line library</div>{lines.length ? lines.map((l, i) => <p key={i} className="mb-1 text-moon-100">{l.text}</p>) : <p className="text-moon-300">No known line for this hand. Reasonable: Set your Traps (Dominus, Solemn Warning, Imperm) and pass.</p>}<p className="mt-1 text-xs text-moon-400">Lines are references, not the only correct answers.</p></div>}
           <GameTable state={game.state} onMove={(c) => game.move(c)} onAnswer={game.answer} onCancelPrompt={game.cancel} coach={coach} onUndo={game.undo} canUndo={game.canUndo} showAllMoves />
         </>
       )}

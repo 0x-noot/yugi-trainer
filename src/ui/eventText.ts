@@ -6,7 +6,11 @@ export function eventText(s: GameState, ev: GameEvent): string | null {
   switch (ev.t) {
     case 'log': return ev.text;
     case 'illegal': return `✖ ${ev.text}`;
-    case 'summon': return ev.kind === 'set' ? `${ev.player === 0 ? 'You' : 'Opponent'} Set a monster` : `${ev.player === 0 ? 'You' : 'Opponent'}: ${cap(ev.kind)} Summon ${n(s, ev.uid)}`;
+    case 'summon': return `${ev.player === 0 ? 'You' : 'Opponent'}: ${cap(ev.kind)} Summon ${n(s, ev.uid)}`;
+    case 'set': return `${ev.player === 0 ? 'You' : 'Opponent'} Set a card${ev.byEffect ? ' (by effect)' : ''}`;
+    case 'summonNegated': return `⊘ The Summon of ${n(s, ev.uid)} is negated by ${ev.by}`;
+    case 'damageStep': return 'Damage Step';
+    case 'reveal': return `${ev.player === 0 ? 'You' : 'Opponent'} revealed ${ev.uids.map((u) => n(s, u)).join(', ')}`;
     case 'toGY': return `${n(s, ev.uid)} → GY${ev.asFusionMaterial ? ' (Fusion Material)' : ev.byEffect ? ' (by effect)' : ''}`;
     case 'banished': return `${n(s, ev.uid)} → banished`;
     case 'toHand': return `${n(s, ev.uid)} → hand (from ${ev.from})`;

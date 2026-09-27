@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('dfs-profiles')) return; // a test that created its own pilot keeps it across reloads
-    const p = { id: 'e2e', name: 'E2E Pilot', avatar: 'lunalight-gold-leo', createdAt: 1 };
+    const p = { id: 'e2e', name: 'E2E Pilot', avatar: 'the-man-with-the-mark', createdAt: 1 };
     localStorage.setItem('dfs-profiles', JSON.stringify([p]));
     localStorage.setItem('dfs-active-profile', 'e2e');
     localStorage.setItem('dfs-onboarded:e2e', '1');
@@ -29,15 +29,14 @@ test('home renders and navigation works', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Is there lethal/ })).toBeVisible();
 });
 
-test('combo lab: first step can be played with the highlighted action', async ({ page }) => {
+test('core lines lab placeholder renders (rebuilt in Stage 2/3)', async ({ page }) => {
   await page.goto('/#/combo?level=1');
-  await page.getByRole('button', { name: 'Normal Summon Lunalight Gold Leo' }).click();
-  await expect(page.getByText(/Step 2\/41/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Being rebuilt for Primite Odion/ })).toBeVisible();
 });
 
 test('a choice puzzle grades an answer', async ({ page }) => {
-  await page.goto('/#/puzzle?id=rec-starter-1');
-  await page.getByText('Lunalight Gold Leo', { exact: true }).click();
+  await page.goto('/#/puzzle?id=seed-starter');
+  await page.getByText('Treasures of the Kings', { exact: true }).click();
   await expect(page.getByText(/^✦\s*OPTIMAL$/)).toBeVisible();
 });
 
@@ -48,12 +47,10 @@ test('rules dashboard runs all checks green', async ({ page }) => {
 });
 
 test('interactive lethal puzzle: attack twice and get graded', async ({ page }) => {
-  await page.goto('/#/lethal?id=lethal-1');
+  await page.goto('/#/lethal?id=seed-lethal');
   await page.getByRole('button', { name: 'Go to Battle Phase' }).click();
-  for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: 'Lunalight Liger Dancer attacks directly' }).click();
-    await page.getByRole('button', { name: 'Proceed' }).click();
-  }
+  await page.getByRole('button', { name: 'Divine Serpent Apophis attacks directly' }).click();
+  await page.getByRole('button', { name: 'Apophis the Serpent attacks directly' }).click();
   await expect(page.getByText(/^✦\s*OPTIMAL$/)).toBeVisible();
   await expect(page.getByText(/Duel over: You win/)).toBeVisible();
 });

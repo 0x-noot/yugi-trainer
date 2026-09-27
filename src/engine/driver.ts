@@ -1,45 +1,74 @@
 import type { Command, GameState, Prompt } from './types';
 import { apply, isOpen } from './commands';
-import { legalMoves } from './legal';
+import { legalMoves, type LegalMove } from './legal';
+import type { AI } from './ai';
 
-/** A deterministic opponent policy. It only ever answers for player 1. */
+/**
+ * A deterministic opponent policy for player 1 (scripted puzzles/checks use this shape; full AIs implement `AI` from ./ai
+ * and are adapted with `policyFromAI`).
+ */
 export interface OpponentPolicy {
   id: string;
-  /** Called whenever player 1 has priority (response window / trigger window / open state on player 0's turn). Return null to pass. */
-  act(s: GameState, moves: ReturnType<typeof legalMoves>): Command | null;
+  /** Called whenever player 1 must act (window priority, or the open state of its own turn). Return null to pass / end the turn. */
+  act(s: GameState, moves: LegalMove[]): Command | null;
   /** Answer a decision prompt for player 1. */
   choose(s: GameState, prompt: Prompt): unknown;
 }
 
-export const passivePolicy: OpponentPolicy = { id: 'passive', act: () => null, choose: (_s, p) => (p.max > 1 ? p.options.slice(0, p.min).map((o) => o.value) : p.options[0].value) };
+const firstAnswer = (p: Prompt) => (p.max > 1 || p.min !== 1 ? p.options.slice(0, Math.max(p.min, 1)).map((o) => o.value) : p.options[0].value);
+export const passivePolicy: OpponentPolicy = { id: 'passive', act: () => null, choose: (_s, p) => firstAnswer(p) };
+
+/** Adapt an `AI` (decide(state, player) -> Command) to the driver's policy shape for player 1. */
+export function policyFromAI(ai: AI): OpponentPolicy {
+  return {
+    id: ai.id,
+    act: (s) => ai.decide(s, 1),
+    choose: (s) => { const c = ai.decide(s, 1); const ch = c.choices ?? []; return ch[ch.length - 1]; },
+  };
+}
+
+export interface SettleOptions {
+  /** Automatically pass the user's 'quick' windows (open-state priority on the opponent's turn). Default false. */
+  autoPassQuick?: boolean;
+}
 
 /** Apply a user command, then let the opponent act until the user has priority again (or a decision is pending for the user). */
-export function step(state: GameState, cmd: Command, policy: OpponentPolicy = passivePolicy): GameState {
-  let s = apply(state, cmd);
-  return settle(s, policy);
+export function step(state: GameState, cmd: Command, policy: OpponentPolicy = passivePolicy, opts: SettleOptions = {}): GameState {
+  const s = apply(state, cmd);
+  if (s.lastError) return s;
+  return settle(s, policy, opts);
 }
-export function settle(state: GameState, policy: OpponentPolicy = passivePolicy): GameState {
+export function settle(state: GameState, policy: OpponentPolicy = passivePolicy, opts: SettleOptions = {}): GameState {
   let s = state;
   let guard = 0;
-  while (guard++ < 50) {
+  while (guard++ < 600) {
     if (s.result) return s;
     if (s.pending) {
-      if (s.pending.prompt.player === 1) { const ans = policy.choose(s, s.pending.prompt); s = apply(s, { ...s.pending.cmd, choices: [...(s.pending.cmd.choices ?? []), ans] }); continue; }
+      if (s.pending.prompt.player === 1) { const ans = policy.choose(s, s.pending.prompt); s = apply(s, { ...s.pending.cmd, choices: [...(s.pending.cmd.choices ?? []), ans] } as Command); continue; }
       return s;
     }
-    // Auto-pass for the user when they hold priority in a response/attack window but have nothing to activate.
-    if (s.window && s.window.player === 0 && s.window.kind !== 'trigger') {
+    if (s.window) {
+      if (s.window.player === 1) {
+        const cmd = policy.act(s, legalMoves(s, 1));
+        const next = apply(s, cmd ?? { type: 'pass' });
+        s = next.lastError ? apply(s, { type: 'pass' }) : next;
+        continue;
+      }
+      // The user holds priority: auto-pass when nothing can be activated.
       const mv = legalMoves(s, 0);
-      if (mv.length === 1 && mv[0].kind === 'pass') { s = apply(s, { type: 'pass' }); continue; }
+      if (mv.every((m) => m.kind === 'pass') || (opts.autoPassQuick && s.window.kind === 'quick')) { s = apply(s, { type: 'pass' }); continue; }
+      return s;
     }
-    const oppHasPriority = (s.window && s.window.player === 1) || (isOpen(s) && s.turnPlayer === 1);
-    const oppMayInterject = isOpen(s) && s.turnPlayer === 0;
-    if (oppHasPriority || oppMayInterject) {
-      const moves = legalMoves(s, 1);
-      const cmd = policy.act(s, moves);
-      if (cmd) { s = apply(s, cmd); if (s.lastError) { return s; } continue; }
-      if (oppHasPriority && s.window) { s = apply(s, { type: 'pass' }); continue; }
-      if (isOpen(s) && s.turnPlayer === 1) { s = apply(s, { type: 'endTurn' }); continue; }
+    if (isOpen(s)) {
+      if (s.endTurnRequested && s.phase === 'end') { s = apply(s, { type: 'endTurn' }); continue; }
+      if (s.turnPlayer === 1) {
+        const cmd = policy.act(s, legalMoves(s, 1));
+        const next = cmd ? apply(s, cmd) : null;
+        if (next && !next.lastError) { s = next; continue; }
+        s = apply(s, { type: 'endTurn' });
+        if (s.lastError) return s;
+        continue;
+      }
       return s;
     }
     return s;
@@ -47,9 +76,9 @@ export function settle(state: GameState, policy: OpponentPolicy = passivePolicy)
   return s;
 }
 /** Answer the pending prompt for the user. */
-export function answer(state: GameState, value: unknown, policy: OpponentPolicy = passivePolicy): GameState {
+export function answer(state: GameState, value: unknown, policy: OpponentPolicy = passivePolicy, opts: SettleOptions = {}): GameState {
   if (!state.pending) return state;
   const cmd = state.pending.cmd;
-  return step(state, { ...cmd, choices: [...(cmd.choices ?? []), value] }, policy);
+  return step(state, { ...cmd, choices: [...(cmd.choices ?? []), value] } as Command, policy, opts);
 }
 export function cancelPending(state: GameState): GameState { return { ...state, pending: null, lastError: null }; }

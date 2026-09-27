@@ -1,62 +1,93 @@
-# Rules Scope
+# Rules Scope (V3 engine)
 
-What the deterministic engine (`src/engine`) supports, how it models it, and what is
-explicitly **unsupported / needs verification**. Legality is decided only here.
+What the deterministic engine (`src/engine`) supports, how it models it, and what is simplified, unsupported or a
+**judge call**. Legality is decided only here. Every claim below is exercised by a regression check in
+`src/engine/checks/` (run by `yarn test` and the in-app Rules dashboard, `#/rules`).
 
-## 1. Game state model
-`GameState` (see `src/engine/types.ts`):
-- `players[2]`: `lp`, `deck[]`, `hand[]`, `monsterZones[5]`, `extraMonsterZones[2]` (shared, tracked per owner), `spellTrapZones[5]`, `fieldZone`, `pendulumZones[2]` (= S/T zones 0 and 4 physically; modeled separately and rendered in those slots), `gy[]`, `banished[]`, `extraDeck[]`, `faceUpExtra[]`, `normalSummonUsed`, `summonCount` (for Nibiru), `hoptUsed` (hard once-per-turn keys), `activatedThisTurn`.
-- `turn`, `turnPlayer`, `phase` (`draw|standby|main1|battle|main2|end`), `battle` sub-state.
-- `chain[]` of `ChainLink { effectId, cardUid, controller, targets, choices, negated }`, `responseWindow`, `triggerQueue`.
-- Card instances (`CardInstance`) carry `uid`, `cardId`, `position`, `faceUp`, `materials[]` (Xyz), `treatedAsName` (Kaleido Chick), `effectsNegated`, `cannotAttack`, `destroyEndPhase`, `summonedBy`, `usedSoftOpt`, `restrictions`.
-- `rngState` (seeded mulberry32) and `log[]` (events) for replay.
-- `pending`: an open decision (`choose` prompt) that the UI must answer before the command completes.
+## 1. Model
+- `apply(state, command)` is pure (the state is cloned). Effects are TypeScript functions that call `ctx.choose(...)`;
+  a missing decision returns a `pending` prompt and the same command is re-issued with the answer appended
+  (deterministic re-execution: undo, replay and puzzles come for free). Prompts carry the player who must answer (the
+  opponent answers its own choices, e.g. Dominus Spark's "your opponent can Special Summon").
+- `GameState`: two players (LP, Deck, hand, GY, banished, Extra Deck, 5 Main Monster Zones, 5 Spell & Trap Zones,
+  Field Zone, 2 Pendulum Zones), 2 shared Extra Monster Zones, the Chain, the priority window, pending triggers, the
+  Summon in progress, delayed End Phase actions, an event log and a seeded RNG.
+- **Current card properties** (`state.ts`): `currentName` (name changes such as Treasures of the Kings → "Temple of the
+  Kings" in the Field Zone), `levelOf` / `attributeOf` / `raceOf` / `originalAtk` / `currentAtk` (Trap Monsters use
+  their printed monster stats; continuous ATK modifiers apply), `isNormalMonsterNow`, `isTrapNow`, `isMonsterNow`.
+- **Continuous effects** (`continuous.ts`) are registered per card and queried by the engine: name changes, ATK/DEF
+  modifiers, "cannot be destroyed", "cannot be targeted", "unaffected", activation restrictions, Summon restrictions,
+  permissions ("activate 1 Trap the turn it was Set"), bookkeeping hooks (Inspector Boarder), "negate at resolution"
+  (Bagooska), battle hooks (Silhouhatte Rabbit) and state effects (Bagooska's position change). They stop applying
+  while their card's effects are negated.
 
-## 2. Command / decision model
-Every action is a `Command`. `apply(state, cmd)` is pure. Effects are ordinary TypeScript functions that call `ctx.choose(key, options)`; if the choice is not yet supplied the engine records a `pending` decision and the UI re-issues the same command with the answer appended. Deterministic re-execution makes nested decisions (search → discard) trivial and replayable.
+## 2. Priority windows (who may act)
+| Window | When | Who / what |
+|---|---|---|
+| `response` | after every activation | the other player (or the activating player first if one of their "when a card is activated" triggers is armed); 2 consecutive passes resolve the Chain |
+| `trigger` | Trigger Effects are waiting | SEGOC: the turn player places theirs first, then the non-turn player; mandatory triggers cannot be declined |
+| `summon` | an inherent Summon (Normal, Tribute, Flip, Synchro, Xyz, Link, Pendulum, "Special Summoned by its own procedure") would happen | the opponent may negate it (Solemn Warning / Judgment / Strike); opened only if they can |
+| `quick` | open game state after a Summon, a resolved Chain, entering the Battle Phase / Main Phase 2 / End Phase, an attack | the **non-turn player** gets priority — the user can respond on the AI's turn and the AI on the user's turn; opened only if that player has something to activate |
+| `attack` | after an attack declaration | defender, then attacker |
 
-## 3. Supported mechanics (tested in `src/engine/checks`)
+Spell Speed: Spell Speed 1 only in your own open Main Phase; Spell Speed 2 (Quick Effects, Quick-Play Spells, Traps) in
+any window you hold; only Spell Speed 3 (Counter Traps) can be chained to a Counter Trap. Summons performed while a
+Chain resolves open no Summon-negation window (answer the activation instead).
+
+## 3. Supported mechanics
 | Mechanic | Notes |
 |---|---|
-| Draw, opening hand of 5, first player skips draw | |
-| Normal Summon / Set (Level ≤4), one per turn | Tribute Summon for Level 5–6 (Scarlet Tiger/Wolf) supported with 1 tribute |
-| Special Summon from hand/Deck/GY/Extra Deck | zone selection honored |
-| Fusion Summon (Polymerization, Lunalight Fusion, Heavy Polymerization, Wolf's scale effect, Masquerade banish-from-GY rider) | Material validation by explicit requirement functions per Fusion Monster; Kaleido Chick name treatment; "Must be Fusion Summoned" honored |
-| Xyz Summon (Rank 4: Tiger King, Redoer, Nyarla, Bagooska, Dugares) | Materials attached under; detach as cost; when the Xyz leaves the field materials go to GY |
-| Link Summon (Cross-Sheep, S:P Little Knight, Almiraj) | Arrows, EMZ placement, "points to" zone logic, material requirements |
-| Pendulum: placing scales, Pendulum Summon from hand/face-up Extra Deck (Wolf restricts to Lunalight), destroyed Pendulum monsters go face-up to Extra Deck | Pendulum Summon once per turn |
-| Chains: activation, response windows, backwards resolution, Spell Speed (S1 ignition/normal spells cannot chain) | Simplified SEGOC: turn player's triggers first |
-| Activation vs effect negation | Ash negates the effect (link.negated); Imperm/Veiler/Emerald Bird negate the monster's effects on the field (card.effectsNegated) — activation still allowed, costs still paid |
-| Costs vs effects | Cost is everything before the `;` in the implemented effect; paid on activation and not refunded |
-| Hard OPT (per player, per name, per effect) and soft OPT (per card instance; resets when the card leaves the field) | matches the official combo note "Kaleido Chick going to the GY and back resets the once per turn" |
-| Targets chosen at activation; effect fizzles if the target is gone | |
-| Search / add to hand, send from Deck to GY, discard, banish, return to hand/Extra Deck | |
-| Battle: attack declaration, direct attacks, damage calculation, destruction, piercing (Wolf), second attack (Leo/Liger Dancer), Cat/Panther attack-all rider, Liger Quick Effect | Damage Step is modeled as a single step: no "start of Damage Step" sub-window |
-| Hand traps: Ash Blossom, Effect Veiler, Infinite Impermanence (from hand only when controlling no cards, or Set), Droll & Lock Bird, Nibiru, Mulcharmy Fuwalos/Purulia/Meowls (draw accounting only), Ghost Ogre | Scripted opponent policies decide when |
-| Called by the Grave, Crossout Designator | |
+| Duel start, draw, phases, turn 1 (no draw, no Battle Phase for the first player) | Standby Phase stops only if something triggers there; the End Phase runs delayed actions, then offers a quick window |
+| Normal Summon / Set, Tribute Summon / Tribute Set (Level 5–6: 1, Level 7+: 2), Flip Summon | per-card Tribute rules (`registerTributeRule`): count, Tributes from either side, "to that side of the field", cannot be Set — e.g. The Winged Dragon of Ra - Sphere Mode |
+| "Cannot be Normal Summoned/Set" monsters, Ritual and Extra Deck monsters | never offered as a Normal Summon |
+| Special Summon by effect | zone rules (Link/face-up Pendulum from the Extra Deck need the EMZ or a linked zone); printed Summon conditions (`registerSummonCondition`: Inspector Boarder, Divine Serpent Apophis) |
+| Summon procedures (`registerProcedure`) | Divine Serpent Apophis (Tribute 2 Apophis), Anubis the Last Judge, Merciless Scorpion of Serket (once per turn), TY-PHON's alternative Xyz; they start no Chain and can be Solemn-Warninged |
+| Synchro Summon | 1 Tuner + non-Tuners, Levels must add up; Trap Monsters use their monster Level |
+| Xyz Summon | same-Level materials; Trap Monsters attached as material become plain Trap Cards; detach as cost; materials go to the GY when the Xyz leaves |
+| Link Summon | Link Rating arithmetic (a Link Monster material counts as 1 or its rating), EMZ / linked-zone placement, per-card material filters |
+| Fusion Summon by effect (`performFusionSummon`) and by procedure | material requirements per card (`registerFusion`) |
+| Ritual Summon by effect (`performRitualSummon`) | "equal" or "equal or exceed" Levels, Tribute from hand/field, optional GY banish (for Light and Darkness Ritual) |
+| Pendulum Summon | kept from V2 (no Pendulum card in the Odion list) |
+| Material text parser | "2 Level 4 monsters", "1 Tuner + 1+ non-Tuner monsters", "2 Effect Monsters", "2 monsters, except Tokens", "2 non-Link Monsters", "1 Normal Monster"… Anything else must be registered explicitly |
+| Traps | Set; cannot be activated the turn they were Set unless allowed (Apophis the Serpent's Set card, Temple of the Kings once per turn, Solemn Accusation by revealing another Set Trap); activation from the hand where the card allows it (Infinite Impermanence, Dominus cards, Songs of the Dominators, Evenly Matched); Normal / Continuous / Counter |
+| Trap Monsters | Apophis the Serpent / Swamp Deity, Embodiment of Apophis: Special Summon themselves as Normal Monsters (Main Monster Zone, printed stats), still Trap Cards (Continuous Traps you control, counted by Verdict of Anubis, destroyed by Harpie's Feather Duster), go to the GY as Traps |
+| Quick-Play Spells | from the hand only on your turn; Set: not the turn they were Set |
+| Field Spells | Field Zone, replacing the old one; name change while in the Field Zone |
+| Chains | LIFO resolution; negating the ACTIVATION sends a Continuous/Field card to the GY, negating the EFFECT leaves it face-up; Normal/Quick-Play/Ritual Spells and Normal/Counter Traps go to the GY after resolving |
+| Costs vs effects | everything done in `activate` (discard, Tribute, detach, LP, reveal, banish) is a cost and stays paid if negated |
+| LP costs | `payLP` — cannot be activated without enough LP (Solemn Warning 2000, Solemn Strike 1500, Cosmic Cyclone 1000, Solemn Judgment half) |
+| Once per turn | hard (per player, per card name, per effect), soft ("Once per turn:", per card — resets when it leaves the field), "You can only activate 1 X per turn" |
+| Tags (what an effect *includes*) | search, ssFromDeck, sendDeckToGY (Ash, Dominus Purge, Droll), specialSummon (Dominus Impulse, Solemn Warning, Retaliating "C"), ssFromGY / gyToHand / banishFromGY (Ghost Belle)… decided at activation |
+| Summon negation | Solemn Warning (any Summon or an activation that Special Summons), Solemn Judgment (any Summon or a Spell/Trap Card activation), Solemn Strike (Special Summons or monster effects); a negated Summon is destroyed, does not count as Summoned, Tributes/materials stay used, a negated Normal Summon still uses the Normal Summon |
+| Persistent restrictions | Dominus drawbacks (rest of the Duel), Songs of the Dominators (until the end of the next turn), Primite Lordly Lode (no Special Summoned monster effects this turn), TY-PHON (no Summons), Artifact Lancea (no banishing), Anti-Spell Fragrance, Called by the Grave / Crossout Designator (those names' activations are negated) |
+| Inspector Boarder | counts, per player per turn, every monster effect activated while it is face-up (negated activations count); allows activation only while that count < number of monster card types (Ritual, Fusion, Synchro, Xyz, Pendulum, Link) among face-up monsters |
+| Infinite Impermanence column rider | Set before activation and still on the field: other Spell/Trap effects in its column are negated this turn |
+| Battle | attack declaration window, start-of-Damage-Step triggers (Serket), damage calculation, "cannot be destroyed by battle", Silhouhatte Rabbit, damage halving (Pot of Prosperity), no damage (Dark Ruler No More), replay = the attack is cancelled and can be re-declared |
+| Unaffected / untargetable | generic hooks; effects check `canAffect` / `targetFrom` (ready for Black Luster Soldier / Magician of Dark Chaos in Stage 2) |
+| AI | `decide(state, player) -> Command` (`src/engine/ai.ts`), baseline AI, `runAI` for AI-vs-AI, `policyFromAI` for the driver, opponent registry `src/engine/opponents.ts` |
 
-## 4. Partially supported
-- **Time Thief Redoer**: can be Xyz Summoned; Standby attach and Quick Effect are implemented for Monster/Spell detaches; Trap detach (place on top of Deck) implemented for face-up cards only.
-- **Outer Entity Nyarla**: Summon only; effects unsupported (flagged).
-- **Salamangreat Almiraj**: Summon + tribute-protection Quick Effect; GY self-revive supported.
-- **S:P Little Knight**: both effects supported; "cannot attack directly" rider tracked.
-- **Triple Tactics Talent / Thrust**: draw-2 and Set-a-Spell/Trap options supported; "take control" and "look at hand" are unsupported (flagged).
-- **Pot of Prosperity**: supported (banish 3/6, excavate, halve damage flag).
-- **Lunalight Serenade Dance / The Black Goat Laughs**: GY effect of Serenade supported; Token summon to opponent's field supported; Black Goat name-declaration is unsupported in the simulator (data only).
-- **Tri-Brigade Fraktall**: both effects supported (Link target must be a Beast/Beast-Warrior/Winged Beast Link Monster → Cross-Sheep in the default list).
-
-## 5. Unsupported / needs verification (never fabricated)
-| Item | Status | Reason |
+## 4. Judge calls (the engine picks one reading; the curriculum must say "judge call")
+| Situation | Engine reading | Other reading |
 |---|---|---|
-| Full SEGOC across both players' simultaneous triggers | Simplified | Opponent triggers are scripted; only the user's optional triggers are queued. Scarlet Tiger's hand trigger stays "armed" for the rest of the Chain so it can be activated after an opponent's Ash (matches Konami's description of the card) |
-| Infinite Impermanence column negation | Unsupported | Only the monster negation is simulated |
-| Time Thief Redoer Standby attach / Trap detach, Nyarla, Bagooska Defense lock, The Black Goat Laughs, TTT control/hand-look modes | Unsupported / partial | Flagged in the Library as partial or data-only |
-| Serenade Dance ATK gain | Approximated | Applied as a permanent modifier on the target |
-| "When … you can" missed timing | Not modeled | No card in the default list has an optional "When" trigger except Tiger King's Set (implemented as never missing timing — it is the last thing to happen when Xyz Summoned) |
-| Damage Step sub-steps and effects that activate "at the start of the Damage Step" | Not modeled | Only Gold Leo's "even during the Damage Step" clause matters and is honored |
-| Yellow Marten "banish this card when it leaves the field" after being used as Xyz Material | Implemented (S13) | The official 2021 Rules Update states a monster that becomes Xyz Material is no longer on the field but its "leaves the field" effects do not activate; the engine clears the clause when a monster becomes material, so Marten goes to the GY when detached |
-| Extra Link, control change, Ritual, Synchro | Unsupported | Not needed by Lunalight |
-| Nibiru Token ATK/DEF `?` with face-down Tributes | Approximated | Face-down monsters contribute 0 |
-| Heavy Polymerization LP loss timing | Implemented at resolution when the monster is Fusion Summoned | Matches text; interaction with damage-halving effects not modeled |
-| Opponent archetype engines | Unsupported | V2 |
-| Mulcharmy hand-size shuffle in End Phase | Implemented for the opponent only | User never activates Mulcharmy in MVP scenarios |
+| A Dominus card activated from the hand is negated | the drawback still applies (it is applied on activation) | the drawback only applies if it resolves |
+| Verdict of Anubis cannot destroy the negated card (e.g. it is protected) | "…and if you do, destroy that card, then…": no board wipe/burn | the wipe still happens |
+| Evolzar Lars with a Trap Monster attached | an attached Trap Monster is a Trap Card, not a Reptile: Lars detaches 2 | it still counts as a Reptile |
+| Harpie's Feather Duster / "Spells and Traps you control" vs Trap Monsters | Trap Monsters are Traps (destroyed / counted) — consistent with the player guide | only cards in the Spell & Trap Zone |
+| I:P Masquerena's Link Summon | performed during the Chain: no Summon-negation window | as Chain Link 1, Solemn Warning could negate it |
+
+## 5. Simplified / unsupported (never fabricated)
+| Item | Status |
+|---|---|
+| "When … you can" missing the timing | not modeled (optional "When" triggers never miss timing) |
+| Damage Step sub-steps | only "start of the Damage Step" triggers and damage calculation; no "during damage calculation" window |
+| Priority after a Chain resolves inside the Battle Step | the battle continues right after the Chain |
+| Evenly Matched | activation timing approximated (any open moment of the opponent's Battle Phase) |
+| Retaliating "C" | its "cards sent to the GY are banished instead" continuous effect |
+| Artifact Lancea | Setting it as a Spell / its revive when destroyed while Set |
+| Temple of the Kings | the Mystical Beast of Serket effect (no such card in any list) |
+| Anubis the Last Judge / Serket | "must first be Special Summoned" revival restriction |
+| Number 60: Dugares | the skipped phase is not enforced |
+| The Winged Dragon of Ra - Sphere Mode | control return in the End Phase of the next turn, its Tribute effect, "cannot be targeted for attacks" |
+| Pot of Prosperity | the rest go to the bottom in excavation order |
+| Crossout Designator | continuous effects of cards of that name that arrive later in the turn |
+| Cards of the meta decks (M1–M8) | card data only until the Stage 2 modules (`src/engine/effects/opp/<deck>/`) implement them; the Library shows each card's support level |

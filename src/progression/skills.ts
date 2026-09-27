@@ -1,7 +1,7 @@
 export type SkillId =
   | 'starter-recognition' | 'search-decisions' | 'gy-management' | 'resource-recursion' | 'fusion-sequencing' | 'xyz-sequencing' | 'link-sequencing' | 'pendulum-sequencing'
   | 'chain-resolution' | 'hand-trap-timing' | 'playing-through-interaction' | 'board-breaking' | 'lethal-recognition' | 'damage-sequencing' | 'follow-up' | 'side-decking'
-  | 'rules' | 'card-recognition' | 'lunalight-engine' | 'combo-execution' | 'going-first' | 'going-second' | 'resource-management' | 'irl-procedure';
+  | 'rules' | 'card-recognition' | 'odion-engine' | 'combo-execution' | 'going-first' | 'going-second' | 'resource-management' | 'irl-procedure';
 export const SKILLS: { id: SkillId; name: string; group: 'puzzle' | 'competency' }[] = [
   { id: 'starter-recognition', name: 'Starter Recognition', group: 'puzzle' },
   { id: 'search-decisions', name: 'Search Decisions', group: 'puzzle' },
@@ -21,7 +21,7 @@ export const SKILLS: { id: SkillId; name: string; group: 'puzzle' | 'competency'
   { id: 'side-decking', name: 'Side Decking', group: 'puzzle' },
   { id: 'rules', name: 'Rules', group: 'competency' },
   { id: 'card-recognition', name: 'Card Recognition', group: 'competency' },
-  { id: 'lunalight-engine', name: 'Lunalight Engine', group: 'competency' },
+  { id: 'odion-engine', name: 'Odion Engine', group: 'competency' },
   { id: 'combo-execution', name: 'Combo Execution', group: 'competency' },
   { id: 'going-first', name: 'Going First', group: 'competency' },
   { id: 'going-second', name: 'Going Second', group: 'competency' },

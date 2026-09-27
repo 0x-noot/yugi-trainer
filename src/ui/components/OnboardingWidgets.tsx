@@ -31,21 +31,21 @@ export function MatTourWidget(props: { onDone: () => void }) {
   );
 }
 
-/** A tiny real board: Gold Leo in hand, exactly one line to follow. */
+/** A tiny real board: The Man with the Mark in hand, exactly one line to follow. */
 export function FirstActionWidget(props: { onDone: () => void }) {
-  const game = useGame(() => scenario({ me: { hand: ['lunalight-gold-leo'] }, seed: 5 }));
+  const game = useGame(() => scenario({ me: { hand: ['the-man-with-the-mark'] }, seed: 5 }));
   const s = game.state;
-  const done = useMemo(() => fieldMonsters(s, 0).some((m) => m.cardId === 'lunalight-gold-leo') && s.players[0].gy.some((u) => s.cards[u].cardId === 'lunalight-yellow-marten'), [s]);
+  const done = useMemo(() => fieldMonsters(s, 0).some((m) => m.cardId === 'the-man-with-the-mark') && s.players[0].hand.some((u) => s.cards[u].cardId === 'treasures-of-the-kings'), [s]);
   const moves = legalMoves(s, 0);
   const step = !fieldMonsters(s, 0).length ? 0 : s.window?.kind === 'trigger' ? 1 : s.pending ? 2 : done ? 3 : 1;
-  const expected = step === 0 ? moves.find((m) => m.label.startsWith('Normal Summon')) : step === 1 ? moves.find((m) => m.label.includes('Gold Leo: Search')) : undefined;
-  const hint: Hint | null = expected ? { moveLabel: expected.label, uids: expected.uid ? [expected.uid] : [], text: step === 0 ? 'Tap Gold Leo in your hand, then "Normal Summon Lunalight Gold Leo".' : 'Gold Leo triggered. Tap its Search action.' } : s.pending ? { text: s.pending.prompt.title.includes('discard') ? 'Discard Yellow Marten — it works from the Graveyard.' : 'Pick Lunalight Yellow Marten.' } : null;
-  const coach: CoachMessage[] = done ? [{ category: 'RULE', title: 'Perfect.', body: 'Gold Leo is on the field, Marten is in the Graveyard — and if you look at the actions, Marten\'s own effect is now available from the GY. That is Lunalight.' }] : [{ category: 'OBJECTIVE', title: 'Summon Gold Leo and use its effect', body: 'Follow the glow. Nothing can go wrong here: every action is legal and the opponent has no cards.' }];
+  const expected = step === 0 ? moves.find((m) => m.label.startsWith('Normal Summon')) : step === 1 ? moves.find((m) => m.label.startsWith('The Man with the Mark:')) : undefined;
+  const hint: Hint | null = expected ? { moveLabel: expected.label, uids: expected.uid ? [expected.uid] : [], text: step === 0 ? 'Tap The Man with the Mark in your hand, then "Normal Summon The Man with the Mark".' : 'Its effect triggered. Tap its action.' } : s.pending ? { text: s.pending.prompt.title.includes('add it to your hand') ? 'Add it to your hand.' : 'Pick Treasures of the Kings.' } : null;
+  const coach: CoachMessage[] = done ? [{ category: 'RULE', title: 'Perfect.', body: 'The Man with the Mark is on the field and Treasures of the Kings is in your hand. Next turn you would activate it: it Sets an Apophis Trap from your Deck and becomes "Temple of the Kings".' }] : [{ category: 'OBJECTIVE', title: 'Summon The Man with the Mark and use its effect', body: 'Follow the glow. Nothing can go wrong here: every action is legal and the opponent has no cards.' }];
   if (done && !(game as unknown as { _d?: boolean })._d) { (game as unknown as { _d?: boolean })._d = true; setTimeout(props.onDone, 0); }
   return (
     <div className="panel-strong p-3">
       <GameTable state={s} onMove={(c) => game.move(c)} onAnswer={game.answer} onCancelPrompt={game.cancel} hint={hint} coach={coach} showAllMoves compact onUndo={game.undo} canUndo={game.canUndo} />
-      {done && <div className="mt-2 text-center text-sm text-emerald-200">✓ First action complete — {getCard('lunalight-gold-leo').name} is on your field.</div>}
+      {done && <div className="mt-2 text-center text-sm text-emerald-200">✓ First action complete — {getCard('the-man-with-the-mark').name} is on your field.</div>}
     </div>
   );
 }

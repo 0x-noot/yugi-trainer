@@ -1,3 +1,5 @@
+import { DECK_DATA } from './deckData';
+
 export interface DeckList {
   name: string;
   main: Record<string, number>;
@@ -5,56 +7,53 @@ export interface DeckList {
   side: Record<string, number>;
 }
 
-/** Legendary ARC-V Decks 2026 — Lunalight, as boxed (docs/DECKLIST.md). */
-export const DEFAULT_DECK: DeckList = {
-  name: 'Legendary ARC-V Decks 2026 — Lunalight',
-  main: {
-    'lunalight-gold-leo': 3,
-    'lunalight-black-sheep': 3,
-    'lunalight-kaleido-chick': 2,
-    'lunalight-silver-hound': 2,
-    'lunalight-yellow-marten': 1,
-    'lunalight-emerald-bird': 1,
-    'lunalight-scarlet-tiger': 1,
-    'lunalight-tiger': 1,
-    'lunalight-wolf': 1,
-    'tri-brigade-fraktall': 1,
-    'ash-blossom-and-joyous-spring': 1,
-    'effect-veiler': 1,
-    'mulcharmy-meowls': 1,
-    'lunalight-masquerade': 3,
-    'fire-formation-tenki': 3,
-    'luna-light-perfume': 2,
-    'polymerization': 1,
-    'lunalight-fusion': 1,
-    'heavy-polymerization': 1,
-    'foolish-burial': 1,
-    'foolish-burial-goods': 1,
-    'called-by-the-grave': 1,
-    'crossout-designator': 1,
-    'triple-tactics-talent': 1,
-    'triple-tactics-thrust': 1,
-    'pot-of-prosperity': 1,
-    'infinite-impermanence': 1,
-    'lunalight-serenade-dance': 1,
-    'the-black-goat-laughs': 1,
-  },
-  extra: {
-    'lunalight-liger-dancer': 2,
-    'lunalight-leo-dancer': 2,
-    'lunalight-perfume-dancer': 2,
-    'lunalight-sabre-dancer': 1,
-    'lunalight-panther-dancer': 1,
-    'lunalight-cat-dancer': 1,
-    'brotherhood-of-the-fire-fist-tiger-king': 1,
-    'time-thief-redoer': 1,
-    'outer-entity-nyarla': 1,
-    'cross-sheep': 1,
-    'sp-little-knight': 1,
-    'salamangreat-almiraj': 1,
-  },
-  side: {},
+const copy = (r: Readonly<Record<string, number>>): Record<string, number> => ({ ...r });
+
+/** Primite Odion — Greenville WCQ Regional winner (Jan 2026), legalized for the 2026-09-21 list (docs/DECKLIST.md). */
+export const ODION_DECK: DeckList = {
+  name: 'Primite Odion',
+  main: copy(DECK_DATA.odion.main),
+  extra: copy(DECK_DATA.odion.extra),
+  side: copy(DECK_DATA.odion.side),
 };
+/** The default deck of the app is the Odion list. */
+export const DEFAULT_DECK: DeckList = ODION_DECK;
+/** Optional upgrades from the newest Odion lists (docs/ODION_PLAN.md §2). Data + effects; not in the default list. */
+export const ODION_UPGRADES: string[] = [...DECK_DATA.upgrades];
+
+export type MetaDeckId = 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8';
+export interface MetaDeck {
+  id: MetaDeckId;
+  name: string;
+  /** Share of all TCG top cuts, 2026-07-28 → 2026-09-26 (data/meta_field.json). */
+  share: number;
+  /** Share renormalized over the 8 modeled decks; sums to 1. Use it to draw opponents (Locals Simulator). */
+  weight: number;
+  /** 'full' = real card effects + line-script AI; 'lite' = real data, scripted tagged events (docs/ODION_PLAN.md §3). */
+  fidelity: 'full' | 'lite';
+  representative: { event: string; date: string; placement: string };
+  /** Legal list: the representative list with the post-list rebuild applied (work/meta/M*_map.md §2). */
+  deck: DeckList;
+  /** The legalized representative list before the rebuild. */
+  representativeList: DeckList;
+}
+const FIDELITY: Record<MetaDeckId, 'full' | 'lite'> = { M1: 'full', M2: 'full', M3: 'full', M4: 'lite', M5: 'lite', M6: 'lite', M7: 'lite', M8: 'lite' };
+
+export const META_DECKS: MetaDeck[] = DECK_DATA.meta.map((m) => ({
+  id: m.id as MetaDeckId,
+  name: m.name,
+  share: m.share,
+  weight: m.weight,
+  fidelity: FIDELITY[m.id as MetaDeckId],
+  representative: { event: m.representative.event, date: m.representative.date, placement: m.representative.placement },
+  deck: { name: m.name, main: copy(m.list.main), extra: copy(m.list.extra), side: copy(m.list.side) },
+  representativeList: { name: `${m.name} (representative)`, main: copy(m.representativeList.main), extra: copy(m.representativeList.extra), side: copy(m.representativeList.side) },
+}));
+export function metaDeck(id: MetaDeckId): MetaDeck {
+  const d = META_DECKS.find((x) => x.id === id);
+  if (!d) throw new Error(`Unknown meta deck ${id}`);
+  return d;
+}
 
 export function expandDeck(list: Record<string, number>): string[] {
   const out: string[] = [];
