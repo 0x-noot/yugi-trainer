@@ -81,6 +81,7 @@ const MAP_SCAN_IGNORE = new Set(['Firewall']);
 /** Engine-only tokens (not in the text dump). */
 const TOKENS = [
   { id: 'primal-being-token', name: 'Primal Being Token', attribute: 'LIGHT', monsterType: 'Rock', level: 11, atk: 0, def: 0, text: 'Token (Special Summoned by Nibiru, the Primal Being). Its ATK/DEF become the combined original ATK/DEF of the Tributed monsters.' },
+  { id: 'mech-beast-token', name: 'Mech Beast Token', attribute: 'EARTH', monsterType: 'Machine', level: 6, atk: 2000, def: 2000, text: 'Token (Special Summoned to the opponent\'s field by Hideout in the Sky, Coulomb). Machine/EARTH/Level 6/ATK 2000/DEF 2000.' },
 ];
 
 const wanted = new Map(); // name -> Set(deck tags)
