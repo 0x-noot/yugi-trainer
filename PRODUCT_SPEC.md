@@ -1,108 +1,76 @@
-# Duel Flight School — Product Specification
+# Duel Flight School — Product Specification (V3: Odion Flight School)
 
-> A local-first Yu-Gi-Oh! training simulator that takes a returning player from zero to
-> confident IRL Lunalight play. Not a Master Duel clone: a *flight-school* program whose
-> assistance fades as skill grows.
+> A local-first Yu-Gi-Oh! trainer that takes one returning player — last played ~2006, pre-Synchro — from zero to
+> locals-ready with **Primite Odion** under the Forbidden & Limited list of 2026-09-21, against the real current meta,
+> in best-of-3 with side decking. Not a Master Duel clone: a *flight-school* program whose assistance fades.
 
-Status: **MVP implemented** (see `ROADMAP.md` for what is in/out). Sources: `docs/SOURCES.md`.
+Status: **V3 implemented** (see `ROADMAP.md`). Contract: `docs/ODION_PLAN.md`. Sources: `docs/SOURCES.md`.
 
-## 1. Product pillars
+## 1. The player (binding)
+Loves trap-heavy decks that punish and lock opponents; enjoys attacking and denial; dislikes long Special Summon
+combos (1–2 per turn); likes tricky rulings only when they create "gotcha" moments; does not want to memorize long
+lines. Phone layout and a zero-knowledge onboarding are first-class (a second pilot with no TCG background also uses
+the app). Everything is local (no account, no backend).
 
-| Pillar | Purpose | MVP status |
-|--------|---------|-----------|
-| **Academy** | Structured lessons Stage 0 → 4 (orientation, reading cards, meet the Lunalights, summoning lab, first real combo) | Stages 0–4 shipped, with interactive exercises |
-| **Puzzle Gym** | Chess-style 30–90 s tactical drills, adaptive, spaced-repetition | 30+ curated puzzles, daily training, ratings, mistake library |
-| **Simulator / Checkrides** | Deterministic tabletop: Combo Lab (4 assistance levels), Opening Hand Lab, Interruption Lab, Lethal Lab | Shipped for the supported card subset; full duels are V2 |
-| **IRL Co-Pilot** | Physical-card companion | V2 (state-entry UI exists as the Sandbox scenario editor foundation) |
+## 2. Pillars
 
-## 2. The assistance ladder
+| Pillar | Purpose | V3 status |
+|---|---|---|
+| **Ground School** | What changed since ~2006, taught on the real table | 16 modules, 38 checks, 6 tables |
+| **Odion Academy** | The deck card by card and its two core turns | 13 stages, 31 checks, 9 tables, 48 card entries |
+| **Core Lines Lab** | The 3 core lines with fading assistance | 3 lines × 4 levels, Explain Why at every step; + Opening Hand Lab |
+| **Gotcha Gym** | Respond correctly on their turn | 45 positions (40 played on the engine), Elo, spaced repetition, Daily Training |
+| **Judge Trainer** | Rulings with sources; "can I respond?" | 142 questions; 24 of 25 respond drills proven on the engine |
+| **Matchup Lab** | The eight meta decks | M1–M8 study pages; practice their turn vs the Full AIs; "Duel this deck" |
+| **Duel Mode** | Full games vs the meta | M1–M3 Full, M4–M8 Lite; coach, auto-pass, practice undo, review; Bo3 with side decking |
+| **Locals Simulator** | The final rehearsal | 5-round Swiss (16/24/32), Bo3 + siding, top cut, standings, review |
+| **Checkride** | The exam | Rules quiz + 3 gotcha drills + Bo3 vs M1 → Locals-ready badge |
 
-`WATCH ME → DO IT WITH ME → HINTS → NO HINTS → OPPONENT INTERRUPTION → LOCALS`
+## 3. The assistance ladder
 
-Implemented as the `AssistanceLevel` enum used by every simulator mode:
+`WATCH ME → DO IT WITH ME → OBJECTIVES → CHECKPOINTS → NO HINTS → OPPONENT INTERRUPTION → LOCALS`
 
-| Level | Legal-move highlighting | Objective shown | Explain-Why | Pre-mistake warning | Opponent |
-|-------|-------------------------|-----------------|-------------|---------------------|----------|
-| 1 Watch Me / Do It With Me | exact next action highlighted | full step text | yes | yes | none |
-| 2 Objective | none | "Find Yellow Marten" style objective | yes | yes | none |
-| 3 Checkpoints | none | strategic checkpoints only | yes | no | none |
-| 4 No Hints | none | none | after the attempt | no | none |
-| 5 Interruption | none | none | after | no | scripted hand traps |
-| 6 Locals | none | none | post-game log only | no | scripted, no trigger reminders |
+| Where | Assistance |
+|---|---|
+| Core Lines Lab level 1 | the next action highlighted (card, move, prompt answer, "pass" on your own Chain), WHAT / WHY / RULE / IF INTERRUPTED |
+| Level 2 / 3 | the objective of each step / only the checkpoints |
+| Level 4 | no hints (1 hint allowed), no illegal attempts |
+| Gym / Matchup practice | a real opponent action on the table; only legal responses offered; graded by the engine outcome |
+| Duel Mode | coach hints (what could answer this, what you missed), smart auto-pass, undo in practice |
+| Locals / Checkride | no undo; the Checkride turns the coach off; the review after each game |
 
-## 3. Core design principles (binding)
+## 4. Core principles (binding)
+1. **Deterministic rules engine.** Legality is decided only by `src/engine`; no LLM at runtime or in content legality.
+   Every AI is deterministic (fixed node budgets, never the clock), so every game replays from its command log.
+2. **Explicit effects.** Every supported effect is TypeScript; card text is never parsed. Unsupported cards are stored,
+   viewable, and flagged; a Lite card says what it leaves out.
+3. **Never invent a ruling.** Uncertain rulings are "judge calls" with both readings; every answer cites a source.
+4. **Never just "wrong".** Feedback is graded (Optimal / Reasonable / Suboptimal / Wrong / Illegal) and explained.
+5. **Assistance fades; nothing is grind-locked.** Every step can be opened any time; "Continue" suggests the next one.
+6. **Local-first.** Progress per pilot in IndexedDB; export/import as JSON; the PWA works offline.
 
-1. **Concepts before scripts.** Every guided step can answer: What / Why / Resource / If interrupted / Alternative / Rule.
-2. **Deterministic rules engine.** Legality is decided only by `src/engine`. No LLM is involved at runtime or in generating puzzle legality.
-3. **Explicit effects.** Every supported card effect is TypeScript code. Card text is never parsed. Unsupported cards are stored and viewable, but the engine refuses to simulate them and says so.
-4. **Never just "wrong".** Feedback is categorized: LEGALITY, RULE, STRATEGY, RESOURCE, INTERACTION, LETHAL, FOLLOW-UP. Answers are graded Optimal / Reasonable / Suboptimal / Illegal.
-5. **Assistance fades.** No feature is locked behind grind; lessons unlock by demonstrated competence but can be skipped manually.
-6. **Local-first.** All progress persists to IndexedDB. No backend.
-
-## 4. Feature specification
-
-### 4.1 Home
-Cards: Continue Training, Daily Drills (~5 min; shows due reviews), Lethal Lab, Opening Hand Lab, Interruption Lab, Combo Lab, Full Simulator (V2 placeholder → Sandbox), IRL Co-Pilot (V2 placeholder), Deck / Card Library, Progress.
-
-### 4.2 Academy (Stages 0–4 in MVP; 5–13 designed in `CURRICULUM.md`)
-Lessons are data (`src/tutorials/lessons/*.ts`): ordered pages of prose blocks, callouts, card references, and interactive widgets:
-- `zone-placement` (Stage 0): drag/tap cards to the correct zone on the playmat.
-- `psct-highlight` (Stage 1): tap the colon / semicolon segments; identify condition, activation, resolution; hard vs soft once-per-turn.
-- `card-role-quiz` (Stage 2): classify cards as starter / extender / interaction / resource / payoff.
-- `summon-lab` (Stage 3): perform a Fusion, Xyz, Link, Pendulum Summon on a prepared board.
-- `guided-combo` (Stage 4): the Gold Leo combo at Training Levels 1–4.
-
-Completion of a lesson's exercises marks it done and feeds the Rules / Card Recognition competencies.
-
-### 4.3 Puzzle Gym — see `PUZZLE_SYSTEM.md`.
-
-### 4.4 Simulator modes
-- **Combo Lab**: Gold Leo line at 4 assistance levels + Explain Why at every step. Undo, replay timeline, save scenario.
-- **Opening Hand Lab**: seeded random legal 5-card hands from the current deck; hand classification quiz (starter / extender / interaction / brick) then free play with Reveal Best Line (engine-searched line library + heuristic evaluator). Tracks successful starts, dead hands, hints used, missed searches/triggers.
-- **Interruption Lab**: known line + scripted opponent policy (Ash on first search, Imperm on first field monster, Droll after first search, Nibiru at the 5th summon, Fuwalos, Called by / Crossout on the user's side). User chooses continuation; feedback grades bait / pivot / stop.
-- **Lethal Lab**: engine-backed "Is there lethal?" boards including false-lethal; post-solve report of total damage, cards used, alternative lethal, unnecessary actions.
-- **Sandbox**: free tabletop with the default deck vs. an empty or static opponent board; scenario JSON save/load; the foundation for V2 full duels and IRL Co-Pilot.
-
-### 4.5 Coaching system
-`src/progression/coach.ts` maps engine events + scenario annotations into `CoachMessage { category, title, body }`. Categories: LEGALITY, RULE, STRATEGY, RESOURCE, INTERACTION, LETHAL, FOLLOW_UP. Every rejected action produces a LEGALITY message citing the rule.
-
-### 4.6 Progression & analytics
-Competencies (0–2000 Elo-like, start 1000): Rules, Card Recognition, Lunalight Engine, Fusion, Xyz, Link, Pendulum, Combo Execution, Playing Through Interaction, Going First, Going Second, Lethal Recognition, Resource Management, Side Decking, IRL Procedure; plus the 16 puzzle skill ratings. Dashboard shows hands practiced, starter recognition %, combo success %, avg hints, interruptions played through, missed triggers, illegal attempts, lethal found/missed, most-misplayed cards, concepts due for review. Badges: 10 Lethals Found, Ash Baiter, GY Apprentice, GY Master, Chain Apprentice, Played Through Nibiru, Locals Ready (V2).
-
-### 4.7 Deck & card library
-Card Library shows official text, stats, ROLE / WHAT IT WANTS / WHAT IT ENABLES / COMMON MISTAKE / IF INTERRUPTED / COMBINES WITH, engine support status. Deck Editor edits the user's list (count validation, F&L validation for known cards, 40–60 main / ≤15 extra / ≤15 side) and marks unsupported cards.
-
-### 4.8 Rules Test Dashboard
-`/dev/rules` runs the same regression scenarios that Vitest runs (`src/engine/checks/*.ts`) inside the browser and shows pass/fail with diffs.
-
-### 4.9 Image provider abstraction
-`src/cards/images.ts` exposes `getCardImageUrl(card): string | null`. Default provider returns `null` (text-only cards). A user can point it at a local folder / lawful URL template in Settings later. Core functionality never depends on images.
-
-## 5. UX / visual direction
-Dark moonlit palette (navy `#0b0d1a`, purple `#8b5cf6`, silver `#c9ccd6`), Cinzel display + Inter body, playmat-styled field (2 Extra Monster Zones, 5 Main Monster Zones, 5 Spell/Trap Zones, Field Zone, Pendulum Zones = leftmost/rightmost S/T zones per the 2021 update, GY, banished, Deck, Extra Deck). Cards are readable text-first tiles color-coded by card type (Effect: amber, Fusion: violet, Xyz: black/gold, Link: blue, Pendulum: green-amber split, Spell: teal, Trap: rose). Animations are short CSS transitions (moves to GY, banish, Fusion merge, chain highlighting, negation strike, LP pulse); speed settings: Off / Fast / Normal.
-
-Responsive: desktop-first simulator (≥1024), tablet layout (≥768) stacks coach panel below, phone layout collapses the mat into a scrollable strip (IRL mode-ready).
+## 5. Feature notes
+- **Home**: greeting, rank, streak and daily ring; the flight plan (9 steps with progress); today's loop (daily drills,
+  the next step, one lethal); card of the day; training modes.
+- **Duel Mode** (`#/duel`): opponent tiles (Full / Lite, field share, your record), turn order, auto-pass, coach,
+  practice; free duel, best-of-3 (`?mode=bo3`), Checkride match (`?mode=checkride`); resume after reload; review with
+  missed interrupts, questionable negations, good interrupts, LP chart and replay log.
+- **Locals** (`#/locals`): register (name, field size), pair rounds, play or simulate your match, simulate the rest,
+  standings (points, W-L-D, OMW%), top cut (play or simulate), final placements, record by matchup, "what to work on",
+  past events.
+- **Library / Deck Editor**: official text, roles, engine status per card, F&L validation (40–60 / ≤15 / ≤15).
+- **Rules Test Dashboard** (`#/rules`): the 219 Vitest rule checks, run in the browser.
+- **Settings**: theme (system/light/dark), animations (normal/fast/off, reduced motion respected), sound, auto-pass of
+  open windows, pilots.
 
 ## 6. Technical summary
-React 18 + TypeScript + Vite + Tailwind + Zustand + Zod + Vitest + Playwright; PWA via vite-plugin-pwa; IndexedDB via idb-keyval. Layout:
+React 18 + TypeScript + Vite 6 + Tailwind + Zustand + Vitest + Playwright; PWA via vite-plugin-pwa; IndexedDB via
+idb-keyval. Architecture and folders: `README.md`. Engine scope: `RULES_SCOPE.md`. Design system: `docs/DESIGN.md`.
 
-```
-src/
-  engine/       pure, deterministic game engine (no React imports)
-  cards/        card data, deck lists, roles & tutorial content per card
-  tutorials/    Academy lessons + guided combo lines
-  puzzles/      puzzle types, curated puzzles, templates, grading
-  opponents/    scripted interruption policies
-  progression/  ratings, spaced repetition, analytics, persistence
-  ui/           React app
-```
-
-## 7. Ambiguities and scope risks identified in the brief
-
-1. **Full Yu-Gi-Oh! rules** (Damage Step sub-steps, SEGOC across both players, missed-timing "when…you can", Extra Link, control changes) are enormous. MVP implements the subset in `RULES_SCOPE.md`; Locals mode will need a materially larger engine.
-2. **Opponent archetypes**: real opponents (Snake-Eye, Ryzeal, Maliss…) require implementing those archetypes. V2 uses scripted "training opponents" with static boards and hand traps only.
-3. **"Best line" for arbitrary opening hands** is a search problem. MVP uses a curated line library keyed by hand signature plus a bounded engine search for short lines; it never claims a unique best line.
-4. **Copyright**: no card art. Names and official text are used for functionality; the Konami guide is paraphrased, not reproduced.
-5. **Rulings** for edge cases (Xyz-material "leaves the field", missed timing, negated-effect activations) are marked in `RULES_SCOPE.md` with confidence levels.
-6. **Side Decking / Locals procedure** puzzles are opinion-based; they are labeled "reasoning drill" and never graded as illegal.
-7. **Heavy Polymerization** LP-loss timing and Extra-Deck-banish material are implemented but only exercised in going-second scenarios.
+## 7. Known limits
+- Lite opponents (M4–M8) simplify secondary clauses and do not enforce their player-level Summon locks in the engine
+  (their AIs respect them).
+- Engine gaps: missing the timing of "When … you can", no separate "during damage calculation" window, Evenly Matched
+  timing approximated (`RULES_SCOPE.md` §5).
+- The Locals Simulator decides other tables with a rating model, and shows your opponent's deck before game 1.
+- The production bundle is a single ~2 MB script (~550 KB gzipped); card images (~95 MB) are cached as they are seen.

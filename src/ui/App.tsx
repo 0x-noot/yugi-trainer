@@ -30,8 +30,10 @@ import { ArtTile, Dialog, ErrorBoundary, PageHeader, Section } from './component
 import { useThemeSync } from './theme';
 import { extraRoute, extraRoutes, onRoutesChange } from './routes';
 
-// Stage 3 feature folders register their routes (src/ui/routes.ts) when they exist.
-import.meta.glob(['../duel/index.ts', '../duel/index.tsx', '../locals/index.ts', '../locals/index.tsx'], { eager: true });
+// Feature folders register their routes (src/ui/routes.ts) when imported. Static imports (not lazy): importing
+// src/duel also registers the Checkride Bo3 hook before the Checkride screen can render.
+import '../duel';
+import '../locals';
 
 type Tab = 'home' | 'academy' | 'gym' | 'labs' | 'more';
 const NAV: { path: string; label: string; icon: IconName; tab: Tab | 'judge' | 'matchups' | 'library' | 'progress' }[] = [
@@ -72,7 +74,7 @@ export default function App() {
   useEffect(() => { configureSound(sound, volume); }, [sound, volume]);
   useEffect(() => { const on = () => unlockAudio(); window.addEventListener('pointerdown', on, { once: true }); return () => window.removeEventListener('pointerdown', on); }, []);
   useEffect(() => { const el = document.documentElement; el.classList.toggle('anim-off', anim === 'off'); el.classList.toggle('anim-fast', anim === 'fast'); }, [anim]);
-  useEffect(() => { window.scrollTo({ top: 0 }); setMore(false); }, [route.path, route.params.id, route.params.i, route.params.line, route.params.level]);
+  useEffect(() => { window.scrollTo({ top: 0 }); setMore(false); }, [route.path, route.params.id, route.params.i, route.params.line, route.params.level, route.params.mode]);
   const hydrated = useHydrated();
   const prof = activeProfile();
   const needsWelcome = !prof || (!onboarded && !isOnboardedLocal());

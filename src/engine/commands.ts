@@ -37,7 +37,12 @@ export function apply(state: GameState, cmd: Command): GameState {
       const choices = (cmd.choices ?? []).slice(0, -1);
       if ((cmd.choices ?? []).length === 0) return { ...state, pending: null, lastError: e.message, events: [...state.events, { t: 'illegal', text: e.message }] };
       const retry = apply(state, { ...cmd, choices });
-      if (retry.pending) return { ...retry, pending: { ...retry.pending, error: e.message } };
+      if (retry.pending) {
+        // Count consecutive rejections of the same prompt, so a stateless answerer cannot loop forever (engine/ai.ts).
+        const prev = state.pending;
+        const again = !!prev && prev.prompt.key === retry.pending.prompt.key && prev.prompt.title === retry.pending.prompt.title;
+        return { ...retry, pending: { ...retry.pending, error: e.message, rejected: (again ? prev!.rejected ?? 0 : 0) + 1 } };
+      }
       return { ...state, lastError: e.message };
     }
     if (e instanceof EngineError) {

@@ -94,7 +94,7 @@ Utilities always win over these (they live in the components layer).
 |---|---|
 | `.panel`, `.panel-strong`, `.panel-inset` | surfaces |
 | `.btn-primary` (lapis), `.btn-gold` (one per screen), `.btn-ghost`, `.btn-quiet`, `.btn-danger`; `.btn-sm`, `.btn-icon` | buttons, ≥ 40px tall |
-| `.chip`, `.chip-sm`, `.chip-lapis` (`.chip-luna` alias), `.chip-gold`, `.chip-good`, `.chip-bad`, `.chip-warn`, `.chip-opp` | tags / status |
+| `.chip`, `.chip-sm`, `.chip-lapis`, `.chip-gold`, `.chip-good`, `.chip-bad`, `.chip-warn`, `.chip-opp` | tags / status |
 | `.option`, `.option-selected`, `.option-right`, `.option-right-soft`, `.option-wrong` | answer rows |
 | `.tile` | pressable card surface with hover lift (pointer devices only) and press |
 | `.input`, `.select`, `.track`, `.link`, `.eyebrow`, `.label`, `.kbd`, `.divider`, `.hairline` | forms and text |
@@ -173,15 +173,17 @@ Reusable pieces (import them for Duel / Locals screens):
   attention cue when a response window opens for you, and win/lose.
 
 ### Routes for feature folders — `src/ui/routes.ts`
-`src/duel/index.ts(x)` and `src/locals/index.ts(x)` are imported by `App.tsx` when they exist. Register screens there:
+`App.tsx` imports `src/duel` and `src/locals` statically (so the Checkride Bo3 hook is registered before any screen
+renders); each folder registers its route in its own `routes.tsx`:
 
 ```tsx
 import { registerRoute } from '../ui/routes';
-registerRoute({ path: 'duel', title: 'Duel', render: (params) => <DuelScreen params={params} />,
-  nav: { label: 'Duel', desc: 'Full duels against the meta decks.', art: 'divine-serpent-apophis', section: 'play' }, tab: 'labs' });
+registerRoute({ path: 'duel', title: 'Duel Mode', render: (params) => <DuelScreen key={params.mode ?? 'free'} params={params} />,
+  nav: { label: 'Duel Mode', desc: 'Full duels vs the eight meta decks.', art: 'divine-serpent-apophis', section: 'play' }, tab: 'labs' });
 ```
-A registered `duel` route appears on Labs (and Home's training modes) and turns on the "Duel & Locals" step of the
-flight plan. The Checkride Bo3 hook stays `registerCheckrideDuel` (`src/progression/checkride.ts`).
+A registered route with `nav` appears on Labs (section "Play"); Home shows Duel Mode and the Locals Simulator among the
+training modes, and the flight plan's "Duel & Locals" step opens them. The Checkride Bo3 hook stays
+`registerCheckrideDuel` (`src/progression/checkride.ts`).
 
 ## 6. Duel patterns
 
@@ -222,5 +224,15 @@ Chain / response window); icon-only buttons have `aria-label`; card buttons are 
 Escape; LP changes are announced (`aria-live`); contrast per §2; motion per §2 (Settings + OS).
 
 ## 9. Legacy
-`moon-*` → `ink-*`, `luna-*` → `lapis-*`, `night-*` → `base-*`, `silver`, `.chip-luna` still resolve (aliases in
-`tailwind.config.js` / `index.css`) so older markup keeps rendering; new code should use the role names.
+The pre-V3 color aliases were removed in Stage 4 (nothing used them): use the role names (`ink-*`, `lapis-*`,
+`base-*`, `.chip-lapis`).
+
+## 10. Stage 4 additions
+- `ArtTile({ selected })` — a choice tile (lapis ring + check badge, `aria-pressed`); the Duel Mode opponent picker uses it.
+- `PromptModal({ hint })` / `Hint.pickLabel` — guided drills highlight the recommended answer(s) of a prompt (gold ring +
+  star, "recommended" in the accessible name). The Core Lines Lab (level 1, and level 4 after "Hint") and the first-action
+  widget use it.
+- `numerals(title)` — `PageHeader` and `Section` titles render their digits in Plex (`font-num`): Marcellus draws "1" like
+  "I" and "0" like "O".
+- Arbitrary box-shadows that end in a CSS variable must be written as `[box-shadow:…]`: Tailwind reads
+  `shadow-[…,var(--shadow-2)]` as a shadow *color* and drops it (`tests/hygiene.test.ts` guards this).

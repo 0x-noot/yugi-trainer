@@ -32,10 +32,15 @@ export interface CurriculumProgress {
   matchupsStudied: string[];
   matchupsPracticed: string[];
   checkride: CheckrideState;
+  /** Duel Mode / Locals / Checkride games finished (any result) and won. */
+  duelGames?: number;
+  duelWins?: number;
+  /** Locals Simulator events played to the end (tournament ids). */
+  localsEvents?: string[];
 }
 
 export const emptyJudge = (): JudgeProgress => ({ answers: {}, reviews: [], sessions: 0 });
-export const emptyCurriculum = (): CurriculumProgress => ({ drills: {}, checks: {}, coreLines: [], handCards: 0, handCorrect: 0, matchupsStudied: [], matchupsPracticed: [], checkride: {} });
+export const emptyCurriculum = (): CurriculumProgress => ({ drills: {}, checks: {}, coreLines: [], handCards: 0, handCorrect: 0, matchupsStudied: [], matchupsPracticed: [], checkride: {}, duelGames: 0, duelWins: 0, localsEvents: [] });
 
 const RANK: Record<Grade, number> = { optimal: 4, reasonable: 3, suboptimal: 2, wrong: 1, illegal: 0 };
 export const betterGrade = (a: Grade, b: Grade): Grade => (RANK[a] >= RANK[b] ? a : b);

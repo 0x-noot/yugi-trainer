@@ -7,6 +7,7 @@ import { navigate, href } from '../router';
 import { Icon } from '../components/Icon';
 import { PageHeader, Segmented, Track } from '../components/ui';
 import { play } from '../sound';
+import { legalMoves } from '../../engine/legal';
 
 const LINE_ART: Record<string, string> = { first: 'treasures-of-the-kings', serpent: 'apophis-the-serpent', second: 'primite-drillbeam' };
 
@@ -31,6 +32,7 @@ export default function ComboLab(props: { line?: string; level: number }) {
 
 function LineRunner(props: { line: CoreLine; level: 1 | 2 | 3 | 4 }) {
   const { line, level } = props;
+  const done = useStore((st) => st.progress.curriculum.coreLines);
   const g = useDrill(line.drill);
   const update = useStore((s) => s.update);
   const awardBadge = useStore((s) => s.awardBadge);
@@ -62,9 +64,22 @@ function LineRunner(props: { line: CoreLine; level: 1 | 2 | 3 | 4 }) {
   }, [reached]);
   const hint: Hint | null = useMemo(() => {
     if (!cur || reached) return null;
-    if (level === 1 || (level === 4 && hintOpen)) return { moveLabel: cur.move, text: s.pending && cur.pickHint ? cur.pickHint : cur.what };
+    if (level === 1 || (level === 4 && hintOpen)) {
+      // The recommended answer to the prompt in progress (the step's picks are consumed in order).
+      const pick = s.pending ? cur.picks?.[s.pending.cmd.choices?.length ?? 0] : undefined;
+      const pickLabel = pick === undefined ? undefined : Array.isArray(pick) ? pick.filter((x): x is string | RegExp => typeof x === 'string' || x instanceof RegExp) : pick;
+      // Your own effect is on the Chain and you hold priority (you could chain Ash to it): the step is to let it resolve.
+      const moves = !s.pending && s.window?.player === 0 ? legalMoves(s, 0) : [];
+      const stepLegal = moves.some((m) => (typeof cur.move === 'string' ? m.label.includes(cur.move) : cur.move.test(m.label)));
+      const pass = moves.find((m) => m.kind === 'pass');
+      const top = s.chain[s.chain.length - 1];
+      if (pass && !stepLegal && top?.controller === 0) return { moveLabel: pass.label, text: `Nothing to add: pass ("${pass.label}") so your ${top.label.split(':')[0]} resolves.` };
+      return { moveLabel: cur.move, pickLabel, text: s.pending && cur.pickHint ? cur.pickHint : cur.what };
+    }
     return null;
-  }, [cur, reached, level, hintOpen, s.pending]);
+  }, [cur, reached, level, hintOpen, s.pending, s.window, s.chain]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Off the line (a different answer used up an effect the next step needs): say so instead of hinting a dead move.
+  const offLine = !!cur && !reached && !s.pending && !s.window && s.turnPlayer === 0 && level <= 2 && !legalMoves(s, 0).some((m) => (typeof cur.move === 'string' ? m.label.includes(cur.move) : cur.move.test(m.label)));
   const coach: CoachMessage[] = [];
   if (reached) coach.push({ category: 'CHECKPOINT', title: passed ? 'Line complete' : 'End board reached', body: passed ? line.goalText : `${line.goalText}\nLevel 4 needs at most 1 hint and no illegal attempts (hints ${hints}, illegal ${g.illegal}).` });
   else if (cur) {
@@ -74,6 +89,7 @@ function LineRunner(props: { line: CoreLine; level: 1 | 2 | 3 | 4 }) {
     if (level === 4) coach.push({ category: 'OBJECTIVE', title: 'No hints', body: `Goal: ${line.goalText}` });
     if (level === 4 && hintOpen) coach.push({ category: 'STRATEGY', title: 'Hint', body: cur.objective });
   }
+  if (offLine) coach.unshift({ category: 'LEGALITY', title: 'Off the line', body: 'The next step of this line is no longer possible from here (an earlier choice used up what it needs). Undo your last action, or Restart.' });
   if (s.lastError) coach.push({ category: 'LEGALITY', title: 'Not allowed', body: s.lastError });
   const doneSteps = line.steps.slice(0, cur ? line.steps.indexOf(cur) : line.steps.length);
   const explain = why && (
@@ -96,7 +112,15 @@ function LineRunner(props: { line: CoreLine; level: 1 | 2 | 3 | 4 }) {
         {reached && level < 4 && <button className="btn-gold btn-sm" onClick={() => navigate('combo', { line: line.id, level: String(level + 1) })}>Next level<Icon name="arrow-right" size={15} /></button>}
       </div>
       {explain}
-      <GameTable state={s} onMove={(c) => !reached && g.move(c)} onAnswer={g.answer} onCancelPrompt={g.cancel} hint={hint} coach={coach} onUndo={g.undo} canUndo={g.canUndo && !reached} compact showAllMoves={level <= 2} />
+      <GameTable state={s} onMove={(c) => !reached && g.move(c)} onAnswer={g.answer} onCancelPrompt={g.cancel} hint={hint} coach={coach} onUndo={g.undo} canUndo={g.canUndo && !reached} compact showAllMoves={level <= 2}
+        extraPanel={reached ? (
+          <div className="panel flex flex-wrap gap-2 p-3">
+            {level < 4 && <button className="btn-gold btn-sm" onClick={() => navigate('combo', { line: line.id, level: String(level + 1) })}>Level {level + 1}<Icon name="arrow-right" size={15} /></button>}
+            {level === 4 && !passed && <button className="btn-primary btn-sm" onClick={() => { g.reset(); recorded.current = false; setHints(0); setHintOpen(false); }}>Try level 4 again</button>}
+            {level === 4 && passed && CORE_LINES.find((l) => l.id !== line.id && !done.includes(`${l.id}:4`)) && <button className="btn-gold btn-sm" onClick={() => navigate('combo', { line: CORE_LINES.find((l) => l.id !== line.id && !done.includes(`${l.id}:4`))!.id, level: '1' })}>Next line<Icon name="arrow-right" size={15} /></button>}
+            <button className="btn-ghost btn-sm" onClick={() => { g.reset(); recorded.current = false; setHints(0); setHintOpen(false); }}><Icon name="refresh" size={15} />Play it again</button>
+          </div>
+        ) : undefined} />
     </div>
   );
 }

@@ -89,7 +89,7 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
       <div className="hero-scrim absolute inset-0" />
       <div className="relative p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2"><span className="eyebrow">{p.book}</span><Stars n={p.stars} /><span className="text-xs tabular-nums text-ink-400">{p.rating}{props.setId ? ` · ${props.idx + 1} of ${props.setLen}` : ''}</span></div>
-        <h2 className="mt-1.5 max-w-xl font-display text-2xl leading-snug text-ink-100 sm:text-3xl">{p.title}</h2>
+        <h1 className="mt-1.5 max-w-xl font-display text-2xl leading-snug text-ink-100 sm:text-3xl">{p.title}</h1>
         <div className="mt-3 flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="chip chip-sm">{t}</span>)}<span className="chip-lapis chip-sm"><Icon name="clock" size={12} />~{p.seconds}s</span></div>
         {props.setId && props.setLen > 0 && <div className="mt-4 flex max-w-xs gap-1" aria-hidden>{Array.from({ length: props.setLen }).map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < props.idx ? 'bg-gold-400' : i === props.idx ? 'bg-gold-300' : 'bg-white/[0.12]'}`} />)}</div>}
       </div>

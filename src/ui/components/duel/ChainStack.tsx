@@ -15,7 +15,7 @@ function LinkRow(props: { link: ChainLink; n: number; status?: 'resolved' | 'neg
     <li className={`relative flex items-start gap-2.5 rounded-xl p-2 ${resolving ? 'fx-resolve-out' : 'fx-link-in'} ${props.top && !resolving ? 'bg-white/[0.06] shadow-[0_0_0_1px_var(--hairline-strong)]' : 'bg-white/[0.03]'}`}
       style={resolving ? { animationDelay: `calc(${props.delay ?? 0}ms * var(--fx))` } : undefined}
       onAnimationEnd={(e) => { if (resolving && e.target === e.currentTarget && e.animationName !== 'fx-link-in') props.onGone?.(); }}>
-      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-sm ${negated ? 'bg-rose-500/20 text-rose-200' : 'bg-gold-400/20 text-gold-200 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.5)]'}`} aria-label={`Chain Link ${props.n}`}>{props.n}</span>
+      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-num text-sm ${negated ? 'bg-rose-500/20 text-rose-200' : 'bg-gold-400/20 text-gold-200 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.5)]'}`} aria-label={`Chain Link ${props.n}`}>{props.n}</span>
       {props.onInspect ? <button type="button" className="shrink-0" onClick={() => props.onInspect?.(l.cardId)} aria-label={`Read ${d.name}`}><CardTile cardId={l.cardId} size="xs" static className={negated ? 'card-negated' : ''} /></button> : <span className="shrink-0"><CardTile cardId={l.cardId} size="xs" static className={negated ? 'card-negated' : ''} /></span>}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">

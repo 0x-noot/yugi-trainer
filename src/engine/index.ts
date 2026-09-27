@@ -7,7 +7,7 @@ export {
 export { legalMoves, activationMoves, type LegalMove } from './legal';
 export { scenario, findUid, fieldUid, type ScenarioSpec, type SideSpec } from './scenario';
 export { step, settle, answer, cancelPending, passivePolicy, policyFromAI, type OpponentPolicy } from './driver';
-export { baselineAI, runAI, answerCmd, defaultAnswer, actor, type AI } from './ai';
+export { baselineAI, runAI, answerCmd, defaultAnswer, isMultiPrompt, validAnswer, guardAI, answerIsStuck, MAX_REJECTED_ANSWERS, actor, type AI } from './ai';
 export {
   createGame, card, data, nameOf, currentName, fieldMonsters, faceUpMonsters, fieldSpellTraps, spellTrapsControlled, currentAtk, currentDef, originalAtk,
   other, isOnField, pointedZones, freeMainZones, usableExtraZones, summonableZones, levelOf, attributeOf, raceOf, isNormalMonsterNow, controlsNamed,

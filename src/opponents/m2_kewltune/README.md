@@ -11,7 +11,7 @@ Sources: `work/meta/M2_map.md` (lines, choke points, going second, side deck, ve
 | `…/monsters.ts` | Cue, Reco, Mix, Clip (+ their material triggers), Fydraulis Harmonia |
 | `…/extra.ts` | B2B, Crackle, RS, Remix, Track Maker, Loudness War, Zalen, Visas Amritara (+ fallbacks for Pegasus/Malong/Ecclesia/Albion) |
 | `…/spells.ts` | JJ "Kewl Tune" (+ its extra Tuner Normal Summon), Kewl Tune Synchro, Synchro Overtake, Duelist Genesis, Over Tuning, Mannadium Reframing (side), F&V fallback |
-| `src/opponents/m2_kewltune/model.ts` | abstract model of the Synchro engine + memoized search (depth 6) |
+| `src/opponents/m2_kewltune/model.ts` | abstract model of the Synchro engine + memoized search (depth ≤ 6, a node budget per decision with iterative deepening) |
 | `…/plan.ts` | scores every extender option (JJ, Over Tuning, Overtake, B2B, Remix, Clip, Kewl Tune Synchro) by the best reachable board |
 | `…/ai.ts` | `kewlTuneAI.decide(state, player)`: turn plan, responses, prompts, battle, greedy fallback |
 | `…/lines.ts` | `lines` (Matchup Lab), `goingSecondPlan`, `sidePlan(vsDeck, { goingFirst })` |
@@ -57,7 +57,11 @@ The AI finds shared cards by card id and answers their prompts generically.
 
 ## AI (`kewlTuneAI`)
 Stateless and deterministic (no randomness; it never reads face-down cards or the Deck order — only the Deck list),
-~100 ms for a whole duel on a laptop (the search is memoized; exact results are shared across calls).
+a few hundred ms for a whole duel on a laptop. Every decision runs under `planDecision` (model.ts): a fixed budget of
+24 000 search nodes shared by all the searches of that decision, iterative deepening (depth 1 → 6; the deepest depth
+that fits wins, so all options are compared at the same depth) and a per-decision memo — the answer depends on the
+state alone, and the slowest decisions (turn-1 hands with JJ + Over Tuning / Overtake) take ~250 ms instead of ~2 s.
+`perf.test.ts` checks the budget and determinism.
 
 **Going first — the map's lines.** JJ first; Normal Summon Cue (JJ's extra Normal Summon first), then Mix/Reco while
 their triggers are unused. Cue Special Summons Reco when a second Normal Summon or Kewl Tune Synchro is available

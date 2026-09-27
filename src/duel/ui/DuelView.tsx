@@ -23,7 +23,14 @@ export function DuelView(props: { initial: () => DuelSession; onChange?: (s: Due
   const [confirmConcede, setConfirmConcede] = useState(false);
   const finished = useRef(false);
   useEffect(() => {
-    if (s.result && !finished.current) { finished.current = true; const t = setTimeout(() => props.onFinish?.(sess), 900); return () => clearTimeout(t); }
+    if (s.result && !finished.current) {
+      finished.current = true;
+      // Flight plan (Duel & Locals step): every finished game counts, whatever the mode.
+      const won = s.result.winner === 0;
+      useStore.getState().update((p) => { p.curriculum.duelGames = (p.curriculum.duelGames ?? 0) + 1; if (won) p.curriculum.duelWins = (p.curriculum.duelWins ?? 0) + 1; });
+      const t = setTimeout(() => props.onFinish?.(sess), 900);
+      return () => clearTimeout(t);
+    }
     return undefined;
   }, [s.result]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -59,10 +66,7 @@ export function DuelView(props: { initial: () => DuelSession; onChange?: (s: Due
         ]} />
       </div>
       <Toggle checked={!!sess.config.coach} onChange={game.setCoach} label="Coach hints" description="Flags interrupts you can make, and the ones you missed." />
-      <div className="flex flex-wrap gap-2">
-        {props.allowUndo && sess.config.practice && <button className="btn-ghost btn-sm" disabled={!sess.history.length || game.busy} onClick={game.undo}>↶ Undo</button>}
-        {!s.result && <button className="btn-ghost btn-sm" onClick={() => setConfirmConcede(true)}>Concede</button>}
-      </div>
+      {!s.result && <div className="flex flex-wrap gap-2"><button className="btn-ghost btn-sm" onClick={() => setConfirmConcede(true)}>Concede</button></div>}
     </div>
   );
   return (

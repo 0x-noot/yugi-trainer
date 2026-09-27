@@ -5,7 +5,7 @@
  */
 import '../engine';
 import type { Ctx } from '../engine/effects/types';
-import { named, setFromDeck } from '../engine/effects/helpers';
+import { named, setFromDeck, specialSummonToken } from '../engine/effects/helpers';
 import { rememberTarget, sameTarget } from '../engine/effects/generic/handtraps';
 import { beginSummon } from '../engine/commands';
 import { banish, log, placeMonster, toGY, freeMainZones, currentName } from '../engine/state';
@@ -52,7 +52,20 @@ export const A = {
   coulomb: action({
     id: 'coulomb-token', card: 'Hideout in the Sky, Coulomb', kind: 'ignition', from: ['field'], tags: ['specialSummon', 'search'],
     label: 'Main Phase: Special Summon 1 "Mech Beast Token" to your opponent\'s field, and if you do, add 1 "Blitzclique" monster from your Deck (Emi Blitzclique)',
-    resolve: both((ctx) => log(ctx.s, 'Mech Beast Token (Machine/EARTH/Level 6/2000/2000) is Special Summoned to your field (the token is not modeled as a card in this drill)'), addNamed('Emi Blitzclique')),
+    resolve: (ctx) => { if (specialSummonToken(ctx, 'mech-beast-token', { toOpponent: true })) addNamed('Emi Blitzclique')(ctx); },
+  }),
+  /** Invocation - "Sword" under Magical Meltdown: Aleister the Reminiscent + banished Aiwass (WIND) → Invoked Sorath. */
+  swordSorath: action({
+    id: 'sword-sorath', card: 'Invocation - "Sword"', kind: 'spell', from: ['hand'], speed: 2, tags: ['fusionSummon', 'specialSummon'],
+    label: 'Fusion Summon 1 Fusion Monster using monsters you control; for an "Invoked", also return banished monsters to the GY as material (Aleister the Reminiscent + banished Aiwass → Invoked Sorath)',
+    resolve: (ctx) => {
+      const s = ctx.s;
+      const rem = s.players[1].mmz.find((u) => u && s.cards[u].cardId === cardIdOf('Aleister the Reminiscent'));
+      const aiwass = oppUid(s, 'Aiwass, Divine Spirit of the Law', 'banished');
+      if (!rem || !aiwass) { log(s, 'Invocation - "Sword": no materials, nothing happens'); return; }
+      toGY(s, rem, { byPlayer: 1, asMaterial: 'fusion' }); toGY(s, aiwass, { byPlayer: 1, asMaterial: 'fusion' });
+      ssNamed('Invoked Sorath', 'extra', 'attack', 'fusion')(ctx);
+    },
   }),
   surgeSearch: action({
     id: 'surge-search', card: 'Surge Blitzclique', kind: 'ignition', from: ['field'], tags: ['search'],
@@ -126,6 +139,28 @@ export const A = {
   remixEffect: action({ id: 'remix-effect', card: 'Kewl Tune Remix', kind: 'ignition', from: ['field'], tags: [], label: 'A monster effect (Inspector Boarder counts it)', resolve: (ctx) => log(ctx.s, 'Kewl Tune Remix\'s effect resolves') }),
 };
 export function namesOf(s: GameState, u: string): string { return currentName(s, u); }
+
+/**
+ * Super Polymerization: discard 1 (cost); Fusion Summon using monsters from EITHER field. "Neither player can activate
+ * cards or effects in response to this card's activation" is the engine's `noResponses` flag: only passing is legal.
+ * `theirs` + `yours` (monster names on the fields) → `fusion` (from their Extra Deck); without `fusion` it is only logged.
+ */
+export function superPolyAction(theirs: string, yours: string, fusion?: string) {
+  return action({
+    id: `super-poly-${cardIdOf(yours)}-${fusion ? cardIdOf(fusion) : 'log'}`, card: 'Super Polymerization', kind: 'spell', from: ['hand'], speed: 2, noResponses: true,
+    tags: ['fusionSummon', 'specialSummon'],
+    label: `Discard 1 card (cost); Fusion Summon using monsters from either field (${theirs} + your ${yours}${fusion ? ` → ${fusion}` : ''}). Neither player can respond to this activation`,
+    activate: discardFiller,
+    resolve: (ctx) => {
+      const s = ctx.s;
+      const onField = (name: string) => [...s.players[0].mmz, ...s.players[1].mmz, ...s.emz].find((u) => u && s.cards[u].cardId === cardIdOf(name));
+      const a = onField(theirs), b = onField(yours);
+      if (!fusion || !a || !b) { log(s, `Super Polymerization: ${theirs} + ${yours} are used as Fusion Material${fusion ? '' : ' (the Fusion Monster is not simulated in this drill)'}`); return; }
+      toGY(s, a, { byPlayer: 1, asMaterial: 'fusion' }); toGY(s, b, { byPlayer: 1, asMaterial: 'fusion' });
+      ssNamed(fusion, 'extra', 'attack', 'fusion')(ctx);
+    },
+  });
+}
 
 export const step = (id: string, a: ScriptStep['action'], when?: ScriptStep['when'], answers?: ScriptStep['answers']): ScriptStep => ({ id, action: a, when, answers });
 export const moveStep = (id: string, move: string | RegExp, when?: ScriptStep['when']): ScriptStep => ({ id, move, when });

@@ -101,7 +101,7 @@ export function ReviewPanel(props: { sess: DuelSession; actions?: React.ReactNod
         <p className="mt-1 text-ink-300">{rv.result?.reason ?? 'unfinished'} · {rv.turns} turns · you went {rv.first === 0 ? 'first' : 'second'}</p>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[['Missed interrupts', rv.missed.length], ['Questionable negations', rv.wasted.length], ['Your activations', rv.stats.yourActivations], ['Their activations', rv.stats.theirActivations]].map(([k, v]) => (
-            <div key={k as string} className="rounded-xl bg-white/[0.04] p-3 hairline"><div className="text-xs text-ink-400">{k}</div><div className="font-display text-2xl tabular-nums text-ink-100">{v}</div></div>
+            <div key={k as string} className="rounded-xl bg-white/[0.04] p-3 hairline"><div className="text-xs text-ink-400">{k}</div><div className="font-num text-2xl text-ink-100">{v}</div></div>
           ))}
         </div>
         {props.actions && <div className="mt-4 flex flex-wrap gap-2">{props.actions}</div>}

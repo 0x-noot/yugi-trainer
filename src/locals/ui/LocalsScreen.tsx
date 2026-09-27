@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { META_DECKS, deckSize, type MetaDeckId } from '../../cards/decks';
 import { useStore } from '../../ui/store';
 import { activeProfile } from '../../ui/profiles';
@@ -8,7 +8,7 @@ import { useHydratedStore } from '../../duel/ui/DuelScreen';
 import type { AutoPass } from '../../duel/session';
 import { useLocals } from '../store';
 import {
-  createTournament, startRound, finishUserMatch, updateUserMatch, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, cutSize, playerOf, USER_ID, type Tournament,
+  createTournament, startRound, finishUserMatch, updateUserMatch, simulateUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, cutSize, playerOf, USER_ID, type Tournament,
 } from '../tournament';
 
 const deckName = (id: string) => (id === 'odion' ? 'Primite Odion' : META_DECKS.find((d) => d.id === id)?.name ?? id);
@@ -22,25 +22,33 @@ export function LocalsScreen(_props: { params?: Record<string, string> }) {
   const setCurrent = useLocals((s) => s.setCurrent);
   const archive = useLocals((s) => s.archive);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [confirmSim, setConfirmSim] = useState<'match' | 'rest' | null>(null);
   if (!hydrated) return <LoadingState label="Loading your tournament…" />;
   if (!t) return <Lobby onStart={setCurrent} />;
   const quit = <>
     <button className="btn-quiet btn-sm" onClick={() => setConfirmQuit(true)}>Drop from the event</button>
     {confirmQuit && <ConfirmDialog title="Drop from this event?" confirmLabel="Drop" tone="danger" onConfirm={() => { setConfirmQuit(false); archive(); }} onCancel={() => setConfirmQuit(false)}>Your results so far are kept in your event history.</ConfirmDialog>}
+    {confirmSim && (
+      <ConfirmDialog title={confirmSim === 'match' ? 'Simulate this match?' : 'Simulate the rest of the event?'} confirmLabel="Simulate" onConfirm={() => { const k = confirmSim; setConfirmSim(null); setCurrent(k === 'match' ? simulateUserMatch(t) : simulateRest(t)); }} onCancel={() => setConfirmSim(null)}>
+        {confirmSim === 'match'
+          ? 'Your match is decided by the rating model, like every other table (a game in progress is discarded). It counts in the standings, marked "simulated".'
+          : 'Every remaining round — yours included — and the top cut are decided by the rating model, like the other tables. Your played matches stay as they are; the simulated ones are marked.'}
+      </ConfirmDialog>
+    )}
   </>;
   if ((t.stage === 'match' || t.stage === 'topcut') && t.userMatch) {
     const opp = playerOf(t, t.userOpp!);
     const stageName = t.stage === 'topcut' ? t.topCut!.rounds[t.topCut!.rounds.length - 1].name : `Round ${t.round} of ${t.rounds}`;
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-sm text-ink-300"><span className="eyebrow">{t.name} · {stageName}</span> · table 1 vs <b className="text-ink-100">{opp.name}</b></div>{quit}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-sm text-ink-300"><span className="eyebrow">{t.name} · {stageName}</span> · table 1 vs <b className="text-ink-100">{opp.name}</b></div><div className="flex flex-wrap gap-1">{t.userMatch.stage !== 'done' && <button className="btn-quiet btn-sm" onClick={() => setConfirmSim('match')}>Simulate this match</button>}{quit}</div></div>
         <MatchView match={t.userMatch} title={stageName} onChange={(m) => setCurrent(updateUserMatch(t, m))}
           doneActions={<button className="btn-primary" onClick={() => setCurrent(finishUserMatch(t, t.userMatch!))}>Report the result →</button>} />
       </div>
     );
   }
   if (t.stage === 'done') return <Final t={t} onArchive={archive} />;
-  return <Hub t={t} onChange={setCurrent} quit={quit} />;
+  return <Hub t={t} onChange={setCurrent} quit={quit} onSimulateRest={() => setConfirmSim('rest')} />;
 }
 
 function Lobby(props: { onStart: (t: Tournament) => void }) {
@@ -108,7 +116,7 @@ function StandingsTable(props: { t: Tournament; limit?: number }) {
   );
 }
 
-function Hub(props: { t: Tournament; onChange: (t: Tournament) => void; quit: React.ReactNode }) {
+function Hub(props: { t: Tournament; onChange: (t: Tournament) => void; quit: React.ReactNode; onSimulateRest: () => void }) {
   const { t } = props;
   const rv = tournamentReview(t);
   const me = currentStandings(t).find((r) => r.id === USER_ID)!;
@@ -120,11 +128,11 @@ function Hub(props: { t: Tournament; onChange: (t: Tournament) => void; quit: Re
         subtitle={`Your record: ${rv.record} (${me.points} points, rank ${me.rank}).`} actions={props.quit} />
       {last && (
         <div className={`rounded-2xl px-4 py-3 ring-1 ${last.winner === 0 ? 'bg-emerald-500/10 ring-emerald-400/40' : last.winner === 1 ? 'bg-rose-500/10 ring-rose-400/40' : 'bg-white/5 ring-white/10'}`}>
-          <b>{last.stage}:</b> {last.bye ? 'bye (2-0 win)' : `${last.winner === 0 ? 'won' : last.winner === 1 ? 'lost' : 'drew'} ${last.score} vs ${last.oppName} (${deckName(last.oppDeck)})`}
+          <b>{last.stage}:</b> {last.bye ? 'bye (2-0 win)' : `${last.winner === 0 ? 'won' : last.winner === 1 ? 'lost' : 'drew'} ${last.score} vs ${last.oppName} (${deckName(last.oppDeck)})${last.simulated ? ' — simulated' : ''}`}
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {(t.stage === 'pairings' || t.stage === 'round-done') && <button className="btn-primary" onClick={() => props.onChange(startRound(t))}>Pair round {t.round + 1}</button>}
+        {(t.stage === 'pairings' || t.stage === 'round-done') && <><button className="btn-primary" onClick={() => props.onChange(startRound(t))}>Pair round {t.round + 1}</button>{t.round > 0 && <button className="btn-ghost" onClick={props.onSimulateRest}>Simulate the rest of the event</button>}</>}
         {t.stage === 'swiss-done' && (inCut
           ? <><button className="btn-primary" onClick={() => props.onChange(startTopCut(t))}>Play the top {cutSize(t)}</button><button className="btn-ghost" onClick={() => props.onChange(skipTopCut(t))}>Simulate the top cut</button></>
           : <button className="btn-primary" onClick={() => props.onChange(skipTopCut(t))}>Missed the top {cutSize(t)} — see the final results</button>)}
@@ -163,6 +171,9 @@ function MetaBreakdown(props: { t: Tournament }) {
 
 function Final(props: { t: Tournament; onArchive: () => void }) {
   const { t } = props;
+  const update = useStore((s) => s.update);
+  // Flight plan (Duel & Locals step): this event was played to the end.
+  useEffect(() => { update((p) => { const ev = p.curriculum.localsEvents ?? []; if (!ev.includes(t.id)) p.curriculum.localsEvents = [...ev, t.id]; }); }, [t.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const rv = tournamentReview(t);
   const fp = finalPlacements(t);
   return (
@@ -175,8 +186,10 @@ function Final(props: { t: Tournament; onArchive: () => void }) {
           <div className="panel p-4">
             <div className="label mb-2">By matchup</div>
             <ul className="space-y-1 text-sm">{rv.byDeck.map((d) => <li key={d.deck} className="flex justify-between"><a className="text-ink-100 underline decoration-dotted" href={`#/matchups?id=${d.deck}`}>{deckName(d.deck)}</a><span className="tabular-nums text-ink-300">{d.wins}-{d.losses}{d.draws ? `-${d.draws}` : ''}</span></li>)}</ul>
-            <div className="mt-3 text-sm text-ink-300">Games going first: {rv.games.firstWins}/{rv.games.first} won · going second: {rv.games.secondWins}/{rv.games.second} won</div>
-            <div className="text-sm text-ink-300">Missed interrupts: {rv.missed} · questionable negations: {rv.wasted}</div>
+            {rv.games.first + rv.games.second > 0 ? <>
+              <div className="mt-3 text-sm text-ink-300">Games going first: {rv.games.firstWins}/{rv.games.first} won · going second: {rv.games.secondWins}/{rv.games.second} won</div>
+              <div className="text-sm text-ink-300">Missed interrupts: {rv.missed} · questionable negations: {rv.wasted}</div>
+            </> : <div className="mt-3 text-sm text-ink-300">No games played on the table (your matches were simulated), so there are no game statistics.</div>}
           </div>
           <div className="panel p-4">
             <div className="label mb-2">What to work on</div>
@@ -185,7 +198,7 @@ function Final(props: { t: Tournament; onArchive: () => void }) {
         </div>
       </Section>
       <Section title="Your matches">
-        <ul className="space-y-1.5">{t.results.map((r, i) => <li key={i} className="panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><span><b>{r.stage}</b> · {r.bye ? 'bye' : `${r.oppName} (${deckName(r.oppDeck)})`}</span><span className={`chip chip-sm ${r.winner === 0 ? 'chip-good' : r.winner === 1 ? 'chip-bad' : ''}`}>{r.winner === 0 ? 'W' : r.winner === 1 ? 'L' : 'D'} {r.score}</span></li>)}</ul>
+        <ul className="space-y-1.5">{t.results.map((r, i) => <li key={i} className="panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><span><b>{r.stage}</b> · {r.bye ? 'bye' : `${r.oppName} (${deckName(r.oppDeck)})`}{r.simulated && <span className="chip chip-sm ml-2" title="Decided by the rating model, not played">simulated</span>}</span><span className={`chip chip-sm ${r.winner === 0 ? 'chip-good' : r.winner === 1 ? 'chip-bad' : ''}`}>{r.winner === 0 ? 'W' : r.winner === 1 ? 'L' : 'D'} {r.score}</span></li>)}</ul>
       </Section>
       {t.topCut && <Section title={`Top ${t.topCut.size}`}><Bracket t={t} /></Section>}
       <Section title="Final standings">

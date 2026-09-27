@@ -4,7 +4,7 @@
  * They are discovered automatically — nobody edits a shared list. Decks without a module fall back to the baseline AI.
  */
 import type { AI } from './ai';
-import { baselineAI } from './ai';
+import { baselineAI, guardAI } from './ai';
 import { META_DECKS, type MetaDeckId, type DeckList } from '../cards/decks';
 
 export interface OpponentModule {
@@ -18,7 +18,12 @@ export interface OpponentModule {
 }
 
 const found = import.meta.glob<{ opponent?: OpponentModule; opponents?: OpponentModule[] }>('../opponents/*/index.ts', { eager: true });
-export const OPPONENT_MODULES: OpponentModule[] = Object.values(found).flatMap((m) => [...(m.opponent ? [m.opponent] : []), ...(m.opponents ?? [])]);
+// Every module's AI is wrapped with `guardAI`: a prompt that keeps rejecting its answers gets a valid one instead.
+export const OPPONENT_MODULES: OpponentModule[] = Object.values(found).flatMap((m) => [...(m.opponent ? [m.opponent] : []), ...(m.opponents ?? [])])
+  .map((m) => {
+    const x = m as OpponentModule & { createAI?: () => AI };
+    return { ...x, ai: guardAI(x.ai), ...(x.createAI ? { createAI: () => guardAI(x.createAI!()) } : {}) };
+  });
 
 /** The AI and deck to use against meta deck `id` (baseline AI when no module registered it yet). */
 export function opponentFor(id: MetaDeckId): OpponentModule {

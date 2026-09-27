@@ -10,8 +10,9 @@ import { CardArt } from '../components/CardTile';
 import { Icon } from '../components/Icon';
 import { BackLink, EmptyState, PageHeader, Segmented, Track } from '../components/ui';
 import { useStore } from '../store';
-import { href, navigate } from '../router';
+import { href } from '../router';
 import { CardRow, SourcesLine } from './CurriculumParts';
+import { extraRoute } from '../routes';
 import { idOfName } from '../../tutorials/cardEntries';
 
 const ART: Record<MatchupId, string> = { M1: 'black-luster-soldier-soldier-of-light-and-darkness', M2: 'kewl-tune-cue', M3: 'elfnote-june-pride', M4: 'sky-striker-ace-raye', M5: 'ame-no-murakumo-no-mitsurugi', M6: 'surge-blitzclique', M7: 'aluber-the-jester-of-despia', M8: 'aleister-the-invoker' };
@@ -23,7 +24,7 @@ export default function MatchupLab(props: { id?: string }) {
   const m = MATCHUPS.find((x) => x.id === props.id);
   const studied = useStore((s) => s.progress.curriculum.matchupsStudied);
   const practiced = useStore((s) => s.progress.curriculum.matchupsPracticed);
-  if (m) return <MatchupPage m={m} />;
+  if (m) return <MatchupPage key={m.id} m={m} />;
   if (props.id) return <EmptyState icon="swords" title="Unknown matchup" body={`There is no deck "${props.id}".`} action={<a className="btn-primary" href={href('matchups')}>All matchups</a>} />;
   const maxShare = Math.max(...MATCHUPS.map((x) => x.fieldShare));
   return (
@@ -62,6 +63,12 @@ function MatchupPage(props: { m: MatchupEntry }) {
         <div className="mt-2 flex flex-wrap gap-1.5"><span className={full ? 'chip-lapis chip-sm' : 'chip chip-sm'}>{full ? 'Full: real card effects + line AI' : 'Lite: real data + scripted events'}</span></div>
         <div className="mt-3 max-w-2xl space-y-1.5 text-base leading-relaxed text-ink-200">{m.identity.map((x, i) => <p key={i}>{x}</p>)}</div>
         <div className="mt-3 text-xs text-ink-400">Representative list: {m.representative.placement}, {m.representative.event} ({m.representative.date})</div>
+        {extraRoute('duel') && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a className="btn-primary btn-sm" href={href('duel', { opp: m.id })}><Icon name="swords" size={15} />Duel this deck</a>
+            <a className="btn-ghost btn-sm" href={href('duel', { mode: 'bo3', opp: m.id })}>Best-of-3 with siding</a>
+          </div>
+        )}
       </PageHeader>
       <Segmented label="Section" scroll value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Choke points' }, { value: 'lines', label: 'Their lines' }, { value: 'plan', label: 'Your plan' }, { value: 'side', label: 'Side deck' }, { value: 'practice', label: <><Icon name="play" size={12} />Practice their turn</> }]} />
       {tab === 'overview' && (
@@ -117,7 +124,7 @@ function Practice(props: { m: MatchupEntry }) {
   const [setup, setSetup] = useState<PracticeSetup>(SETUPS[0]);
   const [lineId, setLineId] = useState(m.lines[0]?.id);
   const [run, setRun] = useState(0);
-  if (m.fidelity !== 'full') return <EmptyState icon="swords" title="Practice arrives with Duel Mode" body={`${m.name} is a Lite deck: its scripted opponent plays in Duel Mode. Study its lines and choke points here, and drill its gotchas in the Gym.`} action={<a className="btn-ghost" href={href('gym')}>Open the Gym</a>} />;
+  if (m.fidelity !== 'full') return <EmptyState icon="swords" title="Play this deck in Duel Mode" body={`${m.name} is a Lite deck: real card data with simplified effects, and a scripted AI that builds its typical board and breaks yours. "Practice their turn" is for the Full decks (M1–M3); duel ${m.id} instead, and drill its gotchas in the Gym.`} action={<div className="flex flex-wrap justify-center gap-2"><a className="btn-primary" href={href('duel', { opp: m.id })}>Duel this deck</a><a className="btn-ghost" href={href('gym')}>Open the Gym</a></div>} />;
   if (!mod) return <EmptyState icon="hourglass" title="Opponent AI not available yet" body={`The ${m.name} AI is still being built. Its lines, choke points and your plan are ready in the other tabs.`} />;
   const aiLines = moduleLines(mod);
   return (
@@ -160,9 +167,9 @@ function PracticeTable(props: { m: MatchupEntry; setup: PracticeSetup; lineId?: 
           <div className="eyebrow">Their turn is over</div>
           <div className="mt-1">You activated: {review.mine.length ? review.mine.join(', ') : 'nothing'}.</div>
           <div className="mt-1 text-emerald-200">You stopped: {[...review.theirNegated, ...review.summonsNegated.map((x) => `the Summon of ${x}`)].join(' · ') || 'nothing'}.</div>
-          <div className="mt-1 text-ink-300">They resolved: {review.theirResolved.slice(0, 12).join(' · ') || 'nothing'}.</div>
+          <div className="mt-1 text-ink-300">They resolved: {review.theirResolved.length ? review.theirResolved.slice(0, 14).map((x) => x.split(':')[0]).join(' · ') : 'nothing'}.</div>
           <div className="mt-2 text-ink-300">Compare with the choke points: {m.chokePoints.map((c) => c.step).join(' · ')}</div>
-          <button className="btn-primary mt-3" onClick={() => navigate('matchups', { id: m.id })}>Back to {m.id}</button>
+          <div className="mt-3 flex flex-wrap gap-2"><button className="btn-primary" onClick={props.onRestart}>Practice again</button><a className="btn-ghost" href={href('duel', { opp: m.id })}>Duel this deck</a><a className="btn-quiet" href={href('matchups')}>All matchups</a></div>
         </div>
       )}
       <GameTable state={state} onMove={(c: Command) => !over && guard(() => engineStep(ref.current, c, policy))} onAnswer={(v) => guard(() => engineAnswer(ref.current, v, policy))} onCancelPrompt={() => setState({ ...ref.current, pending: null, lastError: null })} coach={coach} compact showAllMoves opponentName={m.name} />

@@ -6,21 +6,22 @@ top cut, final standings and a review. Plan: `docs/ODION_PLAN.md` §4.8. Route c
 
 | File | What |
 |---|---|
-| `tournament.ts` | `createTournament` (NPC decks drawn by `META_DECKS` weights, ratings ~1500 ± spread), `startRound` (pairs, sets up your Bo3 or records your bye), `finishUserMatch` (records your match, simulates the other tables), `startTopCut` / `skipTopCut` (top 8 for 16+ players, top 4 below; seeds 1 and 2 on opposite sides), `finalPlacements`, `tournamentReview` (Swiss and top-cut records, record by matchup, first/second win rates, missed interrupts, questionable negations, what to work on). All pure and deterministic by seed. |
+| `tournament.ts` | `createTournament` (NPC decks drawn by `META_DECKS` weights, ratings ~1500 ± spread), `startRound` (pairs, sets up your Bo3 or records your bye), `finishUserMatch` (records your match, simulates the other tables), `simulateUserMatch` / `simulateRest` ("Simulate this match" / "Simulate the rest of the event": your match(es) and the top cut by the rating model, results marked `simulated`), `startTopCut` / `skipTopCut` (top 8 for 16+ players, top 4 below; seeds 1 and 2 on opposite sides), `finalPlacements`, `tournamentReview` (Swiss and top-cut records, record by matchup, first/second win rates, missed interrupts, questionable negations, what to work on). All pure and deterministic by seed. |
 | `swiss.ts` | Pairing and standings: round 1 random; later rounds by points, shuffled within point groups, never a rematch (backtracking), bye to the lowest-ranked player without one (never you); 3/1/0 points, bye = 2–0 win; tiebreakers OMW% (floor 25%), OOMW%, game-win %. |
 | `sim.ts` | The other tables: a rating model, P(game) = 1 / (1 + 10^(−Δ/400)) with Δ = rating + deck strength difference; 3% timed-out draws. Fast (no engine games). |
 | `store.ts` | Per-profile IndexedDB store (the app's `idbStorage`): the event in progress — including your current game as config + command log, so a reload resumes the exact position — and past event summaries. |
-| `ui/LocalsScreen.tsx` | Lobby (name, field size, auto-pass, coach, deck check, past events) → hub (standings, round results, the room's decks) → your match (`MatchView` from Duel Mode: coin flip / loser chooses, side decking with the suggested plan prefilled and editable 1-for-1, games, match result, "Report the result") → top cut (play it or simulate it) → final results and review. |
+| `ui/LocalsScreen.tsx` | Lobby (name, field size, auto-pass, coach, deck check, past events) → hub (standings, round results, the room's decks, "Simulate the rest of the event") → your match (`MatchView` from Duel Mode: coin flip / loser chooses, side decking with the suggested plan prefilled and editable 1-for-1, games, match result, "Report the result") → top cut (play it or simulate it) → final results and review. |
 
 Your matches are real engine duels against the M1–M8 AIs (Full or Lite, marked in the standings and match header);
 opponents side with their module's `sidePlan('odion', { goingFirst })` from game 2.
 
 ## Tests
-`locals.test.ts` (8): 24 players × 5 rounds (one match per player per round, no rematches), later rounds pair on equal
+`locals.test.ts` (9): 24 players × 5 rounds (one match per player per round, no rematches), later rounds pair on equal
 points, odd fields (one bye per round, never twice, never to you), standings points and OMW% tiebreak, bracket seeds,
 opponent draw frequencies ≈ `META_DECKS` weights, a whole event (Swiss → top cut → placements → review, deterministic by
-seed), skipping the top cut.
+seed), skipping the top cut, playing one round then simulating the rest.
 
 ## Gaps
-- Other tables use the rating model, not engine games (AI-vs-AI engine matches would take seconds per table).
+- Other tables (and your matches when you choose "Simulate") use the rating model, not engine games.
+- Your opponent's deck is shown before game 1 (a real locals would not tell you).
 - No drops/late registration for NPCs; draws in top-cut matches advance the higher seed.

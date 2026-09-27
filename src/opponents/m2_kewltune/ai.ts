@@ -10,7 +10,7 @@
  */
 import { getCard } from '../../cards';
 import type { Command, GameState, PlayerId, Prompt, PromptOption } from '../../engine/types';
-import { answerCmd, defaultAnswer, type AI } from '../../engine/ai';
+import { answerCmd, defaultAnswer, isMultiPrompt, type AI } from '../../engine/ai';
 import { apply, isOpen } from '../../engine/commands';
 import { legalMoves, type LegalMove } from '../../engine/legal';
 import {
@@ -18,7 +18,7 @@ import {
 } from '../../engine/state';
 import { cannotBeDestroyed } from '../../engine/continuous';
 import { jjActive, synchroError } from '../../engine/effects/opp/m2_kewltune';
-import { ID, abstractState, search, staticValue, applyMove, usedHopt, fieldValue, handValue, type AMove } from './model';
+import { ID, abstractState, search, staticValue, applyMove, usedHopt, fieldValue, handValue, planDecision, type AMove } from './model';
 import {
   jjOptions, overTuningOptions, overtakeOptions, b2bOptions, remixOptions, clipGain, ktsAddOptions, best, stateWith, valueWith,
 } from './plan';
@@ -45,7 +45,8 @@ export const kewlTuneAI: AI = {
     const c = cache.get(s)?.get(p);
     if (c) return c;
     let cmd: Command;
-    try { cmd = decideInner(s, p); } catch (e) {
+    // One decision = one search budget with iterative deepening (model.ts): deterministic and bounded (≤ 300 ms).
+    try { cmd = planDecision(() => decideInner(s, p)); } catch (e) {
       if (aiErrors.length < 50) aiErrors.push(String((e as Error)?.stack ?? e).slice(0, 400));
       cmd = s.pending ? answerCmd(s, defaultAnswer(s.pending.prompt)) : s.window ? { type: 'pass' } : { type: 'endTurn' };
     }
@@ -386,7 +387,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const isUid = (s: GameState, v: unknown): v is string => typeof v === 'string' && !!s.cards[v];
 const ownerOf = (s: GameState, u: string) => { const c = s.cards[u]; return isOnField(c) ? c.controller : c.owner; };
 function valid(pr: Prompt, v: unknown): boolean {
-  const multi = pr.max > 1 || pr.min !== 1;
+  const multi = isMultiPrompt(pr);
   if (!multi) return pr.options.some((o) => same(o.value, v));
   return Array.isArray(v) && v.length >= pr.min && v.length <= pr.max && v.every((x) => pr.options.some((o) => same(o.value, x))) && new Set(v.map((x) => JSON.stringify(x))).size === v.length;
 }
@@ -623,7 +624,7 @@ function lwChoice(s: GameState, p: PlayerId, pr: Prompt): unknown {
 
 /** Heuristic answer for any other prompt (other modules' cards, the opponent's cards asking us something). */
 function genericAnswer(s: GameState, p: PlayerId, pr: Prompt): unknown {
-  const multi = pr.max > 1 || pr.min !== 1;
+  const multi = isMultiPrompt(pr);
   const nonNull = pr.options.filter((o) => o.value !== null && o.value !== undefined);
   if (!nonNull.length) return multi ? [] : pr.options[0].value;
   const uidOpts = nonNull.filter((o) => isUid(s, o.value));

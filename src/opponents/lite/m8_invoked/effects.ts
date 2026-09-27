@@ -2,10 +2,10 @@
  * M8 Invoked — Lite card effects (see ../common.ts for the Lite contract).
  * Implemented: Aleister the Invoker (Invocation search), Aleister the Reminiscent (hand Summon + search), Aiwass (search
  * + extra Normal Summon; GY revive + Fusion), Virakam (hand Summon + Set a Spell), Crowley, Invocation, Invocation -
- * "Sword", Sacred Spirit Sword Aiwass, Magical Meltdown (search only), Invoked Sorath (revive + GY Fusion), Baybarron
+ * "Sword", Sacred Spirit Sword Aiwass, Magical Meltdown (search; its Fusion activations cannot be negated), Invoked Sorath (revive + GY Fusion), Baybarron
  * (search), Mechaba (negate + banish), Augoeides (destroy), Aleister the Invoker of Madness (name + search). Fusion
  * bodies: Oceanus, Elysium, Caliga, Raidjin.
- * Not simulated: Meltdown's "cannot be negated" (docs/ENGINE_REQUESTS.md #3), Elysium/Oceanus/Baybarron GY effects,
+ * Not simulated: Meltdown's "no activations when a monster is Fusion Summoned this way", Elysium/Oceanus/Baybarron GY effects,
  * Virakam's negate, Sorcerer of the Swamp, Artemis, Endymion, Gamma Summon.
  */
 import { getCard, inArchetype } from '../../../cards';
@@ -168,7 +168,7 @@ liteCard({ cardId: M8.INVOCATION, note: 'Fusion from the hand (an "Invoked" can 
     id: 'm8-invocation', cardId: M8.INVOCATION, label: 'Fusion Summon 1 Fusion Monster using monsters from your hand (for an "Invoked": also banish monsters from your field and/or either GY)', kind: 'spell', from: ['hand', 'set'], opt: 'none',
     tags: ['fusionSummon', 'specialSummon'], speed: 1,
     condition: (s, _c, p) => invocationPlans(s, p, 1).length > 0,
-    rule: 'Under Magical Meltdown its activation could not be negated (not simulated here); Dominus Impulse negates the effect either way.',
+    rule: 'Under Magical Meltdown its activation cannot be negated (Verdict / Solemn Warning fail); Dominus Impulse negates the effect either way.',
     resolve: (ctx) => { chooseAndFuse(ctx, T8.invocation, invocationPlans(ctx.s, ctx.player), mode(ctx.s)); },
   },
   {
@@ -217,10 +217,15 @@ liteCard({ cardId: M8.SACRED, note: 'Modes 1–2 (Special Summon Aiwass from Dec
     },
   },
 ] });
-liteCard({ cardId: M8.MELTDOWN, note: 'Activation search only; its "Fusion activations cannot be negated" clause is not simulated (engine request).', effects: [{
+liteCard({ cardId: M8.MELTDOWN, note: 'Activation search; "the activation of your cards and effects that Fusion Summon cannot be negated" (their effects can still be negated). The "no activations when a monster is Fusion Summoned this way" clause is not simulated.', effects: [{
   id: 'm8-meltdown', cardId: M8.MELTDOWN, label: 'Activate (Field Spell): you can add 1 "Aleister the Invoker" from your Deck', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true,
   tags: ['search'], speed: 1,
+  rule: 'While it is face-up, Verdict of Anubis and Solemn Warning cannot negate the activation of their Fusion Summon cards/effects; Dominus Impulse negates the EFFECT (QA 23472).',
   resolve: (ctx) => { addFromDeck(ctx, (d) => d.id === M8.INVOKER, T8.meltdown, true); },
+}], continuous: [{
+  id: 'm8-meltdown-protect', cardId: M8.MELTDOWN, where: 'fieldZone',
+  label: 'The activation of your cards and effects that include an effect that Fusion Summons a Fusion Monster cannot be negated.',
+  protectActivation: (_s, self, link) => link.controller === self.controller && link.tags.includes('fusionSummon'),
 }] });
 
 // ---------------------------------------------------------------------------------------------- Extra Deck

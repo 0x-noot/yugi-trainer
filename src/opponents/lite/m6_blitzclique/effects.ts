@@ -1,15 +1,15 @@
 /**
  * M6 Blitzclique — Lite card effects (see ../common.ts for the Lite contract).
  * Implemented: Surge, Grain, Emi, Whisker, Crackle (hand reveals: destroy + Special Summon a Thunder; field searches
- * when another card is destroyed by a card effect), Hideout in the Sky, Coulomb (search; the Mech Beast Token has no
- * card data yet, so it is not Summoned — docs/ENGINE_REQUESTS.md #6), Blitzclique - Breakaway (both modes + GY
+ * when another card is destroyed by a card effect), Hideout in the Sky, Coulomb (the real Mech Beast Token to your
+ * field, and if they do, a search), Blitzclique - Breakaway (both modes + GY
  * recursion), Blitzclique Alternator (−300 aura, search, GY search).
  * Not simulated: the "cannot Special Summon Effect Monsters except from the hand" lock (the Lite AI respects it),
  * Steppleader, Return Stroke.
  */
 import { getCard, inArchetype } from '../../../cards';
 import type { CardData } from '../../../cards/types';
-import { addFromDeck, addFromZone, targetFrom } from '../../../engine/effects/helpers';
+import { addFromDeck, addFromZone, targetFrom, specialSummonToken } from '../../../engine/effects/helpers';
 import { specialSummon, negateLink } from '../../../engine/commands';
 import { log, other, emit, toHand, toDeck, shuffleDeck, placeSpellTrap, freeMainZones, freeSpellTrapZones, inMonsterZone, isOnField, raceOf, banish } from '../../../engine/state';
 import type { GameState, PlayerId, GameEvent, CardInstance } from '../../../engine/types';
@@ -178,14 +178,14 @@ function presentInGYAt(s: GameState, c: CardInstance, ev: GameEvent): boolean {
   for (let i = s.events.length - 1; i >= idx; i--) { const e = s.events[i]; if (e.t === 'toGY' && e.uid === c.uid) return false; }
   return true;
 }
-liteCard({ cardId: M6.COULOMB, note: 'Search (the Mech Beast Token is not Summoned: no card data yet); GY recursion. No ATK boost.', effects: [
+liteCard({ cardId: M6.COULOMB, note: 'Mech Beast Token to your field + search; GY recursion. No +500 ATK/DEF for monsters Summoned from the hand.', effects: [
   { id: 'm6-coulomb-activate', cardId: M6.COULOMB, label: 'Activate (Field Spell)', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: [], speed: 1, resolve: (ctx) => log(ctx.s, 'Hideout in the Sky, Coulomb is face-up') },
   {
     id: 'm6-coulomb-search', cardId: M6.COULOMB, label: 'Main Phase: Special Summon 1 "Mech Beast Token" to your opponent\'s field, and if you do, add 1 "Blitzclique" monster from your Deck', kind: 'ignition', from: ['field'], opt: 'hard',
     tags: ['specialSummon', 'search'], speed: 1,
-    condition: (s, c, p) => c.loc.zone === 'field' && inZone(s, p, 'deck', (d) => isBlitz(d) && d.cardType === 'monster').length > 0,
-    rule: 'An effect of a face-up Field Spell (not a card activation): Verdict of Anubis cannot answer it; Dominus Purge / Ash negate it (no token, no search). The Mech Beast Token is not simulated.',
-    resolve: (ctx) => { log(ctx.s, '(Mech Beast Token not simulated)'); addFromDeck(ctx, (d) => isBlitz(d) && d.cardType === 'monster', T6.coulombAdd); },
+    condition: (s, c, p) => c.loc.zone === 'field' && freeMainZones(s, other(p)).length > 0 && inZone(s, p, 'deck', (d) => isBlitz(d) && d.cardType === 'monster').length > 0,
+    rule: 'An effect of a face-up Field Spell (not a card activation): Verdict of Anubis cannot answer it; Dominus Purge / Ash negate it (no token, no search). The Mech Beast Token lands on YOUR field: their Blitzclique cards then destroy it to start their chain.',
+    resolve: (ctx) => { if (specialSummonToken(ctx, 'mech-beast-token', { toOpponent: true })) addFromDeck(ctx, (d) => isBlitz(d) && d.cardType === 'monster', T6.coulombAdd); },
   },
   gyRecursion(M6.COULOMB, 'coulomb'),
 ] });

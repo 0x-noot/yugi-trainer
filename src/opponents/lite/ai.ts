@@ -9,8 +9,8 @@
  */
 import type { Command, GameState, PlayerId, Prompt, PromptOption, ChainLink } from '../../engine/types';
 import { legalMoves, type LegalMove } from '../../engine/legal';
-import { answerCmd, type AI } from '../../engine/ai';
-import { isOpen, apply } from '../../engine/commands';
+import { answerCmd, defaultAnswer, isMultiPrompt, validAnswer, type AI } from '../../engine/ai';
+import { isOpen } from '../../engine/commands';
 import { cannotBeDestroyed } from '../../engine/continuous';
 import {
   currentAtk, currentDef, fieldMonsters, faceUpMonsters, allFieldCards, other, isOnField, inMonsterZone, currentName, controlsNoCards, spellTrapsControlled,
@@ -99,7 +99,7 @@ function cardIdOf(s: GameState, o: PromptOption): string | null { const u = o.ui
 
 export function genericAnswer(spec: LiteSpec, s: GameState, p: PlayerId, pr: Prompt): unknown {
   const opts = pr.options;
-  const multi = pr.max > 1 || pr.min !== 1;
+  const multi = isMultiPrompt(pr);
   const val = (o: PromptOption) => { const id = cardIdOf(s, o); return id ? spec.value[id] ?? 50 : 50; };
   const pref = (o: PromptOption) => { const id = cardIdOf(s, o) ?? (o.value && typeof o.value === 'object' && 'f' in (o.value as object) ? s.cards[(o.value as { f: string }).f]?.cardId : undefined) ?? (o.value && typeof o.value === 'object' && 'r' in (o.value as object) ? s.cards[(o.value as { r: string }).r]?.cardId : undefined); const i = id ? spec.prefer.indexOf(id) : -1; return i < 0 ? 999 : i; };
   if (multi) {
@@ -226,36 +226,12 @@ function bestAttack(s: GameState, p: PlayerId, moves: LegalMove[]): LegalMove | 
 }
 
 // ------------------------------------------------------------------------------------------------ legal-answer search
-function defaultAnswerOf(pr: Prompt): unknown {
-  return pr.max > 1 || pr.min !== 1 ? pr.options.slice(0, Math.max(pr.min, 1)).map((o) => o.value) : pr.options[0].value;
-}
-function subsetsOf<T>(xs: T[], min: number, max: number, cap: number): T[][] {
-  const out: T[][] = [];
-  const rec = (start: number, acc: T[], k: number) => {
-    if (out.length >= cap) return;
-    if (acc.length === k) { out.push(acc.slice()); return; }
-    for (let i = start; i < xs.length; i++) { acc.push(xs[i]); rec(i + 1, acc, k); acc.pop(); }
-  };
-  for (let k = Math.max(min, 0); k <= Math.min(max, xs.length) && out.length < cap; k++) rec(0, [], k);
-  return out;
-}
+const defaultAnswerOf = defaultAnswer;
 /**
- * Find an answer to the pending prompt that the engine accepts (the effect's own validation decides), by trying the
- * options (or option subsets for multi-selects) in order. Deterministic; null if none is found within the budget.
+ * Find an answer to the pending prompt that the engine accepts (now the engine's `validAnswer`, engine/ai.ts; kept under
+ * this name for the Lite decks, Duel Mode and the tests).
  */
-export function bruteAnswer(s: GameState, prefer?: (vals: unknown[]) => number): Command | null {
-  const pr = s.pending?.prompt;
-  if (!pr) return null;
-  const multi = pr.max > 1 || pr.min !== 1;
-  let cands: unknown[] = multi ? subsetsOf(pr.options.map((o) => o.value), pr.min, pr.max, 400) : pr.options.map((o) => o.value);
-  if (prefer && multi) cands = (cands as unknown[][]).slice().sort((a, b) => prefer(a) - prefer(b));
-  for (const v of cands) {
-    const cmd = answerCmd(s, v);
-    const next = apply(s, cmd);
-    if (!next.lastError && !next.pending?.error) return cmd;
-  }
-  return null;
-}
+export const bruteAnswer = validAnswer;
 /** "Choose materials for <Fusion Monster> (…)" (engine performFusionSummon): pick a set the requirement accepts. */
 function materialAnswer(s: GameState, p: PlayerId, pr: Prompt, spec: LiteSpec): unknown {
   const m = pr.title.match(/^Choose materials for (.+?) \(/);

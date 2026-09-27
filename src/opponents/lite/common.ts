@@ -306,12 +306,11 @@ export function requireAny<T>(xs: T[], why: string): T[] { if (!xs.length) throw
 export { cardOf, data, isOnField };
 
 /**
- * `ctx.chooseMany` that stays answerable: a prompt with min = max = 1 looks like a single choice to every answerer
- * (engine default, UI, AIs), so it is asked with `choose` and wrapped.
+ * `ctx.chooseMany` clamped to the options available (no prompt when nothing can be picked). "Choose 1" multi-selects
+ * are flagged by the engine (`Prompt.multi`), so every answerer sends a list.
  */
 export function pickMany(ctx: Ctx, title: string, options: PromptOption[], min: number, max: number): string[] {
   const hi = Math.min(max, options.length);
   if (hi <= 0) return [];
-  if (min === 1 && hi === 1) return [ctx.choose<string>(title, options)];
   return ctx.chooseMany<string>(title, options, Math.min(min, hi), hi);
 }

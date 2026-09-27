@@ -6,6 +6,7 @@
 import type { GameState, PlayerId, Prompt, PromptOption, Location } from '../../engine/types';
 import { faceUpMonsters, fieldMonsters, allFieldCards, other, isTunerNow, raceOf } from '../../engine/state';
 import { getCard } from '../../cards';
+import { isMultiPrompt } from '../../engine/ai';
 import {
   ID, CENTER, dataOf, isElfnoteMonster, inHand, inDeck, inGY, inExtra, onField, center, centerFree, freeMMZ, whUp, rhapUp,
   used, keepValue, oppCardValue, lv, topLink, isMyTurn, isCenter,
@@ -243,7 +244,7 @@ function cardInTitle(s: GameState, p: PlayerId, title: string): string | undefin
 
 export function answerPrompt(s: GameState, p: PlayerId, pr: Prompt): unknown {
   const t = pr.title; const O = pr.options;
-  const multi = pr.max > 1 || pr.min !== 1;
+  const multi = isMultiPrompt(pr);
   const pick = (o: Opt | undefined) => (o ?? O[0]).value;
   const order = (ids: string[]) => pick(byOrder(s, O, ids));
 

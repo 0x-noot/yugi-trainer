@@ -1,12 +1,12 @@
 /**
  * Extra routes registered by feature folders that the shell does not know at build time (Stage 3 Duel / Locals).
  *
- *   // src/duel/index.tsx
+ *   // src/duel/routes.tsx (imported by src/duel/index.ts)
  *   import { registerRoute } from '../ui/routes';
  *   registerRoute({ path: 'duel', title: 'Duel', render: (params) => <DuelScreen params={params} />, nav: { label: 'Duel', icon: 'swords', section: 'play' } });
  *
- * `src/duel/index.ts(x)` and `src/locals/index.ts(x)` are imported eagerly by App.tsx if they exist, so registering
- * from there is enough. A registered 'duel' route also turns on the "Duel & Locals" step of the flight plan.
+ * App.tsx imports `src/duel` and `src/locals` statically; each registers its route in its own `routes.tsx`.
+ * A registered 'duel' route also turns on the "Duel & Locals" step of the flight plan.
  */
 import type { ReactNode } from 'react';
 import type { IconName } from './components/Icon';

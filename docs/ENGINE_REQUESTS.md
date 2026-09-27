@@ -195,18 +195,43 @@ Workarounds live in `src/opponents/lite/` and `src/duel/`.
    (min = max = 1), so every answerer (engine `defaultAnswer`, the UI's PromptModal, the AIs) sends a single value and
    the effect rejects it ("Expected a list of choices"). Request: `Prompt.multi: boolean` set by `chooseMany`.
    Workaround: Lite effects call `pickMany()` (common.ts), which uses `choose` when at most one pick is possible.
+   **DONE (Stage 4)** — `Prompt.multi: true` is set by `ctx.chooseMany`; `isMultiPrompt(prompt)` (engine/ai.ts) is the one
+   test every answerer uses (engine `defaultAnswer`, the driver's passive policy, PromptModal, GameTable's auto-answer,
+   M1/M2/M3 and Lite AIs, drills, the check harness — a single pick is wrapped in a list for a multi-select). The `pickMany`
+   special case and M1's list of "multi" prompt titles were removed. Check `req-prompt-multi`.
 2. **Rejected prompt answers can loop.** A rejected answer returns the old state with `pending.error` and
    `lastError: null`; a stateless AI then gives the same answer forever (seen with M1's Albion "Choose materials" prompt
    answered by the M7 Lite AI). Workaround: `bruteAnswer(state)` (src/opponents/lite/ai.ts) finds an accepted answer by
    trying options/subsets through `apply`; the Duel driver (`stepAI`) and the Lite AIs use it on a repeated error.
    Request (optional): expose the validation (e.g. `validAnswers(state, limit)`) or count retries in `Pending`.
+   **DONE (Stage 4)** — `Pending.rejected` counts consecutive rejected answers to the same prompt; `validAnswer(state)`
+   (engine/ai.ts, the former `bruteAnswer`, which stays as an alias) finds an answer the effect accepts; `guardAI(ai)`
+   answers with it after `MAX_REJECTED_ANSWERS` (2) rejections. Every registered opponent AI is wrapped
+   (engine/opponents.ts), and `runAI` and the UI driver `settle` apply the same rule. Check `req-rejected-answer-guard`.
 3. **"Neither player can activate cards or effects in response" (Super Polymerization, #4 above).** Implemented for the
    Lite card as a `registerContinuous({ where: 'spellTrapZone', forbidActivation })` that forbids every activation while
    its own Chain Link is on top (so `anyActivation` opens no window). Forbidden Droplet's "same card type" restriction
    uses the same pattern. An engine-level link flag would still be cleaner.
+   **DONE (Stage 4)** — the Lite Super Polymerization now uses `EffectDef.noResponses` (the continuous workaround was
+   removed). Forbidden Droplet keeps its continuous (its restriction depends on the cards sent).
 4. **Player-level Summon locks** (Blitzclique reveals, Branded Fusion/Opening, Sky Striker Linkage!, Fallen of the White
    Dragon): not enforced for the Lite decks; their AIs respect them. Same request as M2 #2.
 5. **Take control / "banish until the End Phase" for monsters.** Lite helpers `takeControlUntilEnd`,
    `returnToOwnerField`, `returnControl` (common.ts) + delayed actions `lite-return-control` / `lite-return-banished`
    (Widow Anchor, Sky Striker Ace - Zeke). A Trap Monster banished "until" is left banished (judge call).
 6. **Mech Beast Token card data** (#6 above) is still missing: Hideout in the Sky, Coulomb searches without the token.
+   **DONE (Stage 4)** — the Lite Coulomb Special Summons the real `mech-beast-token` to your field ("and if you do" searches);
+   the gotcha `gg-purge-05` and judge drill `jb-resp-12` use it too.
+
+## Stage 4 (integration)
+- **M3 missing in the browser** — `effects/index.ts` exported `Object.keys(import.meta.glob('./opp/*/index.ts', { eager: true }))`.
+  Vite (dev and build) compiles that expression to the keys only, without importing the modules; Vitest imports them. M1
+  and M2 were still loaded through their AI modules, M3 (whose AI deliberately avoids importing its effects) was not:
+  the Rules dashboard showed 192/217 and M3 duels ran without card effects. The glob now lives in `effects/oppModules.ts`
+  as its own binding, imported after the generic and Odion modules (registration order generic → Odion → M1 → M2 → M3);
+  `tests/hygiene.test.ts` forbids the pattern.
+- **Magical Meltdown (M8 Lite)** registers `protectActivation` for its controller's Fusion-Summon activations (the drill
+  `gg-iw-05` runs on it). **Scripted drill actions** accept `noResponses`, `activationUnnegatable` and `damageStep`
+  (`gg-verdict-04`, `jb-resp-05`, `jb-resp-14`).
+- **M2 AI performance** — each decision runs under `planDecision` (model.ts): a fixed node budget with iterative
+  deepening and a per-decision memo (deterministic; no clock). Slowest decision ~2 s → ~250 ms (Node) / ~80 ms (Chromium).

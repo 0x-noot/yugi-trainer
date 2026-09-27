@@ -5,9 +5,6 @@
  * between the dark ("Temple at night") and light ("Temple by day") themes and still supports opacity modifiers
  * (`bg-lapis-500/20`). Scales are named by role, not by hue value: `ink-100` is always the primary text color,
  * `base-800` is always the panel surface, whatever the theme. See docs/DESIGN.md.
- *
- * Legacy aliases (`moon` → ink, `luna` → lapis, `night` → base) are kept so older markup keeps working; new code
- * should use the role names.
  */
 const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 const scale = (prefix, steps) => Object.fromEntries(steps.map((s) => [s, v(`${prefix}-${s}`)]));
@@ -40,11 +37,6 @@ export default {
         /** "white" is the overlay ink: white on dark, warm ink on light (hover washes, hairlines). */
         white: v('white'),
         'on-accent': v('on-accent'),
-        // legacy aliases (pre-V3 names)
-        night: base,
-        moon: ink,
-        luna: lapis,
-        silver: v('ink-200'),
       },
       fontSize: {
         '2xs': ['0.75rem', { lineHeight: '1rem' }],

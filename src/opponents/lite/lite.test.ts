@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import '../../engine';
 import { scenario, type ScenarioSpec } from '../../engine/scenario';
-import { runAI, baselineAI, answerCmd, actor, type AI } from '../../engine/ai';
+import { runAI, baselineAI, answerCmd, actor, isMultiPrompt, type AI } from '../../engine/ai';
 import { policyFromAI } from '../../engine/driver';
 import { apply } from '../../engine/commands';
 import { legalMoves } from '../../engine/legal';
@@ -152,6 +152,46 @@ describe('Lite opponents: Odion answers them by the rules (tags)', () => {
     p = play(p, 'Dominus Purge');
     expect(p.s.players[1].hand.some((u) => p.s.cards[u].cardId === 'emi-blitzclique')).toBe(false);
   });
+  it('M6: Coulomb Special Summons the real Mech Beast Token to your field, and if it does, searches', () => {
+    const s = scenario({ seed: 5, turn: 2, turnPlayer: 1, me: { fillDeck: true }, opp: { spells: [{ id: 'hideout-in-the-sky-coulomb' }], fillDeck: metaDeck('M6').deck } });
+    const coulomb = s.players[1].field!;
+    let t = apply(s, { type: 'activate', uid: coulomb, effectId: 'm6-coulomb-search' });
+    for (let i = 0; i < 10 && (t.pending || t.window); i++) t = apply(t, t.pending ? answerCmd(t, t.pending.prompt.options[0].value) : { type: 'pass' });
+    expect(fieldMonsters(t, 0).map((m) => m.cardId)).toEqual(['mech-beast-token']);
+    expect(t.cards[fieldMonsters(t, 0)[0].uid].controller).toBe(0);
+    expect(t.players[1].hand.some((u) => t.cards[u].cardId.includes('blitzclique'))).toBe(true);
+  });
+  it('Super Polymerization (Lite, shared): nobody can respond to its activation (engine `noResponses` flag)', () => {
+    const s = scenario({ seed: 5, turn: 2, turnPlayer: 1,
+      me: { fillDeck: true, hand: ['ash-blossom-and-joyous-spring'], field: [{ id: 'divine-serpent-apophis' }], spells: [{ id: 'treasures-of-the-kings' }, { id: 'verdict-of-anubis', faceUp: false }, { id: 'solemn-warning', faceUp: false }, { id: 'dominus-impulse', faceUp: false }, { id: 'apophis-the-serpent', faceUp: false }] },
+      opp: { hand: ['super-polymerization', 'mulcharmy-purulia'], field: [{ id: 'fallen-of-albaz' }], extra: ['titaniklad-the-ash-dragon'], fillDeck: metaDeck('M7').deck } });
+    const sp = s.players[1].hand.find((u) => s.cards[u].cardId === 'super-polymerization')!;
+    let t = apply(s, { type: 'activate', uid: sp, effectId: 'lite-superpoly' });
+    for (let i = 0; i < 5 && t.pending; i++) t = apply(t, answerCmd(t, t.pending.prompt.options[0].value));
+    expect(t.lastError).toBeNull();
+    expect(t.chain[t.chain.length - 1]?.noResponses).toBe(true);
+    expect(legalMoves(t, 0).map((m) => m.kind)).toEqual(['pass']);
+  });
+  it('M8: under Magical Meltdown, Verdict of Anubis cannot negate Invocation - "Sword"; Dominus Impulse negates its effect', () => {
+    const board = (resp: string) => scenario({ seed: 5, turn: 2, turnPlayer: 1,
+      me: { fillDeck: true, spells: [{ id: 'treasures-of-the-kings' }, { id: 'verdict-of-anubis', faceUp: false }, { id: 'solemn-warning', faceUp: false }, { id: 'solemn-judgment', faceUp: false }, { id: resp, faceUp: false }] },
+      opp: { hand: ['invocation-sword'], spells: [{ id: 'magical-meltdown' }], field: [{ id: 'aleister-the-reminiscent' }], banished: ['aiwass-divine-spirit-of-the-law'], extra: ['invoked-sorath'], fillDeck: metaDeck('M8').deck } });
+    const op = liteOpponent('M8')!;
+    const run = (resp: string, card: string) => {
+      const s = board(resp);
+      const sword = s.players[1].hand.find((u) => s.cards[u].cardId === 'invocation-sword')!;
+      let p = start(apply(s, { type: 'activate', uid: sword, effectId: 'm8-sword' }), policyFromAI(op.createAI()));
+      for (let i = 0; i < 5 && p.s.pending && p.s.pending.prompt.player === 1; i++) p = { ...p, s: apply(p.s, op.ai.decide(p.s, 1)) };
+      expect(p.s.chain[p.s.chain.length - 1]?.effectId).toBe('m8-sword');
+      return play(p, card);
+    };
+    const v = run('dominus-purge', 'Verdict of Anubis (Set)');
+    expect(v.s.events.some((e) => e.t === 'resolve' && e.effectId === 'm8-sword' && !e.negated)).toBe(true);
+    expect(fieldMonsters(v.s, 1).some((m) => m.cardId === 'invoked-sorath')).toBe(true);
+    const d = run('dominus-impulse', 'Dominus Impulse (Set)');
+    expect(d.s.events.some((e) => e.t === 'resolve' && e.effectId === 'm8-sword' && e.negated)).toBe(true);
+    expect(fieldMonsters(d.s, 1).some((m) => m.cardId === 'invoked-sorath')).toBe(false);
+  });
   it('M7: Solemn Warning negates Branded Fusion (it includes a Special Summon)', () => {
     const op = liteOpponent('M7')!;
     let p = start(withOpp('M7', ['aluber-the-jester-of-despia', 'mulcharmy-purulia'], { spells: [{ id: 'solemn-warning', faceUp: false }] }), policyFromAI(op.createAI()));
@@ -182,7 +222,7 @@ describe('Lite opponents: robustness', () => {
   function randomOdion(seed: { v: number }): AI {
     const rnd = () => { seed.v = (seed.v * 1103515245 + 12345) & 0x7fffffff; return seed.v / 0x7fffffff; };
     return { id: 'random', decide(s, p) {
-      if (s.pending) { const pr = s.pending.prompt; if (pr.max > 1 || pr.min !== 1) return answerCmd(s, pr.options.slice(0, Math.min(pr.options.length, Math.max(pr.min, 1))).map((o) => o.value)); return answerCmd(s, pr.options[Math.floor(rnd() * pr.options.length)].value); }
+      if (s.pending) { const pr = s.pending.prompt; if (isMultiPrompt(pr)) return answerCmd(s, pr.options.slice(0, Math.min(pr.options.length, Math.max(pr.min, 1))).map((o) => o.value)); return answerCmd(s, pr.options[Math.floor(rnd() * pr.options.length)].value); }
       const mv = legalMoves(s, p).filter((m) => m.kind !== 'position');
       const act = mv.filter((m) => m.kind !== 'phase' && m.kind !== 'pass');
       if (act.length && rnd() < 0.6) return act[Math.floor(rnd() * act.length)].cmd;

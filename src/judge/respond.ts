@@ -8,13 +8,14 @@
 import '../engine';
 import { apply, specialSummon } from '../engine/commands';
 import { legalMoves } from '../engine/legal';
-import { toGY } from '../engine/state';
+import { toGY, currentAtk, log } from '../engine/state';
 import type { GameState } from '../engine/types';
 import type { BoardSpec, JudgeRespondDrill } from '../content/types';
 import { action, addNamed, logOnly, selfToGY } from '../puzzles/actions';
 import { buildBoard, cardIdOf, type BuildOptions } from '../puzzles/board';
 import { declared, drillAnswer, drillMove, history, settleDrill, type EngineDrill, type ScriptStep } from '../puzzles/drill';
-import { A, inherentSummon, moveStep, oppUid, step } from '../puzzles/oppActions';
+import { A, inherentSummon, moveStep, oppUid, step, superPolyAction, discardFiller } from '../puzzles/oppActions';
+import { isMultiPrompt } from '../engine/ai';
 
 const J = {
   raggedRecords: action({ id: 'ragged-records', card: 'Ragged Records of Rites', kind: 'spell', from: ['hand'], tags: ['search'], label: 'Reveal "Light and Darkness Ritual": add 1 monster that mentions it from your Deck (Griffoh)', resolve: addNamed('Griffoh') }),
@@ -22,6 +23,21 @@ const J = {
   zeroQuick: action({ id: 'zero-quick', card: 'Sky Striker Ace = Zero', kind: 'quick', from: ['field'], tags: ['specialSummon', 'ssFromDeck', 'ssFromGY', 'destroy'], label: '(Quick Effect) Tribute this card (cost): Special Summon Sky Striker Ace - Raye and Roze from your Deck/GY, then destroy 1 card', activate: selfToGY, resolve: logOnly('Raye and Roze are Special Summoned (not simulated in this drill)') }),
   hallowedAzamina: action({ id: 'hallowed-azamina', card: 'The Hallowed Azamina', kind: 'spell', from: ['hand'], tags: ['specialSummon', 'fusionSummon'], label: 'Send "Deception of the Sinful Spoils" (cost): Special Summon Azamina Ilia Silvia from your Extra Deck (treated as a Fusion Summon)', activate: (ctx) => { const u = ctx.s.players[1].stz.find((x) => x && ctx.s.cards[x].cardId === cardIdOf('Deception of the Sinful Spoils')); if (u) toGY(ctx.s, u, { byPlayer: 1 }); }, resolve: logOnly('Azamina Ilia Silvia is Special Summoned (not simulated in this drill)') }),
   kewlTuneSynchro: action({ id: 'kewl-tune-synchro', card: 'Kewl Tune Synchro', kind: 'spell', from: ['hand'], tags: ['search', 'synchroSummon'], label: 'Add 1 "Kewl Tune" card from your Deck (Kewl Tune Mix), then you can Synchro Summon', resolve: addNamed('Kewl Tune Mix') }),
+  /** Damage Step, before damage calculation: an ATK-changing Quick-Play Spell (sent card: a monster, so your Traps may respond). */
+  dropletDamage: action({
+    id: 'droplet-damage-step', card: 'Forbidden Droplet', kind: 'spell', from: ['hand'], speed: 2, damageStep: true, tags: [],
+    label: 'Send 1 other card from your hand to the GY (a monster card); choose 1 Effect Monster your opponent controls (The Man with the Mark): until the end of this turn its ATK is halved, also its effects are negated',
+    activate: discardFiller,
+    resolve: (ctx) => {
+      const s = ctx.s;
+      const man = s.players[0].mmz.find((u) => u && s.cards[u].cardId === 'the-man-with-the-mark');
+      if (!man) return;
+      const half = Math.floor(currentAtk(s, man) / 2);
+      s.cards[man].atkMod -= half;
+      s.cards[man].negated = 'turn';
+      log(s, `The Man with the Mark: ATK halved (−${half}) and effects negated until the end of the turn`);
+    },
+  }),
   reginaHand: action({ id: 'regina-hand', card: 'Elfnote Regina', kind: 'quick', from: ['hand'], tags: ['specialSummon'], label: '(Quick Effect, in hand) Send 1 other "Elfnote" card from your face-up field to the GY (cost): Special Summon this card', activate: (ctx) => { const u = oppUid(ctx.s, 'Elfnote Lucina', 'hand') ?? ctx.s.players[1].mmz.find((x) => x && ctx.s.cards[x].cardId === 'elfnote-lucina'); if (u) toGY(ctx.s, u, { byPlayer: 1 }); }, resolve: (ctx) => { specialSummon(ctx, ctx.card.uid, { position: 'attack' }); } }),
 };
 
@@ -40,6 +56,7 @@ export const RESPOND_ENGINE: Record<string, RespondEng> = {
   'jb-resp-02': { opts: { opp: { deck: ['skull-archfiend-of-chaos'] } }, script: [step('ms', A.mindShuffleSearch)] },
   'jb-resp-03': { setup: mut((s) => inherentSummon(s, 'Black Chaos', (st) => { const u = oppUid(st, 'Black Luster Soldier - Soldier of Light and Darkness', 'hand'); if (u) toGY(st, u); }, 'black-chaos-procedure', 'Opponent: Special Summon Black Chaos by its own procedure. No Chain is started.')) },
   'jb-resp-04': { opts: { opp: { deck: ['kewl-tune-reco'] } }, script: [step('cue', A.cueSummon)] },
+  'jb-resp-05': { opts: { opp: { hand: ['super-polymerization'] } }, script: [step('superpoly', superPolyAction('Fallen of Albaz', 'The Man with the Mark'))] },
   'jb-resp-06': { opts: { opp: { hand: ['invocation-sword'] } }, script: [step('sword', J.invocationSword)] },
   'jb-resp-07': { setup: mut((s) => { s.window = { kind: 'quick', player: 1, passes: 0 }; }), script: [step('zero', J.zeroQuick)] },
   'jb-resp-08': { opts: { opp: { hand: ['harpies-feather-duster'] } }, script: [moveStep('harpies', "Harpie's Feather Duster:")] },
@@ -50,6 +67,21 @@ export const RESPOND_ENGINE: Record<string, RespondEng> = {
   'jb-resp-13': {
     board: (b) => ({ ...b, opp: { ...b.opp, monsters: [{ card: 'Aiwass, Divine Spirit of the Law', zone: 'M3', position: 'atk', summonedBy: 'special', summonedThisTurn: true }] } }),
     opts: { opp: { deck: ['aleister-the-reminiscent'] } }, script: [step('aiwass', A.aiwassSearch)],
+  },
+  'jb-resp-14': {
+    // Their Diabellstar attacks your The Man with the Mark; in the Damage Step (turn player first) they activate the Spell.
+    opts: { opp: { hand: ['forbidden-droplet'] } },
+    setup: (s) => {
+      const dia = s.players[1].mmz.find((u) => u && s.cards[u].cardId === 'diabellstar-the-black-witch')!;
+      const man = s.players[0].mmz.find((u) => u && s.cards[u].cardId === 'the-man-with-the-mark')!;
+      let t = apply(s, { type: 'attack', uid: dia, target: man });
+      t = apply(t, { type: 'pass' }); // you pass in the Battle Step
+      // Both passed: the Damage Step starts. The engine only opens its window when someone holds a legal activation, and
+      // a scripted action is not a listed move, so the window is opened here (turn player first) exactly as the engine does.
+      if (t.battle) { t.battle.stage = 'damage'; t.battle.dsOffered = true; t.window = { kind: 'attack', player: 1, passes: 0 }; log(t, 'Damage Step (before damage calculation)'); }
+      return t;
+    },
+    script: [step('droplet', J.dropletDamage, (s) => s.battle?.stage === 'damage')],
   },
   'jb-resp-15': {
     opts: { opp: { hand: [] } },
@@ -78,8 +110,6 @@ export const RESPOND_ENGINE: Record<string, RespondEng> = {
 };
 /** Respond drills the engine cannot set up faithfully (answer key checked as text only). */
 export const RESPOND_TEXT_ONLY: Record<string, string> = {
-  'jb-resp-05': 'Super Polymerization\'s "no responses" needs an engine primitive (docs/ENGINE_REQUESTS.md).',
-  'jb-resp-14': 'Damage Step activation windows are not modeled by the engine (docs/ENGINE_REQUESTS.md).',
   'jb-resp-20': 'A three-link Mitsurugi chain (Prayers → your Impulse → Great Purification) is not set up in the engine.',
 };
 
@@ -112,7 +142,7 @@ export function engineVerdict(q: JudgeRespondDrill, card: string): { canActivate
       const p = s.pending.prompt;
       // Aim at the card that acts when asked for a target; otherwise the first option.
       const pref = p.options.find((o) => o.label === q.declared.card) ?? p.options[0];
-      s = drillAnswer(s, p.max > 1 || p.min !== 1 ? [pref, ...p.options.filter((o) => o !== pref)].slice(0, Math.max(p.min, 1)).map((o) => o.value) : pref.value, d);
+      s = drillAnswer(s, isMultiPrompt(p) ? [pref, ...p.options.filter((o) => o !== pref)].slice(0, Math.max(p.min, 1)).map((o) => o.value) : pref.value, d);
       continue;
     }
     if (s.window && s.window.player === 0) { s = drillMove(s, { type: 'pass' }, d); continue; }

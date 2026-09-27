@@ -1,7 +1,7 @@
 import type { Command, GameState, Prompt } from './types';
 import { apply, isOpen } from './commands';
 import { legalMoves, type LegalMove } from './legal';
-import type { AI } from './ai';
+import { answerIsStuck, answerCmd, defaultAnswer, validAnswer, type AI } from './ai';
 
 /**
  * A deterministic opponent policy for player 1 (scripted puzzles/checks use this shape; full AIs implement `AI` from ./ai
@@ -15,8 +15,7 @@ export interface OpponentPolicy {
   choose(s: GameState, prompt: Prompt): unknown;
 }
 
-const firstAnswer = (p: Prompt) => (p.max > 1 || p.min !== 1 ? p.options.slice(0, Math.max(p.min, 1)).map((o) => o.value) : p.options[0].value);
-export const passivePolicy: OpponentPolicy = { id: 'passive', act: () => null, choose: (_s, p) => firstAnswer(p) };
+export const passivePolicy: OpponentPolicy = { id: 'passive', act: () => null, choose: (_s, p: Prompt) => defaultAnswer(p) };
 
 /** Adapt an `AI` (decide(state, player) -> Command) to the driver's policy shape for player 1. */
 export function policyFromAI(ai: AI): OpponentPolicy {
@@ -44,7 +43,12 @@ export function settle(state: GameState, policy: OpponentPolicy = passivePolicy,
   while (guard++ < 600) {
     if (s.result) return s;
     if (s.pending) {
-      if (s.pending.prompt.player === 1) { const ans = policy.choose(s, s.pending.prompt); s = apply(s, { ...s.pending.cmd, choices: [...(s.pending.cmd.choices ?? []), ans] } as Command); continue; }
+      if (s.pending.prompt.player === 1) {
+        // A policy whose answer keeps being rejected is replaced by an answer the engine accepts (no endless loop).
+        const stuck = answerIsStuck(s, 1) ? validAnswer(s) : null;
+        s = apply(s, stuck ?? answerCmd(s, policy.choose(s, s.pending.prompt)));
+        continue;
+      }
       return s;
     }
     if (s.window) {

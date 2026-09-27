@@ -10,7 +10,10 @@ What the deterministic engine (`src/engine`) supports, how it models it, and wha
   Effects are TypeScript functions that call `ctx.choose(...)`;
   a missing decision returns a `pending` prompt and the same command is re-issued with the answer appended
   (deterministic re-execution: undo, replay and puzzles come for free). Prompts carry the player who must answer (the
-  opponent answers its own choices, e.g. Dominus Spark's "your opponent can Special Summon").
+  opponent answers its own choices, e.g. Dominus Spark's "your opponent can Special Summon"). `ctx.chooseMany` prompts
+  are flagged `multi` (their answer is a list, even for "choose 1"); a rejected answer re-asks the same prompt with the
+  reason and a `rejected` count, and the AI drivers switch to the engine's `validAnswer` after 2 rejections, so no
+  answerer can loop.
 - `GameState`: two players (LP, Deck, hand, GY, banished, Extra Deck, 5 Main Monster Zones, 5 Spell & Trap Zones,
   Field Zone, 2 Pendulum Zones), 2 shared Extra Monster Zones, the Chain, the priority window, pending triggers, the
   Summon in progress, delayed End Phase actions, an event log and a seeded RNG.
@@ -73,7 +76,7 @@ performed "immediately after this effect resolves" follow §4a.
 | Link Summon | Link Rating arithmetic (a Link Monster material counts as 1 or its rating), EMZ / linked-zone placement, per-card material filters |
 | Fusion Summon by effect (`performFusionSummon`) and by procedure | material requirements per card (`registerFusion`) |
 | Ritual Summon by effect (`performRitualSummon`) | "equal" or "equal or exceed" Levels, Tribute from hand/field, optional GY banish (for Light and Darkness Ritual) |
-| Pendulum Summon | kept from V2 (no Pendulum card in the Odion list) |
+| Pendulum Summon | kept from the pre-V3 engine (no Pendulum card in the Odion list; M3 uses Pendulum-Zone effects) |
 | Material text parser | "2 Level 4 monsters", "1 Tuner + 1+ non-Tuner monsters", "2 Effect Monsters", "2 monsters, except Tokens", "2 non-Link Monsters", "1 Normal Monster"… Anything else must be registered explicitly |
 | Traps | Set; cannot be activated the turn they were Set unless allowed (Apophis the Serpent's Set card, Temple of the Kings once per turn, Solemn Accusation by revealing another Set Trap); activation from the hand where the card allows it (Infinite Impermanence, Dominus cards, Songs of the Dominators, Evenly Matched); Normal / Continuous / Counter |
 | Trap Monsters | Apophis the Serpent / Swamp Deity, Embodiment of Apophis: Special Summon themselves as Normal Monsters (Main Monster Zone, printed stats), still Trap Cards (Continuous Traps you control, counted by Verdict of Anubis, destroyed by Harpie's Feather Duster), go to the GY as Traps |
@@ -152,4 +155,4 @@ the June Pride / Masquerena Summon when it comes from the only effect on the Cha
 | The Winged Dragon of Ra - Sphere Mode | control return in the End Phase of the next turn, its Tribute effect, "cannot be targeted for attacks" |
 | Pot of Prosperity | the rest go to the bottom in excavation order |
 | Crossout Designator | continuous effects of cards of that name that arrive later in the turn |
-| Cards of the meta decks (M1–M8) | card data only until the Stage 2 modules (`src/engine/effects/opp/<deck>/`) implement them; the Library shows each card's support level |
+| Cards of the meta decks (M1–M8) | M1–M3 (Full): every card their lines use is real engine code (`src/engine/effects/opp/<deck>/`); M4–M8 (Lite): simplified effects with correct tags on the real cards (`src/opponents/lite/`), secondary clauses listed per card in the Library ("lite: …"); the remaining cards of those lists are data only |

@@ -3,7 +3,7 @@
  * handles shuffles), no search deeper than 1 ply (the greedy fallback), fast enough for a phone.
  */
 import type { Command, GameState, PlayerId } from '../../engine/types';
-import { answerCmd, type AI } from '../../engine/ai';
+import { answerCmd, isMultiPrompt, type AI } from '../../engine/ai';
 import { isOpen } from '../../engine/commands';
 import { answerPrompt } from './decisions';
 import { openMove } from './plan';
@@ -16,7 +16,7 @@ export function decide(s: GameState, p: PlayerId): Command {
     if (pr.player !== p) return { type: 'pass' };
     if (s.pending.error) {
       // My preferred answer was illegal: fall back to the last option ("Do not …" for optional prompts).
-      const multi = pr.max > 1 || pr.min !== 1;
+      const multi = isMultiPrompt(pr);
       return answerCmd(s, multi ? pr.options.slice(-Math.max(pr.min, 1)).map((o) => o.value) : pr.options[pr.options.length - 1].value);
     }
     return answerCmd(s, answerPrompt(s, p, pr));

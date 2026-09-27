@@ -26,12 +26,12 @@ export function MatchView(props: { match: MatchState; onChange: (m: MatchState) 
   const header = (
     <section className="panel-strong relative mb-4 overflow-hidden">
       {oppArt(m.opponent) && <CardArt cardId={oppArt(m.opponent)} className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.35} fade />}
-      <div className="relative flex flex-wrap items-center justify-between gap-3 p-4">
-        <div>
+      <div className="relative flex items-center justify-between gap-3 p-3 sm:p-4">
+        <div className="min-w-0">
           <div className="eyebrow">{props.title ?? 'Best of 3'}</div>
-          <div className="font-display text-2xl text-ink-100">vs {opp.name} <span className={`align-middle ${opp.fidelity === 'lite' ? 'chip-warn' : 'chip-lapis'} chip chip-sm`}>{opp.fidelity === 'lite' ? 'Lite' : 'Full'}</span></div>
+          <div className="truncate font-display text-xl text-ink-100 sm:text-2xl">vs {opp.name} <span className={`align-middle ${opp.fidelity === 'lite' ? 'chip-warn' : 'chip-lapis'} chip chip-sm`}>{opp.fidelity === 'lite' ? 'Lite' : 'Full'}</span></div>
         </div>
-        <div className="text-right"><div className="label">Match score</div><div className="font-display text-3xl tabular-nums text-ink-100">{wins(m, 0)} – {wins(m, 1)}</div></div>
+        <div className="shrink-0 text-right"><div className="label">Score</div><div className="font-num text-2xl text-ink-100 sm:text-3xl" aria-label={`Match score ${wins(m, 0)} to ${wins(m, 1)}`}>{wins(m, 0)} – {wins(m, 1)}</div></div>
       </div>
       {m.games.length > 0 && <div className="relative flex flex-wrap gap-1.5 px-4 pb-3">{m.games.map((g) => <span key={g.n} className={`chip chip-sm ${g.winner === 0 ? 'chip-good' : g.winner === 1 ? 'chip-bad' : ''}`}>G{g.n}: {g.winner === 0 ? 'W' : g.winner === 1 ? 'L' : 'D'} · you {g.first === 0 ? '1st' : '2nd'} · {g.turns} turns</span>)}</div>}
     </section>
@@ -55,7 +55,7 @@ export function MatchView(props: { match: MatchState; onChange: (m: MatchState) 
       <div className="space-y-4">
         {header}
         <section className="panel p-5">
-          <h2 className={`font-display text-3xl ${won ? 'text-emerald-200' : m.winner === 1 ? 'text-rose-200' : 'text-ink-100'}`}>{won ? 'Match won' : m.winner === 1 ? 'Match lost' : 'Match drawn'} {score(m)}</h2>
+          <h2 className={`font-display text-3xl ${won ? 'text-emerald-200' : m.winner === 1 ? 'text-rose-200' : 'text-ink-100'}`}>{won ? 'Match won' : m.winner === 1 ? 'Match lost' : 'Match drawn'} <span className="font-num">{score(m)}</span></h2>
           <table className="mt-3 w-full text-left text-sm">
             <thead className="text-ink-400"><tr><th className="py-1">Game</th><th>You went</th><th>Result</th><th>Turns</th><th>Missed</th><th>Your side</th></tr></thead>
             <tbody>{m.games.map((g) => <tr key={g.n} className="border-t border-white/5"><td className="py-1.5">{g.n}</td><td>{g.first === 0 ? 'first' : 'second'}</td><td>{g.winner === 0 ? 'Win' : g.winner === 1 ? 'Loss' : 'Draw'} <span className="text-ink-400">({g.reason})</span></td><td className="tabular-nums">{g.turns}</td><td className="tabular-nums">{g.missed}</td><td className="text-xs text-ink-300">{Object.keys(g.userSide.in).length ? `+${Object.values(g.userSide.in).reduce((a, b) => a + b, 0)}` : '—'}</td></tr>)}</tbody>

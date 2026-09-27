@@ -45,7 +45,7 @@ export default function DeckEditor() {
           const n = deckSize(deck[z]);
           const bad = z === 'main' ? n < 40 || n > 60 : n > 15;
           return (
-            <section key={z} className="panel p-3" aria-label={ZONE_NAME[z]}>
+            <section key={z} className="panel min-w-0 p-3" aria-label={ZONE_NAME[z]}>
               <div className="flex items-center justify-between px-1.5 pb-2 pt-1"><h2 className="font-display text-lg text-ink-100">{ZONE_NAME[z]}</h2><span className={`font-num text-sm ${bad ? 'text-rose-300' : 'text-ink-300'}`}>{n}{z === 'main' ? '/40–60' : '/15'}</span></div>
               {entries.length ? <ul className="space-y-0.5">{entries.map(([id, c]) => <Row key={id} zone={z} id={id} n={c} />)}</ul> : <div className="px-2 py-6 text-center text-sm text-ink-400">Empty. Add cards below.</div>}
             </section>
@@ -55,7 +55,7 @@ export default function DeckEditor() {
       <section className="panel p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-lg text-ink-100">Add cards</h2><label className="relative min-w-[14rem] flex-1"><span className="sr-only">Search known cards</span><Icon name="search" size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" /><input className="input !py-2.5 pl-10 text-sm" placeholder="Search known cards…" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
         {cards.length === 0 ? <EmptyState icon="search" title="No card matches" className="mt-3 !shadow-none" /> : (
-          <ul className="mt-3 grid gap-x-3 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">{cards.map((c) => { const z: Zone = isExtraDeckCard(c) ? 'extra' : 'main'; const full = total(c.id) >= limit(c.id); return (
+          <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-3 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">{cards.map((c) => { const z: Zone = isExtraDeckCard(c) ? 'extra' : 'main'; const full = total(c.id) >= limit(c.id); return (
             <li key={c.id} className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-white/[0.04]"><CardTile cardId={c.id} size="xs" static /><span className="min-w-0 flex-1"><span className="block truncate text-sm text-ink-100">{c.name}</span>{c.banStatus && <span className="text-2xs font-semibold uppercase tracking-wider text-amber-300">{c.banStatus}</span>}</span><button className="btn-ghost btn-sm !px-2.5" disabled={full} onClick={() => setCount(z, c.id, (deck[z][c.id] ?? 0) + 1)}><Icon name="plus" size={13} />{z}</button><button className="btn-quiet btn-sm !px-2.5" disabled={full} onClick={() => setCount('side', c.id, (deck.side[c.id] ?? 0) + 1)}><Icon name="plus" size={13} />side</button></li>); })}</ul>
         )}
       </section>

@@ -10,13 +10,22 @@ import { Icon, type IconName } from './Icon';
 import { href } from '../router';
 
 /** Screen title block. With `art`, becomes a hero with the card's artwork fading in on the right. */
+/**
+ * Display titles (Marcellus) with their numbers in Plex: Marcellus draws "1" like "I" and "0" like "O" ("Round 1",
+ * "Locals #652", "0–2"). Strings only; other nodes are returned unchanged.
+ */
+export function numerals(title: ReactNode): ReactNode {
+  if (typeof title !== 'string' || !/\d/.test(title)) return title;
+  return title.split(/(\d[\d,.]*)/).map((part, i) => (/^\d/.test(part) ? <span key={i} className="font-num">{part}</span> : part));
+}
+
 export function PageHeader(props: { eyebrow?: ReactNode; title: ReactNode; subtitle?: ReactNode; art?: string; actions?: ReactNode; children?: ReactNode; compact?: boolean; className?: string }) {
   if (!props.art) {
     return (
       <header className={`rise ${props.className ?? ''}`}>
         {props.eyebrow && <div className="eyebrow">{props.eyebrow}</div>}
         <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <h1 className={`font-display ${props.compact ? 'text-2xl' : 'text-3xl sm:text-[2.125rem]'} leading-tight text-ink-100`}>{props.title}</h1>
+          <h1 className={`font-display ${props.compact ? 'text-2xl' : 'text-3xl sm:text-[2.125rem]'} leading-tight text-ink-100`}>{numerals(props.title)}</h1>
           {props.actions && <div className="flex flex-wrap gap-2">{props.actions}</div>}
         </div>
         {props.subtitle && <p className="mt-2 max-w-2xl text-base text-ink-300">{props.subtitle}</p>}
@@ -30,7 +39,7 @@ export function PageHeader(props: { eyebrow?: ReactNode; title: ReactNode; subti
       <div className="hero-scrim absolute inset-0" />
       <div className={`relative ${props.compact ? 'p-5' : 'p-6 sm:p-8'}`}>
         {props.eyebrow && <div className="eyebrow">{props.eyebrow}</div>}
-        <h1 className={`mt-1.5 max-w-xl font-display ${props.compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-[2.5rem]'} leading-[1.1] text-ink-100`}>{props.title}</h1>
+        <h1 className={`mt-1.5 max-w-xl font-display ${props.compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-[2.5rem]'} leading-[1.1] text-ink-100`}>{numerals(props.title)}</h1>
         {props.subtitle && <p className="mt-2 max-w-xl text-base text-ink-200">{props.subtitle}</p>}
         {props.children}
         {props.actions && <div className="mt-5 flex flex-wrap gap-2">{props.actions}</div>}
@@ -46,7 +55,7 @@ export function Section(props: { title?: ReactNode; eyebrow?: ReactNode; action?
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
             {props.eyebrow && <div className="eyebrow">{props.eyebrow}</div>}
-            {props.title && <h2 className="font-display text-xl text-ink-100 sm:text-2xl">{props.title}</h2>}
+            {props.title && <h2 className="font-display text-xl text-ink-100 sm:text-2xl">{numerals(props.title)}</h2>}
           </div>
           {props.action}
         </div>
@@ -57,7 +66,7 @@ export function Section(props: { title?: ReactNode; eyebrow?: ReactNode; action?
 }
 
 /** A pressable tile with card art on the right: navigation cards, modes, matchups, puzzles. */
-export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string; href?: string; onClick?: () => void; i?: number; meta?: ReactNode; badge?: ReactNode; minH?: string; disabled?: boolean; className?: string; ariaLabel?: string }) {
+export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string; href?: string; onClick?: () => void; i?: number; meta?: ReactNode; badge?: ReactNode; minH?: string; disabled?: boolean; className?: string; ariaLabel?: string; /** A choice tile that is currently chosen (lapis ring + check; aria-pressed). */ selected?: boolean }) {
   const body = (
     <>
       {props.art && <CardArt cardId={props.art} className="absolute inset-y-0 right-0 h-full w-1/2 transition-transform duration-500 ease-out group-hover:scale-[1.04]" opacity={0.5} />}
@@ -65,17 +74,17 @@ export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string
       <div className="relative flex h-full flex-col">
         <div className="flex items-start justify-between gap-2">
           <div className="font-display text-lg leading-snug text-ink-100">{props.title}</div>
-          {props.badge}
+          <span className="flex shrink-0 items-center gap-1.5">{props.badge}{props.selected && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-lapis-500 text-on-accent" aria-hidden><Icon name="check" size={14} strokeWidth={2.6} /></span>}</span>
         </div>
         {props.sub && <div className="mt-1 max-w-[70%] text-sm leading-snug text-ink-300">{props.sub}</div>}
         {props.meta && <div className="mt-auto pt-3">{props.meta}</div>}
       </div>
     </>
   );
-  const cls = `tile group rise block p-4 ${props.minH ?? 'min-h-[8rem]'} ${props.disabled ? 'pointer-events-none opacity-60' : ''} ${props.className ?? ''}`;
+  const cls = `tile group rise block p-4 ${props.minH ?? 'min-h-[8rem]'} ${props.disabled ? 'pointer-events-none opacity-60' : ''} ${props.selected ? '![box-shadow:0_0_0_2px_rgb(var(--lapis-400)),var(--shadow-2)]' : ''} ${props.className ?? ''}`;
   const style = { ['--i' as string]: props.i ?? 0 };
   if (props.href) return <a href={props.href} className={cls} style={style} aria-label={props.ariaLabel}>{body}</a>;
-  return <button type="button" onClick={props.onClick} className={`${cls} w-full`} style={style} disabled={props.disabled} aria-label={props.ariaLabel}>{body}</button>;
+  return <button type="button" onClick={props.onClick} className={`${cls} w-full`} style={style} disabled={props.disabled} aria-label={props.ariaLabel} aria-pressed={props.selected === undefined ? undefined : props.selected}>{body}</button>;
 }
 
 export function EmptyState(props: { icon?: IconName; title: ReactNode; body?: ReactNode; action?: ReactNode; className?: string }) {

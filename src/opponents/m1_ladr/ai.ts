@@ -13,7 +13,7 @@
  */
 import { getCard, mentions } from '../../cards';
 import type { AI } from '../../engine/ai';
-import { answerCmd } from '../../engine/ai';
+import { answerCmd, isMultiPrompt } from '../../engine/ai';
 import { legalMoves, type LegalMove } from '../../engine/legal';
 import { isOpen } from '../../engine/commands';
 import type { ChainLink, Command, GameState, PlayerId, Prompt } from '../../engine/types';
@@ -360,9 +360,8 @@ function respond(c: C): LegalMove | null {
 // =================================================================================================================
 // Prompt answers
 // =================================================================================================================
-const MULTI = new Set<string>([T.bcBanish, T.skullTargets, T.celticDiscard, T.hallowedSend, T.soulsDrawCost, T.firewallTargets, T.abaoBottom]);
-const MULTI_RE = [/^Tribute monsters whose total Levels/, /^Choose the \d+ card\(s\) you keep/, /^Choose materials for/, /^Tribute \d+ monsters? for/, /^Target 2 face-up monsters/, /^Target up to/, /^Banish \d+ cards/, /^Discard \d+ cards/, /^Negate the effects of up to/];
-function isMulti(p: Prompt): boolean { return MULTI.has(p.title) || MULTI_RE.some((r) => r.test(p.title)) || p.max > 1 || p.min !== 1; }
+// Multi-selects (`ctx.chooseMany`, including "choose 1 of these" ones) are flagged by the engine (Prompt.multi).
+const isMulti = (p: Prompt): boolean => isMultiPrompt(p);
 
 const vals = (p: Prompt) => p.options.map((o) => o.value);
 const uidOpts = (p: Prompt) => p.options.filter((o) => typeof o.value === 'string' && !!o.uid).map((o) => o.value as string);

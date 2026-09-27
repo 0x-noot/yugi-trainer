@@ -22,7 +22,8 @@ import { registerProcedure, unregisterProcedure, registerSynchroHandClause, unre
 import {
   createGame, levelOf, addLevelMod, inflictDamage, shieldNextDamage, banish, currentAtk, fieldMonsters, other, toGY, destroy,
 } from '../state';
-import { baselineAI, runAI, actor, answerCmd, defaultAnswer } from '../ai';
+import { baselineAI, runAI, actor, answerCmd, defaultAnswer, isMultiPrompt, guardAI, validAnswer, type AI } from '../ai';
+import { settle } from '../driver';
 import type { Command, GameState, PlayerId } from '../types';
 import type { OpponentPolicy } from '../driver';
 import type { Check } from './index';
@@ -426,5 +427,68 @@ export const requestChecks: Check[] = [
     expectNotContains(gyNames(t, 1), 'Mech Beast Token', 'vanished');
     expectNotContains(handNames(t, 1), 'Mech Beast Token');
   } },
+  // ================================================================================================ 12. prompt shape / rejected answers (Stage 3 #1, #2)
+  { id: 'req-prompt-multi', group: `${G}: prompts`, name: '"Choose 1" multi-selects (chooseMany with min = max = 1) are flagged `multi`: answered with a list; a single value is rejected', run: () => {
+    const eff: EffectDef = { id: 'check:pick-one-of', cardId: 'angel-trumpeter', label: 'Check: choose 1 card in your hand (chooseMany 1..1); discard it', kind: 'ignition', from: ['field'], opt: 'none', tags: [], speed: 1,
+      activate: (ctx) => {
+        const hand = ctx.s.players[ctx.player].hand;
+        const [u] = ctx.chooseMany<string>('Check: discard which card?', hand.map((h) => ({ label: ctx.s.cards[h].cardId, value: h, uid: h })), 1, 1);
+        ctx.data.u = u;
+      },
+      resolve: (ctx) => { toGY(ctx.s, ctx.data.u as string, { byPlayer: ctx.player }); } };
+    register([eff]);
+    try {
+      const s = scenario({ turn: 3, me: { hand: ['gemini-elf', 'terraforming'], field: [{ id: 'angel-trumpeter' }] }, opp: { fillDeck: OPP_DECK } });
+      const at = fieldUid(s, 0, 'angel-trumpeter');
+      let t = apply(s, { type: 'activate', uid: at, effectId: eff.id });
+      const pr = t.pending!.prompt;
+      expectEq([pr.min, pr.max, pr.multi], [1, 1, true], 'min = max = 1, flagged multi');
+      expectTrue(isMultiPrompt(pr), 'isMultiPrompt');
+      expectTrue(Array.isArray(defaultAnswer(pr)), 'the default answer is a list');
+      const single = apply(t, answerCmd(t, pr.options[0].value));
+      expectTrue(!!single.pending?.error, 'a single value is rejected');
+      expectEq(single.pending?.rejected, 1, 'one rejection counted');
+      const again = apply(single, answerCmd(single, pr.options[0].value));
+      expectEq(again.pending?.rejected, 2, 'two rejections in a row');
+      t = apply(again, answerCmd(again, [pr.options[0].value]));
+      expectEq(t.pending, null, 'a list is accepted');
+      expectEq(t.chain.length, 1);
+      // A plain `ctx.choose` prompt is not multi.
+      const one = scenario({ turn: 3, me: { hand: ['terraforming'] }, opp: { fillDeck: OPP_DECK } });
+      const ch = apply(one, { type: 'activate', uid: findUid(one, 0, 'hand', 'terraforming'), effectId: 'terraforming' });
+      if (ch.pending) expectFalse(isMultiPrompt(ch.pending.prompt), 'choose is single');
+    } finally { unregisterEffect(eff.id); }
+  } },
+  { id: 'req-rejected-answer-guard', group: `${G}: prompts`, name: 'A stateless AI that keeps giving a rejected answer cannot loop: after 2 rejections the engine\'s validAnswer answers (guardAI, runAI, the UI driver)', run: () => {
+    const eff: EffectDef = { id: 'check:pick-two-of', cardId: 'angel-trumpeter', label: 'Check: choose exactly 2 cards in your hand; discard them', kind: 'ignition', from: ['field'], opt: 'none', tags: [], speed: 1,
+      activate: (ctx) => { ctx.data.u = ctx.chooseMany<string>('Check: discard which 2 cards?', ctx.s.players[ctx.player].hand.map((h) => ({ label: ctx.s.cards[h].cardId, value: h })), 2, 2); },
+      resolve: (ctx) => { for (const u of ctx.data.u as string[]) toGY(ctx.s, u, { byPlayer: ctx.player }); } };
+    register([eff]);
+    try {
+      const s = scenario({ turn: 2, turnPlayer: 1, opp: { hand: ['gemini-elf', 'terraforming', 'gemini-elf'], field: [{ id: 'angel-trumpeter' }], fillDeck: OPP_DECK }, me: { fillDeck: true } });
+      const at = fieldUid(s, 1, 'angel-trumpeter');
+      let asked = 0;
+      // Stateless and wrong: activates the effect once, then always answers the prompt with ONE card (needs 2).
+      const dumb: AI = { id: 'dumb', decide: (st, p) => {
+        if (st.pending) { asked++; return answerCmd(st, st.pending.prompt.options[0].value); }
+        if (st.window) return { type: 'pass' };
+        if (st.turnPlayer === p && st.chain.length === 0 && !st.events.some((e) => e.t === 'activate' && e.effectId === eff.id)) return { type: 'activate', uid: at, effectId: eff.id };
+        return { type: 'endTurn' };
+      } };
+      const t = runAI(s, { 1: dumb, 0: baselineAI }, 60);
+      expectTrue(asked <= 3, `the AI was asked ${asked} times (no endless loop)`);
+      expectEq(gyNames(t, 1).filter((n) => n !== 'Angel Trumpeter').length, 2, 'the effect resolved with 2 valid picks');
+      // guardAI (every registered opponent AI is wrapped with it) and the UI driver do the same.
+      const guarded = guardAI(dumb);
+      let u = apply(s, { type: 'activate', uid: at, effectId: eff.id });
+      for (let i = 0; i < 2; i++) u = apply(u, guarded.decide(u, 1));
+      expectEq(u.pending?.rejected, 2);
+      const fixed = guarded.decide(u, 1);
+      expectEq(JSON.stringify(fixed), JSON.stringify(validAnswer(u)), 'the guard answers with validAnswer');
+      expectEq(apply(u, fixed).pending, null);
+      const policy: OpponentPolicy = { id: 'dumb', act: () => null, choose: (_st, pr) => pr.options[0].value };
+      const v = settle(apply(s, { type: 'activate', uid: at, effectId: eff.id }), policy);
+      expectEq(v.pending, null, 'settle() recovers too');
+    } finally { unregisterEffect(eff.id); }
+  } },
 ];
-

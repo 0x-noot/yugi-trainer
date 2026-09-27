@@ -1,6 +1,6 @@
 /**
  * The learning path (docs/ODION_PLAN.md §4): Welcome → Ground School → Odion Academy → Core Lines → Gym / Judge →
- * Matchups → (Duel / Locals, Stage 3) → Checkride. Pure: computes each step's progress from the saved progress.
+ * Matchups → Duel & Locals → Checkride. Pure: computes each step's progress from the saved progress.
  */
 import type { Progress } from '../ui/store';
 import { trackProgress } from '../tutorials/lessons';
@@ -19,11 +19,13 @@ export interface PathStep {
   /** 0..1 */
   progress: number;
   detail: string;
-  /** Not built yet (Stage 3). */
+  /** Not available in this build (the Duel & Locals step without the duel module). */
   soon?: boolean;
 }
 export const GYM_TARGET = 20;
 export const JUDGE_TARGET = 60;
+/** Duel & Locals: finish this many duels (any result) and one Locals event. */
+export const DUEL_TARGET = 3;
 
 export function learningPath(p: Progress, opts: { duelAvailable?: boolean } = {}): PathStep[] {
   const gs = trackProgress(p, 'ground');
@@ -36,6 +38,9 @@ export function learningPath(p: Progress, opts: { duelAvailable?: boolean } = {}
   const studied = p.curriculum?.matchupsStudied?.length ?? 0;
   const practiced = p.curriculum?.matchupsPracticed?.length ?? 0;
   const cr = checkrideStatus(p.curriculum?.checkride);
+  const games = p.curriculum?.duelGames ?? 0;
+  const events = p.curriculum?.localsEvents?.length ?? 0;
+  const duelDone = games >= DUEL_TARGET && events >= 1;
   return [
     { id: 'welcome', title: 'Orientation', desc: 'The table, the app, your first action.', route: 'welcome', params: { force: '1' }, done: p.onboarded, progress: p.onboarded ? 1 : 0, detail: p.onboarded ? 'Wings earned' : 'Start here' },
     { id: 'ground', title: 'Returner Ground School', desc: 'What changed since ~2006.', route: gs.next ? 'lesson' : 'academy', params: gs.next ? { id: gs.next.id } : undefined, done: gs.done === gs.total, progress: gs.done / gs.total, detail: `${gs.done}/${gs.total} modules` },
@@ -44,9 +49,11 @@ export function learningPath(p: Progress, opts: { duelAvailable?: boolean } = {}
     { id: 'gym', title: 'Gotcha Gym', desc: 'Respond correctly on their turn.', route: 'gym', done: solved >= GYM_TARGET, progress: Math.min(1, solved / GYM_TARGET), detail: `${solved}/${GOTCHA_PUZZLES.length} puzzles solved` },
     { id: 'judge', title: 'Judge Trainer', desc: 'Rulings and "can I respond?".', route: 'judge', done: ja.answered >= JUDGE_TARGET && ja.pct >= 75, progress: Math.min(1, ja.answered / JUDGE_TARGET), detail: `${ja.answered} answered · ${ja.pct}%` },
     { id: 'matchups', title: 'Matchup Lab', desc: 'The eight decks at your locals.', route: 'matchups', done: studied >= 8 && practiced >= 1, progress: (studied + Math.min(practiced, 3)) / 11, detail: `${studied}/8 studied · ${practiced} practiced` },
-    { id: 'duel', title: 'Duel & Locals', desc: 'Full duels and a 5-round locals.', route: 'sandbox', done: false, progress: 0, detail: opts.duelAvailable ? 'Available' : 'Arrives in Stage 3 (the Sandbox works today)', soon: !opts.duelAvailable },
+    opts.duelAvailable
+      ? { id: 'duel', title: 'Duel & Locals', desc: 'Full duels vs the meta, then a 5-round locals.', route: games >= DUEL_TARGET ? 'locals' : 'duel', done: duelDone, progress: (Math.min(games, DUEL_TARGET) / DUEL_TARGET + Math.min(events, 1)) / 2, detail: `${Math.min(games, DUEL_TARGET)}/${DUEL_TARGET} duels · ${events ? `${events} locals event${events === 1 ? '' : 's'}` : 'no locals yet'}` }
+      : { id: 'duel', title: 'Duel & Locals', desc: 'Full duels and a 5-round locals.', route: 'sandbox', done: false, progress: 0, detail: 'Not in this build (the Sandbox works)', soon: true },
     { id: 'checkride', title: 'Checkride', desc: 'Rules quiz, 3 gotchas, Bo3 vs M1: Locals-ready.', route: 'checkride', done: cr.complete, progress: ((cr.quiz ? 1 : 0) + (cr.puzzles ? 1 : 0) + (cr.bo3 ? 1 : 0)) / 3, detail: cr.complete ? 'Locals-ready ✦' : `${[cr.quiz && 'quiz', cr.puzzles && 'puzzles', cr.bo3 && 'Bo3'].filter(Boolean).join(', ') || 'not started'}` },
   ];
 }
-/** The first step not done (skipping the Stage 3 placeholder). */
+/** The first step not done (skipping an unavailable step). */
 export function nextStep(path: PathStep[]): PathStep { return path.find((s) => !s.done && !s.soon) ?? path[path.length - 1]; }

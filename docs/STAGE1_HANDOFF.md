@@ -3,7 +3,7 @@
 Everything a Stage 2/3/4 agent needs to build on the engine without editing shared files. Contract: `docs/ODION_PLAN.md`.
 Engine scope and judge calls: `RULES_SCOPE.md`. Per-card status: `docs/DECKLIST.md` and the Library (`#/library`).
 
-`yarn typecheck`, `yarn test` (100 rule checks + puzzle seeds + a random-play fuzz) and `yarn build` pass.
+`yarn typecheck`, `yarn test` (100 rule checks at Stage 1, 219 now + puzzle seeds + a random-play fuzz) and `yarn build` pass.
 
 ---
 
@@ -122,6 +122,9 @@ State (`state.ts`): `currentName`, `levelOf`, `attributeOf`, `raceOf`, `original
   `answerCmd(s, value)`, pass with `{ type: 'pass' }`, end with `{ type: 'endTurn' }`. `baselineAI` is the placeholder.
   `runAI(state, { 0?: ai, 1?: ai }, maxSteps)` plays until a human must act (AI vs AI, locals sim).
   The UI driver uses `OpponentPolicy`; adapt an AI with `policyFromAI(ai)`.
+  Stage 4: answer a prompt with a list when `isMultiPrompt(prompt)` (`ctx.chooseMany` sets `prompt.multi`, even for
+  "choose 1"); after 2 rejected answers (`pending.rejected`) the drivers use `validAnswer(state)`; every registered
+  opponent AI is wrapped with `guardAI`.
 - **Opponent registry** (`src/engine/opponents.ts`): `src/opponents/<deck>/index.ts` exports
   `opponent: OpponentModule { id: 'M1', ai, fidelity, deck?, notes? }` (or `opponents: [...]`); it is discovered
   automatically. `opponentFor('M1')` returns it (baseline AI fallback).
@@ -218,8 +221,8 @@ required rulings + extras), `engine.ts`, `generic.ts`.
   Odion list). Book `Odion Fundamentals` and skill `odion-engine` replace the old names.
 - Persisted V2 data is tolerated: a saved deck with unknown card ids falls back to the Odion list; unknown avatar ids
   render blank.
-- Still mentioning the old deck (Stage 2/4 own them): `PRODUCT_SPEC.md`, `CURRICULUM.md`, `ROADMAP.md` and most of the
-  README body (only its deck lines were changed). The removal grep over src, public, docs and README.md is clean for Stage 1 files.
-- `e2e/smoke.spec.ts` was updated to the new ids/placeholders but not run in Stage 1 (Playwright).
+- Stage 4 rewrote `README.md`, `ROADMAP.md` and `PRODUCT_SPEC.md` for V3; the removal grep over the whole repository is
+  clean.
+- `e2e/smoke.spec.ts` and `e2e/duel-locals.spec.ts` run green (Stage 4).
 - UI: new window kinds `summon` and `quick` and move kinds `synchro` / `procedure` appear in `legalMoves`; the current
   GameTable shows them generically ("Response window"). Images: 259 cards × (scan + art) ≈ 94 MB in `public/`.

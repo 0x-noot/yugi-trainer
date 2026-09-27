@@ -9,6 +9,7 @@ import { step, answer, settle, passivePolicy, type OpponentPolicy } from '../dri
 import type { GameState, Prompt, PromptOption } from '../types';
 import { getCard } from '../../cards';
 import { currentName } from '../state';
+import { defaultAnswer, isMultiPrompt } from '../ai';
 
 export interface Player { s: GameState; policy: OpponentPolicy }
 export class CheckError extends Error { constructor(m: string) { super(m); this.name = 'CheckError'; } }
@@ -59,7 +60,8 @@ export function canPlay(p: Player, label: string | RegExp): boolean {
 }
 export function resolvePick(pr: Prompt, pick: Pick): unknown {
   if (Array.isArray(pick)) return pick.map((x) => (typeof x === 'string' || x instanceof RegExp ? matchOption(pr.options, x as string | RegExp) : x));
-  return matchOption(pr.options, pick as string | RegExp);
+  const v = matchOption(pr.options, pick as string | RegExp);
+  return isMultiPrompt(pr) ? [v] : v; // a single pick for a "choose 1" multi-select
 }
 function matchOption(options: PromptOption[], pick: string | RegExp): unknown {
   const o = options.find((x) => (typeof pick === 'string' ? labelOf(x) === pick || x.label === pick : pick.test(labelOf(x))));
@@ -89,7 +91,7 @@ export function opp(...rules: Rule[]): OpponentPolicy {
     },
     choose(_s, prompt) {
       if (queue.length) return resolvePick(prompt, queue.shift()!);
-      return prompt.max > 1 || prompt.min !== 1 ? prompt.options.slice(0, Math.max(prompt.min, 1)).map((o) => o.value) : prompt.options[0].value;
+      return defaultAnswer(prompt);
     },
   };
 }

@@ -5,8 +5,10 @@
  * your hand (possible hand materials through the "Kewl Tune" clause), the Synchro Monsters left in the Extra Deck, the
  * Kewl Tune cards left in the Deck (for Track Maker / Kewl Tune Synchro searches), which once-per-turn effects are
  * spent, and how many of the opponent's cards the material triggers can still remove (Mix: a monster, Reco: a
- * Spell/Trap, Track Maker: any card). It searches Synchro Summons (+ Kewl Tune Synchro activations) to depth 6 and
- * scores the end state with a simple board value. Deterministic: options are explored in a fixed order.
+ * Spell/Trap, Track Maker: any card). It searches Synchro Summons (+ Kewl Tune Synchro activations) up to depth 6 and
+ * scores the end state with a simple board value. Deterministic: options are explored in a fixed order, and each AI
+ * decision gets a fixed node budget with iterative deepening (`planDecision`), so no decision takes more than ~250 ms
+ * on a laptop (before: up to ~2 s on some turn-1 hands).
  */
 import { getCard } from '../../cards';
 import type { GameState, PlayerId } from '../../engine/types';
@@ -54,6 +56,9 @@ export interface AState {
   ed: string[];
   /** Kewl Tune cards in the Deck (card ids, with repeats) that a search can add. */
   deckKT: string[];
+  /** Order-free signatures of `ed` / `deckKT` (interned codes, sorted) kept up to date by applyMove: cheap memo keys. */
+  edSig: string;
+  deckSig: string;
   ktsHand: number;
   ktsLeft: number;
   tmSearch: boolean;
@@ -92,6 +97,13 @@ export function removableTargets(s: GameState, p: PlayerId): AState['tgt'] {
   return { mon, st, any: allFieldCards(s, o).length };
 }
 
+// Memo keys: card ids interned to one-character codes (the codes only ever serve as equality keys, never as an order that
+// could change a decision, so the interning order does not matter).
+const CODE = new Map<string, string>();
+function code(id: string): string { let c = CODE.get(id); if (c === undefined) { c = String.fromCharCode(0x100 + CODE.size); CODE.set(id, c); } return c; }
+const sig = (ids: string[]) => ids.map(code).sort().join('');
+const removeOne = (sg: string, ch: string) => { const i = sg.indexOf(ch); return i < 0 ? sg : sg.slice(0, i) + sg.slice(i + 1); };
+
 /** Build the abstract state from the real one. `extra` lets callers apply hypothetical changes first. */
 export function abstractState(s: GameState, p: PlayerId, extra: { handAdd?: string[]; handRemove?: string[]; fieldAdd?: string[]; fieldRemove?: string[]; adds?: number[]; ktsUsed?: number } = {}): AState {
   const ps = s.players[p];
@@ -107,7 +119,7 @@ export function abstractState(s: GameState, p: PlayerId, extra: { handAdd?: stri
   const ktsUsedNow = ps.activatedNames.filter((n) => n === 'Kewl Tune Synchro').length + (extra.ktsUsed ?? 0);
   const tunerOnly = !!ps.flags.turnMem['m2:tunerOnly'];
   return {
-    field, handT, ed, deckKT,
+    field, handT, ed, deckKT, edSig: sig(ed), deckSig: sig(deckKT),
     ktsHand: handIds.filter((u) => s.cards[u].cardId === ID.KTS).length,
     ktsLeft: Math.max(0, 2 - ktsUsedNow),
     tmSearch: !usedHopt(s, p, ID.TM, 'search'),
@@ -145,10 +157,10 @@ function reqOk(id: string, mats: Mon[]): boolean {
 }
 function uniq<T>(xs: T[]): T[] { return [...new Set(xs)]; }
 
-export function movesOf(st: AState, ownTurn: boolean): AMove[] {
+export function movesOf(st: AState, ownTurn: boolean, firstOnly = false): AMove[] {
   const out: AMove[] = [];
   if (ownTurn && st.ktsHand > 0 && st.ktsLeft > 0) for (const id of uniq(st.deckKT).filter((x) => x !== ID.KTS)) out.push({ t: 'kts', add: id });
-  if (st.budget <= 0) return out;
+  if (st.budget <= 0 || (firstOnly && out.length)) return out;
   const edIds = uniq(st.ed).filter((id) => !st.tunerOnly || !!getCard(id).isTuner);
   const seen = new Set<string>();
   const field = st.field;
@@ -165,45 +177,58 @@ export function movesOf(st: AState, ownTurn: boolean): AMove[] {
     };
     const push = (sid: string, mats: Mon[], hand: Mon | null) => {
       if (!reqOk(sid, mats)) return;
-      const k = `${sid}|${mats.map((m) => `${m.id}${m.clause ? 'c' : ''}${m === hand ? 'h' : ''}`).sort().join(',')}`;
+      if (firstOnly && out.length) return;
+      const k = `${sid}|${mats.map((m) => `${code(m.id)}${m.clause ? 'c' : ''}${m === hand ? 'h' : ''}`).sort().join('')}`;
       if (seen.has(k)) return; seen.add(k);
       out.push({ t: 'synchro', id: sid, mats: mats.map((m) => m.uid), hand: hand?.uid ?? null });
     };
     rec(0, [], 0);
+    if (firstOnly && out.length) return out;
   }
   return out;
 }
 
 export function applyMove(st: AState, mv: AMove): AState {
-  const n: AState = { ...st, field: st.field.slice(), handT: st.handT.slice(), ed: st.ed.slice(), deckKT: st.deckKT.slice(), matUsed: st.matUsed.slice(), tgt: { ...st.tgt }, adds: st.adds.slice() };
+  // Copy-on-write: the child shares every array this move does not change (arrays are never mutated in place).
+  const n: AState = { ...st };
   const addCard = (id: string) => {
-    const i = n.deckKT.indexOf(id); if (i >= 0) n.deckKT.splice(i, 1);
+    const i = n.deckKT.indexOf(id); if (i >= 0) { n.deckKT = n.deckKT.slice(); n.deckKT.splice(i, 1); n.deckSig = removeOne(n.deckSig, code(id)); }
     const d = getCard(id);
     if (id === ID.KTS) n.ktsHand++;
-    else if (d.cardType === 'monster' && d.isTuner) n.handT.push(mkMon(`add${n.seq++}`, id, d.level ?? 0, CLAUSE_IDS.has(id)));
+    else if (d.cardType === 'monster' && d.isTuner) n.handT = [...n.handT, mkMon(`add${n.seq++}`, id, d.level ?? 0, CLAUSE_IDS.has(id))];
     else n.bonus += handValue(id);
   };
-  if (mv.t === 'add') { n.adds.shift(); if (mv.id) addCard(mv.id); return n; }
+  if (mv.t === 'add') { n.adds = st.adds.slice(1); if (mv.id) addCard(mv.id); return n; }
   if (mv.t === 'kts') { n.ktsHand--; n.ktsLeft--; n.tunerOnly = true; n.budget = Math.max(n.budget, 1); addCard(mv.add); return n; }
   n.budget--;
   // Synchro
-  const matSet = new Set(mv.mats);
-  const mats = [...n.field.filter((m) => matSet.has(m.uid)), ...n.handT.filter((m) => matSet.has(m.uid))];
-  n.field = n.field.filter((m) => !matSet.has(m.uid));
-  n.handT = n.handT.filter((m) => !matSet.has(m.uid));
-  n.ed.splice(n.ed.indexOf(mv.id), 1);
-  const d = getCard(mv.id);
-  n.field.push(mkMon(`syn${n.seq++}`, mv.id, d.level ?? 0, CLAUSE_IDS.has(mv.id)));
-  for (const m of mats) {
-    if (MATERIAL_TRIGGER.has(m.id) && !n.matUsed.includes(m.id)) {
-      if (m.id === ID.MIX && n.tgt.mon > 0) { n.bonus += REMOVAL; n.tgt.mon--; n.tgt.any--; n.matUsed.push(m.id); }
-      else if (m.id === ID.RECO && n.tgt.st > 0) { n.bonus += REMOVAL; n.tgt.st--; n.tgt.any--; n.matUsed.push(m.id); }
-      else if (m.id === ID.TM && n.tgt.any > 0) { n.bonus += REMOVAL; n.tgt.any--; n.matUsed.push(m.id); }
-      else if (m.id === ID.CUE || m.id === ID.CLIP) { n.bonus += MINOR; n.matUsed.push(m.id); }
-    }
-    if (m.id === ID.CRACKLE && n.crackleRevive) { n.crackleRevive = false; n.field.push(mkMon(`rev${n.seq++}`, ID.CRACKLE, 5, false)); n.bonus += MINOR; }
+  const mats: Mon[] = [];
+  const field: Mon[] = [];
+  for (const m of st.field) (mv.mats.includes(m.uid) ? mats : field).push(m);
+  if (mv.hand !== null || st.handT.some((m) => mv.mats.includes(m.uid))) {
+    const handT: Mon[] = [];
+    for (const m of st.handT) (mv.mats.includes(m.uid) ? mats : handT).push(m);
+    n.handT = handT;
   }
-  if (mv.id === ID.TM && n.tmSearch) { n.tmSearch = false; n.adds.push(-1); }
+  const ei = n.ed.indexOf(mv.id);
+  if (ei >= 0) { n.ed = n.ed.slice(); n.ed.splice(ei, 1); n.edSig = removeOne(n.edSig, code(mv.id)); }
+  const d = getCard(mv.id);
+  field.push(mkMon(`syn${n.seq++}`, mv.id, d.level ?? 0, CLAUSE_IDS.has(mv.id)));
+  n.field = field;
+  let matUsed = st.matUsed; let tgt = st.tgt;
+  const use = (id: string) => { if (matUsed === st.matUsed) matUsed = matUsed.slice(); matUsed.push(id); };
+  const hit = (k: 'mon' | 'st' | null) => { if (tgt === st.tgt) tgt = { ...tgt }; if (k) tgt[k]--; tgt.any--; n.bonus += REMOVAL; };
+  for (const m of mats) {
+    if (MATERIAL_TRIGGER.has(m.id) && !matUsed.includes(m.id)) {
+      if (m.id === ID.MIX && tgt.mon > 0) { hit('mon'); use(m.id); }
+      else if (m.id === ID.RECO && tgt.st > 0) { hit('st'); use(m.id); }
+      else if (m.id === ID.TM && tgt.any > 0) { hit(null); use(m.id); }
+      else if (m.id === ID.CUE || m.id === ID.CLIP) { n.bonus += MINOR; use(m.id); }
+    }
+    if (m.id === ID.CRACKLE && n.crackleRevive) { n.crackleRevive = false; field.push(mkMon(`rev${n.seq++}`, ID.CRACKLE, 5, false)); n.bonus += MINOR; }
+  }
+  n.matUsed = matUsed; n.tgt = tgt;
+  if (mv.id === ID.TM && n.tmSearch) { n.tmSearch = false; n.adds = [...st.adds, -1]; }
   if (mv.id === ID.CRACKLE) n.bonus += MINOR;
   return n;
 }
@@ -222,46 +247,103 @@ export function staticValue(st: AState): number {
   return v;
 }
 /** Real cards are keyed by uid (plans name them); cards created inside the search by card id. */
-const monKey = (m: Mon) => (/^(syn|add|rev)\d/.test(m.uid) ? m.id : m.uid) + (m.clause ? 'c' : '');
+const isModelUid = (u: string) => u.startsWith('syn') || u.startsWith('add') || u.startsWith('rev');
+const monKey = (m: Mon) => (isModelUid(m.uid) ? code(m.id) : m.uid) + (m.clause ? 'c' : '');
 const keyOf = (st: AState, ownTurn: boolean) => [
-  st.field.map(monKey).sort().join(','), st.handT.map(monKey).sort().join(','), st.ed.slice().sort().join(','),
-  st.deckKT.slice().sort().join(','), st.ktsHand, st.ktsLeft, st.tmSearch ? 1 : 0, st.crackleRevive ? 1 : 0, st.matUsed.slice().sort().join(','),
+  st.field.map(monKey).sort().join(','), st.handT.map(monKey).sort().join(','), st.edSig, st.deckSig,
+  st.ktsHand, st.ktsLeft, st.tmSearch ? 1 : 0, st.crackleRevive ? 1 : 0, st.matUsed.map(code).sort().join(''),
   `${st.tgt.mon}/${st.tgt.st}/${st.tgt.any}`, st.tunerOnly ? 1 : 0, st.adds.join(','), ownTurn ? 1 : 0, Math.min(st.budget, 9),
 ].join('|');
 
 export interface PlanResult { value: number; plan: AMove[] }
-/** Exact search results are pure functions of the abstract state, so they are shared across calls (bounded cache).
- *  Results cut short by the node budget are kept only for the current call (the cache never changes a decision). */
-const MEMO = new Map<string, { gain: number; plan: AMove[] }>();
-/** Best reachable value (and the move sequence) from this state. */
+
+// ---------------------------------------------------------------------------------------------------------------
+// Search control: a deterministic work budget per AI decision + iterative deepening
+// ---------------------------------------------------------------------------------------------------------------
+/**
+ * Fresh search nodes one AI decision may expand (all the `search` calls it makes together: option scoring, rollouts,
+ * prompt answers). Calibrated so the slowest decisions stay well under 300 ms on a laptop; typical decisions use a small
+ * fraction of it. A node budget (never the clock) keeps every decision deterministic: the same state gives the same
+ * command on any machine, so replays and resumed games never diverge.
+ */
+export const DECISION_NODE_BUDGET = 24000;
+/** Deepest Synchro/Kewl Tune Synchro sequence the search looks at. */
+export const MAX_DEPTH = 6;
+class BudgetExceeded extends Error {}
+type Node = { gain: number; plan: AMove[]; trunc: boolean };
+const ctl = { active: false, depth: MAX_DEPTH, left: Infinity, truncated: false, memo: new Map<string, Node>(), nodes: 0 };
+/** Work done by the last decision (tests / benchmarks). */
+export const lastDecision = { nodes: 0, depth: 0 };
+/**
+ * Run one AI decision with iterative deepening: the whole decision is computed with the search limited to depth 1, 2, …,
+ * MAX_DEPTH, and the result of the deepest run that finished within `DECISION_NODE_BUDGET` nodes is returned. Every option
+ * of a decision is therefore compared at the same depth. It stops early when no search was cut by the depth limit (a
+ * deeper run would decide the same). The memo lives for one decision only, so the work — and the answer — depend on the
+ * state alone.
+ */
+export function planDecision<T>(fn: () => T, budget = DECISION_NODE_BUDGET): T {
+  if (ctl.active) return fn();
+  ctl.active = true; ctl.memo = new Map(); ctl.left = budget; ctl.nodes = 0;
+  try {
+    let result: { v: T } | null = null;
+    for (let d = 1; d <= MAX_DEPTH; d++) {
+      ctl.depth = d; ctl.truncated = false;
+      try { result = { v: fn() }; } catch (e) { if (e instanceof BudgetExceeded) break; throw e; }
+      lastDecision.depth = d;
+      if (!ctl.truncated) break;
+    }
+    if (!result) {
+      // Not even depth 1 fit (never seen in practice): decide greedily with one-move lookahead and no budget.
+      ctl.depth = 1; ctl.left = Infinity; ctl.memo = new Map();
+      result = { v: fn() }; lastDecision.depth = 1;
+    }
+    return result.v;
+  } finally { lastDecision.nodes = ctl.nodes; ctl.active = false; ctl.left = Infinity; ctl.memo = new Map(); }
+}
+/** Best reachable value (and the move sequence) from this state, within the current decision's depth and budget. */
 export function search(root: AState, opts: { ownTurn: boolean; depth?: number } = { ownTurn: true }): PlanResult {
-  if (MEMO.size > 60000) MEMO.clear();
-  const local = new Map<string, { gain: number; plan: AMove[] }>();
-  const depth0 = opts.depth ?? 6;
-  let nodes = 0; let cuts = 0;
-  const rec = (st: AState, depth: number): { gain: number; plan: AMove[] } => {
+  const inside = ctl.active;
+  // Outside a decision (checks, tools): one standalone search with its own memo and budget, deepened the same way.
+  const memo = inside ? ctl.memo : new Map<string, Node>();
+  let left = DECISION_NODE_BUDGET;
+  let truncated = false;
+  const rec = (st: AState, depth: number): Node => {
     const key = `${depth}|${keyOf(st, opts.ownTurn)}`;
-    const hit = MEMO.get(key) ?? local.get(key);
-    if (hit) return hit;
-    nodes++;
-    const cuts0 = cuts;
+    const hit = memo.get(key);
+    if (hit) { if (hit.trunc) truncated = true; return hit; }
+    if (inside) { if (--ctl.left < 0) throw new BudgetExceeded(); ctl.nodes++; } else if (--left < 0) throw new BudgetExceeded();
     const base = staticValue(st) - st.bonus;
-    let best = { gain: st.adds.length ? -1e9 : base, plan: [] as AMove[] };
-    if (depth > 0 && nodes >= 20000) cuts++;
-    if (depth > 0 && nodes < 20000) {
-      const ms = st.adds.length ? addMoves(st) : movesOf(st, opts.ownTurn);
+    let best: Node = { gain: st.adds.length ? -1e9 : base, plan: [], trunc: false };
+    let trunc = false;
+    // At the depth limit only "is there a move left?" matters (the search was cut there): stop at the first one.
+    const ms = st.adds.length ? addMoves(st) : movesOf(st, opts.ownTurn, depth <= 0);
+    if (depth > 0) {
       for (const mv of ms) {
         const child = applyMove(st, mv);
         const r = rec(child, mv.t === 'add' ? depth : depth - 1);
+        if (r.trunc) trunc = true;
         const g = r.gain + (child.bonus - st.bonus);
-        if (g > best.gain + 1e-9) best = { gain: g, plan: [mv, ...r.plan] };
+        if (g > best.gain + 1e-9) best = { gain: g, plan: [mv, ...r.plan], trunc: false };
       }
-    }
-    if (st.adds.length && best.gain === -1e9) best = { gain: base, plan: [] };
-    (cuts === cuts0 ? MEMO : local).set(key, best);
+    } else if (ms.length) trunc = true;
+    if (st.adds.length && best.gain === -1e9) best = { gain: base, plan: [], trunc: false };
+    best = { ...best, trunc };
+    if (trunc) truncated = true;
+    memo.set(key, best);
     return best;
   };
-  const r = rec(root, depth0);
-  return { value: root.bonus + r.gain, plan: r.plan };
+  const maxDepth = opts.depth ?? MAX_DEPTH;
+  if (inside) {
+    const r = rec(root, Math.min(maxDepth, ctl.depth));
+    if (truncated && ctl.depth < maxDepth) ctl.truncated = true;
+    return { value: root.bonus + r.gain, plan: r.plan };
+  }
+  let out: PlanResult = { value: staticValue(root), plan: [] };
+  for (let d = 1; d <= maxDepth; d++) {
+    truncated = false;
+    try { const r = rec(root, d); out = { value: root.bonus + r.gain, plan: r.plan }; } catch (e) { if (e instanceof BudgetExceeded) break; throw e; }
+    if (!truncated) break;
+  }
+  return out;
 }
 export function bestValue(st: AState, ownTurn = true): number { return search(st, { ownTurn }).value; }

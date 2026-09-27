@@ -10,10 +10,11 @@ import { apply, isOpen, canActivate } from '../engine/commands';
 import { legalMoves, type LegalMove } from '../engine/legal';
 import { getEffect, type EffectDef } from '../engine/effects/types';
 import { getCard } from '../cards';
-import type { Command, GameState, PlayerId, Prompt, PromptOption, ZoneKind } from '../engine/types';
+import type { Command, GameState, PlayerId, Prompt, ZoneKind } from '../engine/types';
 import type { Grade } from './types';
 import { isScripted } from './actions';
 import { cardIdOf } from './board';
+import { defaultAnswer as engineDefaultAnswer, isMultiPrompt } from '../engine/ai';
 
 export type Pick = string | RegExp | (string | RegExp)[];
 
@@ -118,9 +119,9 @@ function resolvePick(pr: Prompt, pick: Pick): unknown {
     if (!o) throw new Error(`No option matching ${String(x)}. Options: ${pr.options.map(labelOf).join(' | ')}`);
     return o.value;
   };
-  return Array.isArray(pick) ? pick.map(one) : one(pick);
+  return Array.isArray(pick) ? pick.map(one) : isMultiPrompt(pr) ? [one(pick)] : one(pick);
 }
-const defaultAnswer = (p: Prompt) => (p.max > 1 || p.min !== 1 ? p.options.slice(0, Math.max(p.min, 1)).map((o: PromptOption) => o.value) : p.options[0].value);
+const defaultAnswer = (p: Prompt) => engineDefaultAnswer(p);
 
 function oppAnswer(s: GameState, d: EngineDrill, pr: Prompt): { value: unknown; m: ScriptMem } {
   const m = mem(s);

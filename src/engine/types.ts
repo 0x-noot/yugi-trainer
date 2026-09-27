@@ -250,6 +250,11 @@ export interface Prompt {
   max: number;
   player: PlayerId;
   cancelable?: boolean;
+  /**
+   * `ctx.chooseMany` prompts: the answer is a LIST of option values, even when min = max = 1 (which otherwise looks
+   * exactly like a single `ctx.choose`). Use `isMultiPrompt(prompt)` (engine/ai.ts) to decide how to answer.
+   */
+  multi?: boolean;
 }
 
 export interface TriggerRef { uid: string; effectId: string; label: string; player: PlayerId; eventIndex: number; mandatory?: boolean; armed?: boolean }
@@ -287,7 +292,14 @@ export type Command =
   | { type: 'nextPhase'; choices?: unknown[] }
   | { type: 'endTurn'; choices?: unknown[] };
 
-export interface Pending { cmd: Command; prompt: Prompt; error?: string }
+export interface Pending {
+  cmd: Command;
+  prompt: Prompt;
+  /** Why the last answer was rejected (the prompt is asked again). */
+  error?: string;
+  /** How many answers in a row this prompt rejected (drivers switch to `validAnswer` after a few: engine/ai.ts). */
+  rejected?: number;
+}
 
 /** A monster that "would be Summoned" (inherent Summon waiting for the Summon-negation window). */
 export interface SummonInProgress {

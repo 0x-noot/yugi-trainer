@@ -18,6 +18,8 @@ export interface UserResult {
   score: string;
   games: MatchGame[];
   bye?: boolean;
+  /** Decided by the rating model ("Simulate this match / the rest of the event"), not played on the table. */
+  simulated?: boolean;
 }
 export interface TopCut { size: number; seeds: string[]; rounds: { name: string; matches: SwissMatch[] }[]; eliminated: boolean }
 export type LocalsStage = 'pairings' | 'match' | 'round-done' | 'swiss-done' | 'topcut' | 'done';
@@ -98,21 +100,54 @@ export function finishUserMatch(t: Tournament, match: MatchState): Tournament {
   if (!t.userOpp || match.stage !== 'done') return { ...t, userMatch: match };
   const opp = playerOf(t, t.userOpp);
   const res: UserResult = { stage: t.stage === 'topcut' ? currentCutName(t) : `Round ${t.round}`, oppId: opp.id, oppName: opp.name, oppDeck: opp.deck as MetaDeckId, winner: match.winner ?? null, score: score(match), games: match.games };
-  const winnerId = match.winner === 0 ? USER_ID : match.winner === 1 ? opp.id : null;
+  return recordUserResult(t, res, [wins(match, 0), wins(match, 1)]);
+}
+/** Your result (games won by you, by them) into the pairing / bracket, then the other tables. */
+function recordUserResult(t: Tournament, res: UserResult, g: [number, number]): Tournament {
+  const winnerId = res.winner === 0 ? USER_ID : res.winner === 1 ? res.oppId : null;
   const setMine = (m: SwissMatch): SwissMatch => {
     if (!(m.a === USER_ID || m.b === USER_ID) || m.winner !== undefined) return m;
-    const mineFirst = m.a === USER_ID;
-    const g: [number, number] = mineFirst ? [wins(match, 0), wins(match, 1)] : [wins(match, 1), wins(match, 0)];
-    return { ...m, winner: winnerId, games: g };
+    return { ...m, winner: winnerId, games: m.a === USER_ID ? g : [g[1], g[0]] };
   };
   if (t.stage === 'topcut' && t.topCut) {
     const tc = t.topCut;
     const cur = tc.rounds[tc.rounds.length - 1];
     const rounds = [...tc.rounds.slice(0, -1), { ...cur, matches: cur.matches.map(setMine) }];
-    return advanceTopCut({ ...t, userMatch: null, userOpp: null, results: [...t.results, res], topCut: { ...tc, rounds, eliminated: match.winner !== 0 } });
+    return advanceTopCut({ ...t, userMatch: null, userOpp: null, results: [...t.results, res], topCut: { ...tc, rounds, eliminated: res.winner !== 0 } });
   }
   const next: Tournament = { ...t, matches: t.matches.map(setMine), userMatch: null, userOpp: null, results: [...t.results, res] };
   return finishRoundTables(next);
+}
+/**
+ * Decide your current match with the rating model instead of playing it (like every other table). In the top cut a
+ * drawn simulation goes to the higher seed. Deterministic by seed.
+ */
+export function simulateUserMatch(t: Tournament): Tournament {
+  if (!t.userOpp || !t.userMatch || (t.stage !== 'match' && t.stage !== 'topcut')) return t;
+  const opp = playerOf(t, t.userOpp);
+  const me = playerOf(t, USER_ID);
+  const rand = rngFor(t, 7000 + t.round * 16 + (t.topCut?.rounds.length ?? 0));
+  const r = simulateMatch(rand, me, opp);
+  let winner: PlayerId | null = r.winner === null ? null : r.winner === USER_ID ? 0 : 1;
+  let g: [number, number] = [r.games[0], r.games[1]];
+  if (winner === null && t.stage === 'topcut' && t.topCut) {
+    winner = t.topCut.seeds.indexOf(USER_ID) < t.topCut.seeds.indexOf(opp.id) ? 0 : 1;
+    g = winner === 0 ? [2, 1] : [1, 2];
+  }
+  const res: UserResult = { stage: t.stage === 'topcut' ? currentCutName(t) : `Round ${t.round}`, oppId: opp.id, oppName: opp.name, oppDeck: opp.deck as MetaDeckId, winner, score: `${g[0]}-${g[1]}`, games: [], simulated: true };
+  return recordUserResult(t, res, g);
+}
+/** "Simulate the rest of the event": every remaining round (yours included), then the top cut, by the rating model. */
+export function simulateRest(t: Tournament): Tournament {
+  let cur = t;
+  for (let guard = 0; guard < 40 && cur.stage !== 'done'; guard++) {
+    if (cur.stage === 'pairings' || cur.stage === 'round-done') cur = startRound(cur);
+    else if (cur.stage === 'match' || (cur.stage === 'topcut' && cur.userMatch)) cur = simulateUserMatch(cur);
+    else if (cur.stage === 'swiss-done') cur = startTopCut(cur);
+    else if (cur.stage === 'topcut') cur = skipTopCut(cur);
+    else break;
+  }
+  return cur;
 }
 export function updateUserMatch(t: Tournament, match: MatchState): Tournament { return { ...t, userMatch: match }; }
 

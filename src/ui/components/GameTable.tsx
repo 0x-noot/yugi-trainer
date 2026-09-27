@@ -20,11 +20,12 @@ import { PhaseBar } from './duel/PhaseBar';
 import { ChainStack } from './duel/ChainStack';
 import { ResponseDock, DrawbackConfirm, moveEffectText } from './duel/ResponseDock';
 import { describeWindow, handTrapDrawback, restrictionsOf, type Drawback } from './duel/info';
+import { isMultiPrompt } from '../../engine/ai';
 
 export { eventText };
 
 export interface CoachMessage { category: 'LEGALITY' | 'RULE' | 'STRATEGY' | 'RESOURCE' | 'INTERACTION' | 'LETHAL' | 'FOLLOW-UP' | 'OBJECTIVE' | 'CHECKPOINT' | 'INFO'; title: string; body: string }
-export interface Hint { uids?: string[]; moveLabel?: RegExp | string; pickLabel?: RegExp | string; text?: string }
+export interface Hint { uids?: string[]; moveLabel?: RegExp | string; /** Recommended answer(s) for the pending prompt (highlighted in the prompt dialog). */ pickLabel?: RegExp | string | (RegExp | string)[]; text?: string }
 
 export interface GameTableProps {
   state: GameState;
@@ -124,7 +125,7 @@ export function GameTable(props: GameTableProps) {
 
   // auto-answer single-option prompts (Settings)
   useEffect(() => {
-    if (pending && autoSingle && pending.prompt.options.length === 1 && pending.prompt.max === 1 && !pending.error) { const t = setTimeout(() => props.onAnswer(pending.prompt.options[0].value), 0); return () => clearTimeout(t); }
+    if (pending && autoSingle && pending.prompt.options.length === 1 && !isMultiPrompt(pending.prompt) && !pending.error) { const t = setTimeout(() => props.onAnswer(pending.prompt.options[0].value), 0); return () => clearTimeout(t); }
   }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
   // phone: close the card sheet once its card has nothing to do
   useEffect(() => { if (sheet === 'respond' && !windowMine) setSheet(null); }, [windowMine, sheet]);
@@ -186,7 +187,7 @@ export function GameTable(props: GameTableProps) {
   const errorLine = s.lastError && <div className="pop flex items-start gap-2 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-100 shadow-[0_0_0_1px_rgb(var(--rose-400)/0.45)]" role="alert"><Icon name="ban" size={16} className="mt-0.5 text-rose-300" /><span>{s.lastError}</span></div>;
   const modals = (
     <>
-      {pending && <PromptModal prompt={pending.prompt} state={s} error={pending.error} onAnswer={props.onAnswer} onCancel={props.onCancelPrompt} />}
+      {pending && <PromptModal prompt={pending.prompt} state={s} error={pending.error} onAnswer={props.onAnswer} onCancel={props.onCancelPrompt} hint={hint?.pickLabel === undefined ? undefined : Array.isArray(hint.pickLabel) ? hint.pickLabel : [hint.pickLabel]} />}
       {pile && <PileModal s={s} player={pile.player} pile={pile.pile} onClose={() => setPile(null)} onInspect={(u) => openInspect({ uid: u })} />}
       {inspect && (inspect.cardId || (inspect.uid && s.cards[inspect.uid])) && <InspectModal s={inspect.uid ? s : undefined} uid={inspect.uid} cardId={inspect.cardId} onClose={() => setInspect(null)} />}
       {confirm && <DrawbackConfirm drawback={confirm.drawback} onCancel={() => setConfirm(null)} onConfirm={() => { const m = confirm.move; setConfirm(null); props.onMove(m.cmd, m); setSelected(null); setSheet(null); }} />}
@@ -219,7 +220,7 @@ export function GameTable(props: GameTableProps) {
         {!pending && (
           <div className="fixed inset-x-0 z-30 px-2" style={{ bottom: 'calc(3.75rem + env(safe-area-inset-bottom))' }}>
             {windowMine && info ? (
-              <div className={`panel-strong pop flex items-center gap-2 p-2 ${info.tone === 'opp' ? 'shadow-[inset_3px_0_0_rgb(var(--carn-400)),var(--shadow-3)]' : ''}`}>
+              <div className={`panel-strong pop flex items-center gap-2 p-2 ${info.tone === 'opp' ? '[box-shadow:inset_3px_0_0_rgb(var(--carn-400)),var(--shadow-3)]' : ''}`}>
                 <button className="min-w-0 flex-1 px-1 text-left" onClick={() => setSheet('respond')}><span className="block truncate text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-sand-400">{moves.filter((m) => m.kind !== 'pass').length} response{moves.filter((m) => m.kind !== 'pass').length === 1 ? '' : 's'}</span><span className="block truncate text-sm font-medium text-ink-100">{info.title}</span></button>
                 <button className="btn-primary btn-sm !min-h-[40px]" onClick={() => setSheet('respond')}>Respond</button>
                 {generalMoves.filter((m) => m.kind === 'pass').map((m) => <button key={m.label} className={`${hintMove?.label === m.label ? 'btn-gold' : 'btn-ghost'} btn-sm !min-h-[40px]`} onClick={() => doMove(m)} aria-label={m.label}>Pass</button>)}

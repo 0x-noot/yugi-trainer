@@ -76,7 +76,7 @@ export function ResponseDock(props: { state: GameState; moves: LegalMove[]; onMo
   const src = info.sourceUid ? s.cards[info.sourceUid] : null;
   const showSrc = src && (src.faceUp || src.controller === 0 || info.kind === 'summon');
   const pick = (m: LegalMove) => { const d = handTrapDrawback(s, m); if (d) setConfirm({ move: m, drawback: d }); else props.onMove(m.cmd, m); };
-  const tone = info.tone === 'opp' ? 'shadow-[inset_3px_0_0_rgb(var(--carn-400)),var(--shadow-2)]' : info.tone === 'you' ? 'shadow-[inset_3px_0_0_rgb(var(--lapis-400)),var(--shadow-2)]' : '';
+  const tone = info.tone === 'opp' ? '[box-shadow:inset_3px_0_0_rgb(var(--carn-400)),var(--shadow-2)]' : info.tone === 'you' ? '[box-shadow:inset_3px_0_0_rgb(var(--lapis-400)),var(--shadow-2)]' : '';
   return (
     <section className={`panel pop overflow-hidden ${tone} ${props.className ?? ''}`} aria-label="Response window" aria-live="polite">
       <div className="flex items-start gap-3 p-3.5">

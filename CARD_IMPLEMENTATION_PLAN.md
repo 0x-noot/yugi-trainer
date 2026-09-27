@@ -7,7 +7,8 @@ Three layers, deliberately separated:
    hand-edited. Images: `scripts/fetch-card-images.mjs` → `public/cards`, `public/art`.
 2. **Executable logic** — one module per card family, registered by card id, no shared switch:
    `src/engine/effects/odion/*` (the Odion deck), `src/engine/effects/generic/*` (hand traps, staples, generic Extra
-   Deck monsters), `src/engine/effects/opp/<deck>/index.ts` (Stage 2 meta decks, auto-imported).
+   Deck monsters), `src/engine/effects/opp/<deck>/index.ts` (the Full meta decks M1–M3, auto-imported through
+   `effects/oppModules.ts`), `src/opponents/lite/<deck>/effects.ts` (the Lite decks M4–M8, registered with `liteCard`).
 3. **Teaching content** — `src/cards/content.ts` (Library: role, wants, enables, mistake, if interrupted) and the
    curriculum in `src/tutorials`, `src/puzzles`, `src/judge`, `src/content`.
 

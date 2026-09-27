@@ -28,7 +28,7 @@ export function makeCtx(s: GameState, player: PlayerId, card: CardInstance, stre
         if (new Set(v.map((x) => JSON.stringify(x))).size !== v.length) throw new IllegalChoice('Duplicate selection');
         return v as T[];
       }
-      throw new NeedDecision({ key, title, options, min, max, player: opts?.player ?? player });
+      throw new NeedDecision({ key, title, options, min, max, player: opts?.player ?? player, multi: true });
     },
     chooseZone(opts) {
       const p = opts.player ?? player;

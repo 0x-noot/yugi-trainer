@@ -41,7 +41,7 @@ export default function Checkride() {
       </PageHeader>
       <ol className="space-y-3">
         {parts.map((x, i) => (
-          <li key={x.n} className={`panel rise p-5 ${x.done ? 'shadow-[inset_3px_0_0_rgb(var(--emerald-400)),var(--shadow-2)]' : ''}`} style={{ ['--i' as string]: i }}>
+          <li key={x.n} className={`panel rise p-5 ${x.done ? '[box-shadow:inset_3px_0_0_rgb(var(--emerald-400)),var(--shadow-2)]' : ''}`} style={{ ['--i' as string]: i }}>
             <div className="flex items-start gap-4">
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${x.done ? 'bg-emerald-500 text-on-accent' : 'bg-white/[0.06] text-sand-400'}`}>{x.done ? <Icon name="check" size={18} strokeWidth={2.4} /> : <Icon name={x.icon} size={18} />}</span>
               <div className="min-w-0 flex-1">

@@ -13,6 +13,7 @@ import { findCardByName, getCard } from '../cards';
 import { MATCHUPS, templeBoard } from '../content';
 import type { MatchupId, OppLine } from '../content/types';
 import { boardToScenario } from '../puzzles/board';
+import { defaultAnswer } from '../engine/ai';
 
 export interface PracticeSetup { id: 'temple' | 'second' | 'boarder'; title: string; desc: string; me: () => SideSpec }
 export const SETUPS: PracticeSetup[] = [
@@ -60,7 +61,7 @@ export function safePolicy(mod: OpponentModule): OpponentPolicy {
   return {
     id: `${p.id}-safe`,
     act: (s, moves) => { try { return p.act(s, moves); } catch { return null; } },
-    choose: (s, prompt) => { try { return p.choose(s, prompt); } catch { return prompt.max > 1 || prompt.min !== 1 ? prompt.options.slice(0, Math.max(prompt.min, 1)).map((o) => o.value) : prompt.options[0].value; } },
+    choose: (s, prompt) => { try { return p.choose(s, prompt); } catch { return defaultAnswer(prompt); } },
   };
 }
 
@@ -84,7 +85,7 @@ export function runTheirTurn(s0: GameState, mod: OpponentModule, maxSteps = 400)
     for (let i = 0; i < maxSteps; i++) {
       s = settle(s, policy, { autoPassQuick: true });
       if (s.result || s.turn > s0.turn) return { s };
-      if (s.pending && s.pending.prompt.player === 0) { const p = s.pending.prompt; s = answer(s, p.max > 1 || p.min !== 1 ? p.options.slice(0, Math.max(p.min, 1)).map((o) => o.value) : p.options[0].value, policy); continue; }
+      if (s.pending && s.pending.prompt.player === 0) { const p = s.pending.prompt; s = answer(s, defaultAnswer(p), policy); continue; }
       if (s.window && s.window.player === 0) { s = step(s, { type: 'pass' }, policy); continue; }
       return { s };
     }

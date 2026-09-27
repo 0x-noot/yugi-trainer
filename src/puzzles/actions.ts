@@ -26,6 +26,12 @@ export interface ActionDef {
   from: FromZone[];
   tags: EffectTag[];
   speed?: 1 | 2 | 3;
+  /** "Neither player can activate cards or effects in response to this card's activation" (Super Polymerization). */
+  noResponses?: boolean;
+  /** "The activation of this card cannot be negated". */
+  activationUnnegatable?: boolean;
+  /** Can be activated in the Damage Step before damage calculation (ATK/DEF changers). */
+  damageStep?: boolean;
   activate?: (ctx: Ctx) => void;
   resolve: (ctx: Ctx) => void;
 }
@@ -35,6 +41,7 @@ export function action(a: ActionDef): EffectDef {
   return registerHidden({
     id: `drill:${a.id}`, cardId: cardIdOf(a.card), label: a.label, kind: a.kind, from: a.from, opt: 'none', tags: a.tags,
     speed: a.speed ?? (a.kind === 'ignition' ? 1 : a.kind === 'spell' ? 1 : 2),
+    noResponses: a.noResponses, activationUnnegatable: a.activationUnnegatable, damageStep: a.damageStep,
     activate: a.activate, resolve: a.resolve,
   });
 }

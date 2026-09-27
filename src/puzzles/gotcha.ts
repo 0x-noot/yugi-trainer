@@ -15,7 +15,7 @@ import { continuousOf } from '../engine/continuous';
 import { apply, canActivate } from '../engine/commands';
 import type { GameState } from '../engine/types';
 import { buildBoard, cardIdOf, type BuildOptions } from './board';
-import { A, inherentSummon, moveStep, oppUid, step } from './oppActions';
+import { A, inherentSummon, moveStep, oppUid, step, superPolyAction } from './oppActions';
 import {
   declared, has, lp, namesIn, used, usedNothing, won, count, replay,
   type EngineDrill, type History, type Outcome, type ScriptStep, type SolutionStep,
@@ -160,6 +160,20 @@ export const GOTCHA_ENGINE: Record<string, Eng> = {
     illegalCards: ['c'],
     alts: [{ steps: [{ move: 'Solemn Warning (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
   },
+  'gg-iw-05': {
+    // Magical Meltdown (M8 Lite module) protects the activation of their Fusion-Summon cards (`protectActivation`).
+    opts: { opp: { hand: ['invocation-sword'], extra: ['invoked-sorath'] } },
+    script: [step('sword', A.swordSorath)],
+    match: {
+      a: (h) => used(h, 'Dominus Impulse') && neg(0)(h) && !has(h.s, 1, 'monsters', 'Invoked Sorath'),
+      b: (h) => used(h, 'Verdict of Anubis') && res(0)(h),
+      c: (h) => used(h, 'Solemn Warning') && res(0)(h),
+    },
+    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Invoked Sorath arrives (and its Quick Effect revives a monster every turn).', match: (h) => usedNothing(h) && res(0)(h) }],
+    solution: [{ move: 'Dominus Impulse (Set)' }],
+    alts: [{ steps: [{ move: 'Verdict of Anubis (Set)' }], grade: 'wrong' }, { steps: [{ move: 'Solemn Warning (Set)' }], grade: 'wrong' }, { steps: [{ pass: true }], grade: 'wrong' }],
+    gate: () => (continuousOf('magical-meltdown').some((c) => !!c.protectActivation) ? null : 'Needs Magical Meltdown\'s "cannot be negated" (M8 Lite module).'),
+  },
   'gg-iw-06': {
     opts: { opp: { deck: ['elfnote-power-patron'] } },
     script: [step('welcome', A.welcomeHome)],
@@ -198,6 +212,14 @@ export const GOTCHA_ENGINE: Record<string, Eng> = {
     solution: [{ move: 'Dominus Purge (Set)' }],
     illegalCards: ['a'],
     alts: [{ steps: [{ move: 'Ash Blossom & Joyous Spring:' }], grade: 'optimal' }, { steps: [{ pass: true }], grade: 'wrong' }],
+  },
+  'gg-verdict-04': {
+    // "Neither player can activate cards or effects in response" = the engine's `noResponses` Chain Link flag.
+    opts: { opp: { hand: ['super-polymerization'], extra: ['titaniklad-the-ash-dragon'] } },
+    script: [step('superpoly', superPolyAction('Fallen of Albaz', 'Divine Serpent Apophis', 'Titaniklad the Ash Dragon'))],
+    match: { c: (h) => usedNothing(h) && res(0)(h) },
+    solution: [{ pass: true }],
+    illegalCards: ['a', 'b'],
   },
   'gg-verdict-05': {
     opts: { opp: { hand: ['magical-meltdown'], deck: ['aleister-the-invoker'] } },
@@ -535,8 +557,6 @@ function boarder02(): GameState {
 
 /** Why a spec cannot run on the engine (yet). Gated specs turn on by themselves once the card support lands. */
 const DROP_REASON: Record<string, string> = {
-  'gg-iw-05': 'Magical Meltdown\'s "activation cannot be negated" needs an engine primitive (activation-negation immunity); requested in docs/ENGINE_REQUESTS.md.',
-  'gg-verdict-04': 'Super Polymerization\'s "no cards or effects can be activated in response" needs an engine primitive; requested in docs/ENGINE_REQUESTS.md.',
   'gg-verdict-06': 'Needs Kewl Tune Loudness War\'s continuous protection of other Tuners (M2 opponent module).',
   'gg-drill-02': 'Needs Black Chaos\'s "unaffected while a Ritual Spell is in your GY" (M1 opponent module).',
   'gg-serpent-01': 'Needs Black Chaos\'s immunity and Magician of Dark Chaos\'s Spell/Trap protection (M1 opponent module).',
@@ -545,7 +565,7 @@ const DROP_REASON: Record<string, string> = {
   'gg-boarder-01': 'A "which of these can they do?" question about their Synchro procedure through Kewl Tune Cue\'s hand-material clause: a question about the opponent\'s options, not a position you play.',
   'gg-lethal-04': 'Needs Black Chaos\'s immunity so that Verdict only destroys Diabellstar (M1 opponent module).',
 };
-const ALWAYS_DROPPED = ['gg-iw-05', 'gg-verdict-04', 'gg-serpent-04', 'gg-serpent-05', 'gg-boarder-01'];
+const ALWAYS_DROPPED = ['gg-serpent-04', 'gg-serpent-05', 'gg-boarder-01'];
 
 // =================================================================================================== puzzles
 const SPEC = new Map(GOTCHA_SPECS.map((g) => [g.id, g]));

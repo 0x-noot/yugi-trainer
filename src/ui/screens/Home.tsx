@@ -18,6 +18,7 @@ const CARD_OF_DAY = ['treasures-of-the-kings', 'apophis-the-serpent', 'the-man-w
 export default function Home() {
   const progress = useStore((s) => s.progress);
   const duel = extraRoute('duel');
+  const locals = extraRoute('locals');
   const path = learningPath(progress, { duelAvailable: !!duel });
   const upNext = nextStep(path);
   const due = dueReviews(progress).length;
@@ -27,7 +28,7 @@ export default function Home() {
   const doneToday = progress.activityDays?.includes(today);
   const todaySolved = progress.puzzleHistory.filter((h) => new Date(h.at).toISOString().slice(0, 10) === today).length;
   const dailyGoal = 7;
-  const go = (st: { id: string; route: string; params?: Record<string, string> }) => (st.id === 'duel' && duel ? navigate('duel') : navigate(st.route, st.params));
+  const go = (st: { id: string; route: string; params?: Record<string, string> }) => navigate(st.route, st.params);
   const weak = (Object.entries(progress.ratings) as [string, number][]).filter(([k]) => SKILLS.some((s) => s.id === k && s.group === 'puzzle')).sort((a, b) => a[1] - b[1])[0];
   const cod = CARD_OF_DAY[Math.floor(Date.now() / 86400000) % CARD_OF_DAY.length];
   const codEntry = odionEntry(cod);
@@ -73,7 +74,7 @@ export default function Home() {
           <ol className="panel relative p-2 sm:p-3" aria-label="Learning path">
             {path.map((st, i) => {
               const current = st.id === upNext.id;
-              const disabled = !!st.soon && !(st.id === 'duel');
+              const disabled = !!st.soon;
               return (
                 <li key={st.id} className="relative">
                   {i < path.length - 1 && <span className={`absolute left-[1.9rem] top-12 h-[calc(100%-2.25rem)] w-px ${st.done ? 'bg-emerald-400/50' : 'bg-white/[0.1]'}`} aria-hidden />}
@@ -81,7 +82,7 @@ export default function Home() {
                     className={`group relative flex w-full items-start gap-3 rounded-2xl p-3 text-left transition-[background-color,box-shadow] duration-150 ${current ? 'bg-lapis-500/10 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.55)]' : 'hover:bg-white/[0.05]'} ${st.soon ? 'opacity-75' : ''}`}>
                     <span className={`relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${st.done ? 'bg-emerald-500 text-on-accent' : current ? 'bg-lapis-500 text-on-accent shadow-glow' : 'bg-base-600 text-ink-300'}`}>{st.done ? <Icon name="check" size={17} strokeWidth={2.4} /> : <Icon name={STEP_ICON[st.id] ?? 'star'} size={17} />}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink-100">{st.title}</span>{current && <span className="chip-lapis chip-sm">Up next</span>}{st.soon && <span className="chip chip-sm">Stage 3</span>}</span>
+                      <span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-ink-100">{st.title}</span>{current && <span className="chip-lapis chip-sm">Up next</span>}{st.soon && <span className="chip chip-sm">Unavailable</span>}</span>
                       <span className="mt-0.5 block text-sm leading-snug text-ink-300">{st.desc}</span>
                       <span className="mt-2 flex items-center gap-2"><Track value={st.progress} tone={st.done ? 'good' : 'lapis'} className="max-w-[12rem] flex-1" label={`${st.title} progress`} /><span className="text-xs tabular-nums text-ink-400">{st.detail}</span></span>
                     </span>
@@ -129,10 +130,11 @@ export default function Home() {
           <ArtTile i={2} title="Matchup Lab" sub="M1–M8: choke points, what to Set, side plans, practice their turn." onClick={() => navigate('matchups')} art="black-luster-soldier-soldier-of-light-and-darkness" ariaLabel="Matchup Lab" />
           <ArtTile i={3} title="Core Lines Lab" sub="Your three core turns with fading assistance." onClick={() => navigate('combo', { line: 'first', level: '1' })} art="apophis-the-serpent" ariaLabel="Core Lines Lab" />
           <ArtTile i={4} title="Opening Hand Lab" sub="Play, Set or hold? Going first and second." onClick={() => navigate('hands')} art="treasures-of-the-kings" ariaLabel="Opening Hand Lab" />
-          <ArtTile i={5} title="Academy" sub="Returner Ground School and Odion Academy." onClick={() => navigate('academy')} art="the-man-with-the-mark" ariaLabel="Academy" />
-          <ArtTile i={6} title="Lethal Lab" sub="Find the kill." onClick={() => navigate('lethal')} art="divine-serpent-apophis" ariaLabel="Lethal Lab" />
-          {duel ? <ArtTile i={7} title={duel.nav?.label ?? 'Duel'} sub={duel.nav?.desc ?? 'Full duels against the meta.'} onClick={() => navigate('duel')} art={duel.nav?.art ?? 'apophis-the-swamp-deity'} ariaLabel={duel.nav?.label ?? 'Duel'} />
-            : <ArtTile i={7} title="Sandbox" sub="Free tabletop vs. a simple beatdown mirror." onClick={() => navigate('sandbox')} art="apophis-the-swamp-deity" ariaLabel="Sandbox" />}
+          <ArtTile i={5} title="Lethal Lab" sub="Find the kill — or correctly say no." onClick={() => navigate('lethal')} art="divine-serpent-apophis" ariaLabel="Lethal Lab" />
+          {duel ? <ArtTile i={6} title={duel.nav?.label ?? 'Duel Mode'} sub={duel.nav?.desc ?? 'Full duels against the meta.'} onClick={() => navigate('duel')} art={duel.nav?.art ?? 'apophis-the-swamp-deity'} ariaLabel={duel.nav?.label ?? 'Duel Mode'} />
+            : <ArtTile i={6} title="Sandbox" sub="Free tabletop vs. a simple beatdown mirror." onClick={() => navigate('sandbox')} art="apophis-the-swamp-deity" ariaLabel="Sandbox" />}
+          {locals ? <ArtTile i={7} title={locals.nav?.label ?? 'Locals Simulator'} sub={locals.nav?.desc ?? 'A 5-round locals against the meta.'} onClick={() => navigate('locals')} art={locals.nav?.art ?? 'the-man-with-the-mark'} ariaLabel={locals.nav?.label ?? 'Locals Simulator'} />
+            : <ArtTile i={7} title="Academy" sub="Returner Ground School and Odion Academy." onClick={() => navigate('academy')} art="the-man-with-the-mark" ariaLabel="Academy" />}
           <ArtTile i={8} title="Checkride" sub="Rules quiz + 3 gotchas + Bo3 vs M1 → Locals-ready." onClick={() => navigate('checkride')} art="anubis-the-last-judge" ariaLabel="Checkride" />
         </div>
       </Section>

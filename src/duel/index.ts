@@ -3,6 +3,7 @@
  * Importing this module registers the Checkride Bo3 hook with the curriculum.
  */
 import { registerDuelHooks } from './checkride';
+import './routes';
 
 export { DuelScreen } from './ui/DuelScreen';
 export { MatchView } from './ui/MatchView';

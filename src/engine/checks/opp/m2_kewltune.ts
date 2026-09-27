@@ -10,6 +10,7 @@ import { currentAtk, currentName, levelOf } from '../../state';
 import { summonForbidden } from '../../continuous';
 import { metaDeck } from '../../../cards/decks';
 import type { Check } from '../index';
+import { isMultiPrompt } from '../../ai';
 import {
   start, play, playHold, pass, opp, canPlay, step, answer, type Player, fieldNames, gyNames, handNames, banishedNames, expectEq, expectTrue, expectFalse, expectContains,
   expectNotContains, expectMatch, legalMoves,
@@ -31,7 +32,7 @@ function drive(p: Player, label: string | RegExp, prefer: RegExp[]): Player {
     if (!s.pending || s.pending.prompt.player !== 0) break;
     const pr = s.pending.prompt;
     const hit = prefer.map((re) => pr.options.find((o) => re.test(o.label))).find(Boolean) ?? pr.options[0];
-    s = answer(s, pr.max > 1 || pr.min !== 1 ? [hit.value] : hit.value, p.policy);
+    s = answer(s, isMultiPrompt(pr) ? [hit.value] : hit.value, p.policy);
   }
   return { s, policy: p.policy };
 }

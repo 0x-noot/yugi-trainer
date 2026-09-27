@@ -2,6 +2,7 @@ import type { GameState, Command, Prompt } from '../engine/types';
 import type { LegalMove } from '../engine/legal';
 import type { OpponentPolicy } from '../engine/driver';
 import { getCard } from '../cards';
+import { isMultiPrompt } from '../engine/ai';
 
 export interface PolicyRule {
   id: string;
@@ -17,7 +18,7 @@ export function lastLinkName(s: GameState): string | null {
 }
 export function lastLinkEffect(s: GameState): string | null { return s.chain[s.chain.length - 1]?.effectId ?? null; }
 
-const firstOption = (_s: GameState, p: Prompt) => (p.max > 1 ? p.options.slice(0, p.min).map((o) => o.value) : p.options[0].value);
+const firstOption = (_s: GameState, p: Prompt) => (isMultiPrompt(p) ? p.options.slice(0, p.min).map((o) => o.value) : p.options[0].value);
 const optionNamed = (name: string) => (_s: GameState, p: Prompt) => { const o = p.options.find((x) => x.label === name || x.label.startsWith(name)); return o ? o.value : firstOption(_s, p); };
 
 export const rules = {

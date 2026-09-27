@@ -12,7 +12,7 @@ import {
 } from '../../engine/state';
 import type { GameState, PlayerId } from '../../engine/types';
 import {
-  liteCard, top, cd, fusionPlans, chooseAndFuse, fieldCards, destroyWith, banishWith, optsOf, returnControl, returnToOwnerField, onceSS, isSpellD, pickMany,
+  liteCard, cd, fusionPlans, chooseAndFuse, fieldCards, destroyWith, banishWith, optsOf, returnControl, returnToOwnerField, onceSS, isSpellD, pickMany,
 } from './common';
 
 // ------------------------------------------------------------------------------------------------ material matching
@@ -60,7 +60,7 @@ liteCard({
   note: 'Fusion Summon with monsters from either field; nobody can respond to its activation.',
   effects: [{
     id: 'lite-superpoly', cardId: SUPER_POLY, label: 'Discard 1 card; Fusion Summon 1 Fusion Monster using monsters from either field (no responses)', kind: 'spell', from: ['hand', 'set'], opt: 'none',
-    tags: ['fusionSummon', 'specialSummon'], speed: 2,
+    tags: ['fusionSummon', 'specialSummon'], speed: 2, noResponses: true,
     condition: (s, c, p) => s.players[p].hand.some((u) => u !== c.uid) && superPlans(s, p, 1).length > 0,
     rule: 'Neither player can activate cards or effects in response to its activation. Your monsters can be used as its Fusion Material: protection from destruction does not help.',
     activate: (ctx) => {
@@ -70,10 +70,6 @@ liteCard({
       log(ctx.s, `Discarded ${cd(ctx.s, u).name} (cost)`);
     },
     resolve: (ctx) => { chooseAndFuse(ctx, 'Super Polymerization: Fusion Summon', superPlans(ctx.s, ctx.player), () => 'send'); },
-  }],
-  continuous: [{
-    id: 'lite-superpoly-lock', cardId: SUPER_POLY, where: 'spellTrapZone', unnegatable: true, label: 'Neither player can activate cards or effects in response to this card\'s activation.',
-    forbidActivation: (s, self) => { const t = top(s); return t && t.uid === self.uid && t.effectId === 'lite-superpoly' ? 'Neither player can activate cards or effects in response to Super Polymerization' : null; },
   }],
 });
 

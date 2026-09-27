@@ -3,7 +3,7 @@ import '../engine';
 import { ODION_DECK, META_DECKS } from '../cards/decks';
 import { mulberry, pairRound, standings, bracketSeeds, type SwissMatch, type SwissPlayer } from './swiss';
 import { simulateMatch } from './sim';
-import { createTournament, startRound, finishUserMatch, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, drawDeck, USER_ID, type Tournament } from './tournament';
+import { createTournament, startRound, finishUserMatch, simulateUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, drawDeck, USER_ID, type Tournament } from './tournament';
 import type { MatchState } from '../duel/match';
 
 function players(n: number): SwissPlayer[] { return Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, deck: 'M1', rating: 1500 + (i % 7) * 20, isUser: i === 0 })); }
@@ -112,5 +112,24 @@ describe('Locals Simulator', () => {
     expect(t.stage).toBe('done');
     expect(t.topCut?.size).toBe(4);
     expect(finalPlacements(t)[0].place).toBe('1st');
+  });
+  it('play one round, then "simulate the rest": every round is recorded (yours marked simulated), top cut included; deterministic', () => {
+    const run = () => {
+      let t = createTournament({ seed: 77, userName: 'X', userDeck: ODION_DECK, size: 16, rounds: 5 });
+      t = startRound(t);
+      if (t.userMatch) t = finishUserMatch(t, { ...t.userMatch, stage: 'done', winner: 0, games: [] });
+      t = simulateUserMatch(t); // not in a match now: nothing happens
+      expect(t.stage).toBe('round-done');
+      t = simulateRest(t);
+      expect(t.stage).toBe('done');
+      const swiss = t.results.filter((r) => r.stage.startsWith('Round'));
+      expect(swiss.length).toBe(5);
+      expect(swiss[0].simulated).toBeFalsy();
+      expect(swiss.slice(1).every((r) => r.simulated || r.bye)).toBe(true);
+      for (let r = 1; r <= 5; r++) expect(t.matches.filter((m) => m.round === r).every((m) => m.winner !== undefined)).toBe(true);
+      expect(finalPlacements(t).filter((x) => x.place === '1st').length).toBe(1);
+      return JSON.stringify([t.results, t.topCut]);
+    };
+    expect(run()).toBe(run());
   });
 });
