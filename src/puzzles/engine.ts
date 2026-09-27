@@ -2,7 +2,7 @@ import type { Puzzle, ChoicePuzzle, InteractivePuzzle, Grade } from './types';
 import { CURATED } from './curated';
 import type { Progress } from '../ui/store';
 import type { GameState } from '../engine/types';
-import type { SkillId } from '../progression/skills';
+import { SKILLS, type SkillId } from '../progression/skills';
 
 export const GRADE_LABEL: Record<Grade, string> = { optimal: 'OPTIMAL', reasonable: 'GOOD LINE', suboptimal: 'LEGAL, BUT…', wrong: 'NOT THIS', illegal: 'ILLEGAL' };
 export const GRADE_SCORE: Record<Grade, number> = { optimal: 1, reasonable: 0.75, suboptimal: 0.35, wrong: 0, illegal: 0 };
@@ -60,7 +60,7 @@ export function composeSession(progress: Progress, preset: Preset, custom?: { n?
     for (const p of near(0, 2)) add(p);
     for (const p of near(150, 1)) add(p);
     add(pool.filter((p) => p.book === 'Lethal' && !used.has(p.id)).sort((a, b) => Math.abs(a.rating - progress.globalRating) - Math.abs(b.rating - progress.globalRating))[0]);
-    add(pool.filter((p) => (p.book === 'Chains' || p.category === 'locals-procedure') && !used.has(p.id))[0]);
+    add(pool.filter((p) => (p.book === 'Summon Negation' || p.book === 'Verdict of Anubis' || p.book === 'Dominus' || p.book === 'Chains') && !used.has(p.id)).sort((a, b) => Math.abs(a.rating - progress.globalRating) - Math.abs(b.rating - progress.globalRating))[0]);
     for (const p of near(50, n)) add(p);
   } else {
     const sorted = pool.filter((p) => !used.has(p.id)).sort((a, b) => Math.abs(a.rating - relevantRating(progress, a.skills)) - Math.abs(b.rating - relevantRating(progress, b.skills)));
@@ -74,4 +74,4 @@ export function composeSession(progress: Progress, preset: Preset, custom?: { n?
   const filtered = out.filter((p) => !(p.stars === 1 && mastered.has(p.id) && !due.has(p.id)));
   return filtered.length ? filtered : out;
 }
-export function weaknesses(progress: Progress): SkillId[] { return (Object.entries(progress.ratings) as [SkillId, number][]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([k]) => k); }
+export function weaknesses(progress: Progress): SkillId[] { return (Object.entries(progress.ratings) as [SkillId, number][]).filter(([k]) => SKILLS.some((s) => s.id === k && s.group === 'puzzle')).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([k]) => k); }

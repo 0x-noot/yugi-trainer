@@ -16,6 +16,20 @@ import { puzzleArt } from '../puzzleArt';
 import { play } from '../sound';
 import { step as engineStep, answer as engineAnswer, settle as settleFn } from '../../engine/driver';
 import { legalMoves } from '../../engine/legal';
+import { DrillView, gradeTone } from './DrillView';
+import type { GotchaSpec } from '../../content/types';
+
+/** Every option of the Gotcha spec with its grade and why (including the ones the engine made impossible). */
+export function SpecDebrief(props: { spec: GotchaSpec; matched: string | null }) {
+  return (
+    <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline">
+      <div className="eyebrow">Every option</div>
+      <div className="mt-2 space-y-2">{props.spec.options.map((o) => <div key={o.id} className={`rounded-lg px-3 py-2 ${props.matched === o.id ? 'bg-luna-500/15 ring-1 ring-luna-400/60' : 'bg-white/[0.03]'}`}><span className={`font-semibold ${gradeTone(o.grade)}`}>{GRADE_LABEL[o.grade]}</span> · <span className="text-moon-100">{o.text}</span>{props.matched === o.id && <span className="ml-1 chip-luna !min-h-0 !px-2 !py-0.5 text-2xs">your line</span>}<div className="text-moon-300">{o.why}</div></div>)}</div>
+      {props.spec.judgeCall && props.spec.judgeCallReadings && <div className="mt-2 rounded-lg bg-amber-500/10 p-3 text-amber-100 ring-1 ring-amber-400/40"><div className="eyebrow !text-amber-300">Judge call</div><div>A: {props.spec.judgeCallReadings.readingA}</div><div>B: {props.spec.judgeCallReadings.readingB}</div><div className="mt-1">At the table: {props.spec.judgeCallReadings.practical}</div></div>}
+      {props.spec.sources.length > 0 && <div className="mt-2 text-xs text-moon-400">Sources: {props.spec.sources.map((s) => s.ref + (s.quote ? ` ("${s.quote}")` : '')).join(' · ')}</div>}
+    </div>
+  );
+}
 
 export function getSession(setId?: string): string[] { if (!setId) return []; try { return JSON.parse(sessionStorage.getItem(`dfs-set-${setId}`) ?? '[]'); } catch { return []; } }
 export function putSession(setId: string, ids: string[]) { sessionStorage.setItem(`dfs-set-${setId}`, JSON.stringify(ids)); }
@@ -42,6 +56,7 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
   const awardBadge = useStore((s) => s.awardBadge);
   const update = useStore((s) => s.update);
   const saved = useStore((s) => s.progress.savedPuzzles.includes(p.id));
+  const [drillOutcome, setDrillOutcome] = useState<string | null>(null);
   const finish = (grade: Grade, whyText: string, extra?: { illegal?: number; hints?: number }) => {
     const ms = Date.now() - start.current;
     const { delta } = recordPuzzle({ id: p.id, grade, ms, at: Date.now(), hints: extra?.hints ?? 0 }, p.skills, p.rating);
@@ -54,10 +69,10 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
     const prog = useStore.getState().progress;
     const solvedLethal = prog.puzzleHistory.filter((h) => (puzzleById(h.id)?.book === 'Lethal') && (h.grade === 'optimal' || h.grade === 'reasonable')).length;
     if (solvedLethal >= 10) awardBadge('10-lethals');
-    if (p.book === 'Ash Blossom' && grade === 'optimal') awardBadge('ash-baiter');
-    if (p.book === 'GY Tricks' && grade === 'optimal') awardBadge('gy-apprentice');
-    if (p.book === 'Chains' && grade === 'optimal') awardBadge('chain-apprentice');
-    if (p.book === 'Nibiru' && grade === 'optimal' && p.kind === 'interactive') awardBadge('played-through-nibiru');
+    if (p.book === 'Dominus' && grade === 'optimal') awardBadge('dominus-apprentice');
+    if (p.book === 'Summon Negation' && grade === 'optimal') awardBadge('summon-stopper');
+    if (p.book === 'Verdict of Anubis' && grade === 'optimal') awardBadge('verdict-bearer');
+    if (p.book === 'Divine Serpent' && grade === 'optimal') awardBadge('serpent-tamer');
     if (props.setId) pushSessionResult(props.setId, { id: p.id, grade, ms, delta });
     play(grade === 'optimal' ? 'great' : grade === 'reasonable' ? 'good' : 'bad');
     setResult({ grade, why: whyText, delta });
@@ -80,7 +95,8 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
       <div className="mt-1 whitespace-pre-line text-base leading-relaxed text-moon-100">{result.why}</div>
       <div className="mt-2 flex flex-wrap gap-1.5">{Object.entries(result.delta).map(([k, v], i) => <span key={k} className={`chip rise ${v >= 0 ? '!text-emerald-200' : '!text-rose-200'}`} style={{ ['--i' as string]: i }}>{k === 'global' ? 'Rating' : skillName(k)} {v >= 0 ? '+' : ''}{v}</span>)}</div>
       {why && <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline"><div className="eyebrow">Why</div><div className="mt-1 text-moon-100">{p.explanation}</div></div>}
-      {best && <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline"><div className="eyebrow">Best line</div>{p.bestLine ?? (p.kind === 'interactive' ? p.solution.map((s, i) => `${i + 1}. ${String(s.label).replace(/^\/|\/$/g, '')}${s.picks ? ` → ${s.picks.map((x) => Array.isArray(x) ? x.map(String).join(' + ') : String(x)).join(', ')}` : ''}`).join('\n') : p.options.filter((o) => o.grade === 'optimal').map((o) => o.text).join('; '))}</div>}
+      {best && <div className="pop mt-3 rounded-xl bg-white/5 p-4 text-sm leading-relaxed hairline"><div className="eyebrow">Best line</div>{p.bestLine ?? (p.kind === 'interactive' ? p.solution.map((s, i) => `${i + 1}. ${String(s.label).replace(/^\/|\/$/g, '')}${s.picks ? ` → ${s.picks.map((x) => Array.isArray(x) ? x.map(String).join(' + ') : String(x)).join(', ')}` : ''}`).join('\n') : p.kind === 'choice' ? p.options.filter((o) => o.grade === 'optimal').map((o) => o.text).join('; ') : '')}</div>}
+      {p.kind === 'drill' && p.spec && <SpecDebrief spec={p.spec} matched={drillOutcome} />}
       <div className="mt-4 flex flex-wrap gap-2">
         {!props.embedded && <button className="btn-primary" onClick={next}>Next →</button>}
         <button className="btn-ghost" onClick={() => setWhy(!why)}>Why?</button>
@@ -92,9 +108,11 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
   );
   return (
     <div className="space-y-3">
-      {!props.embedded && <a href={props.setId ? href('daily') : href('gym')} className="text-xs text-luna-300">← {props.setId ? 'Session' : 'Puzzle Gym'}</a>}
+      {!props.embedded && <a href={props.setId ? href('daily') : href('gym')} className="text-xs text-luna-300">← {props.setId ? 'Session' : 'Gotcha Gym'}</a>}
       {header}
-      {p.kind === 'choice' ? <ChoiceView key={attempt} p={p} done={!!result} onAnswer={(picked) => { const g = gradeChoice(p, picked); finish(g.grade, g.why); }} /> : <InteractiveView key={attempt} p={p} done={!!result} onFinish={(s, actions, gaveUp, illegal, hints) => { const g = gradeInteractive(p, s, actions, gaveUp, illegal); finish(g.grade, g.why, { illegal, hints }); }} />}
+      {p.kind === 'choice' ? <ChoiceView key={attempt} p={p} done={!!result} onAnswer={(picked) => { const g = gradeChoice(p, picked); finish(g.grade, g.why); }} />
+        : p.kind === 'interactive' ? <InteractiveView key={attempt} p={p} done={!!result} onFinish={(s, actions, gaveUp, illegal, hints) => { const g = gradeInteractive(p, s, actions, gaveUp, illegal); finish(g.grade, g.why, { illegal, hints }); }} />
+          : <DrillView key={attempt} drill={p.drill} showResult={false} compact onFinish={(r) => { setDrillOutcome(r.outcomeId); finish(r.grade, `${r.text}\n${r.why}`, { illegal: r.illegal, hints: r.hints }); }} />}
       {review}
     </div>
   );
@@ -102,7 +120,7 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
 
 function ChoiceView(props: { p: ChoicePuzzle; done: boolean; onAnswer: (picked: number[]) => void }) {
   const { p } = props;
-  const state = useMemo(() => (p.scenario ? scenario(p.scenario) : null), [p]);
+  const state = useMemo(() => (p.board ? p.board() : p.scenario ? scenario(p.scenario) : null), [p]);
   const [picked, setPicked] = useState<number[]>([]);
   const toggle = (i: number) => { if (props.done) return; if (!p.multi) { props.onAnswer([i]); return; } setPicked((x) => (x.includes(i) ? x.filter((y) => y !== i) : x.length < p.multi!.pick ? [...x, i] : x)); };
   return (

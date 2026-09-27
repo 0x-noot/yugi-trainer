@@ -24,7 +24,7 @@ export default function PuzzleGym(props: { filter?: Record<string, string> }) {
         <CardArt cardId="solemn-warning" className="absolute inset-y-0 right-0 h-full w-1/2" opacity={0.45} fade />
         <div className="absolute inset-0 bg-gradient-to-r from-night-900 via-night-900/85 to-transparent" />
         <div className="relative flex flex-wrap items-end justify-between gap-4 p-6">
-          <div><div className="eyebrow">Puzzle Gym</div><h1 className="mt-1 font-display text-3xl">What's the best move?</h1><p className="mt-1 text-base text-moon-200">Chess-style tactics, 30–90 seconds each. {due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due.` : 'No reviews due.'}</p></div>
+          <div><div className="eyebrow">Gotcha Gym</div><h1 className="mt-1 font-display text-3xl">Respond correctly</h1><p className="mt-1 text-base text-moon-200">Real engine positions: they act, you answer on the table — graded by what actually happens. {due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due.` : 'No reviews due.'}</p></div>
           <div className="flex flex-wrap gap-2"><button className="btn-ghost" onClick={() => startSession('quick3')}>Quick 3</button><button className="btn-gold" onClick={() => startSession('5min')}>5 Minutes</button><button className="btn-ghost" onClick={() => startSession('10min')}>10 Minutes</button><button className="btn-ghost" onClick={() => startSession('custom', { n: 6, book: book || undefined })}>This book ×6</button></div>
         </div>
       </div>
@@ -36,7 +36,7 @@ export default function PuzzleGym(props: { filter?: Record<string, string> }) {
           <div className="absolute inset-0 bg-gradient-to-r from-night-800 via-night-800/90 to-night-800/30" />
           <div className="relative">
             <div className="flex items-start justify-between gap-2"><div className="font-display text-base leading-snug text-moon-100">{p.title}</div><span className="shrink-0 text-sm text-gold-300">{'★'.repeat(p.stars)}<span className="text-white/20">{'★'.repeat(5 - p.stars)}</span></span></div>
-            <div className="mt-1 text-xs text-moon-300">{p.book} · {STAR_LABEL[p.stars]} · {p.rating} · ~{p.seconds}s · {p.kind === 'interactive' ? 'on the board' : 'decision'}</div>
+            <div className="mt-1 text-xs text-moon-300">{p.book} · {STAR_LABEL[p.stars]} · {p.rating} · ~{p.seconds}s · {p.kind === 'choice' ? 'decision' : 'on the table'}</div>
             <div className="mt-2 flex flex-wrap gap-1">{p.tags.slice(0, 3).map((t) => <span key={t} className="chip !min-h-0 !px-2 !py-0.5 text-2xs">{t}</span>)}{due.includes(p.id) && <span className="chip-gold !min-h-0 !px-2 !py-0.5 text-2xs">review due</span>}{l && <span className={`chip !min-h-0 !px-2 !py-0.5 text-2xs ${l.grade === 'optimal' ? '!text-emerald-200' : l.grade === 'reasonable' ? '!text-sky-200' : '!text-rose-200'}`}>{GRADE_LABEL[l.grade]}</span>}</div>
           </div>
         </a>); })}</div>

@@ -1,0 +1,68 @@
+/**
+ * Scripted opponent actions ("declared actions") for drills.
+ *
+ * Most meta-deck cards have no engine implementation yet (Stage 2 opponent agents / Stage 3 Lite decks own them), but
+ * a drill needs the opponent to activate e.g. "Mind Shuffle: add 1 monster from the Deck". A scripted action is a real
+ * EffectDef — correct card, location, Spell Speed, card activation vs effect, monster vs Spell/Trap effect, tags — so
+ * every Odion response (Ash, Dominus, Solemn Warning, Verdict, Songs, Impermanence, Divine Serpent's trigger, Inspector
+ * Boarder's count) is decided by the engine's own rules. It is registered ONLY in the effect-id map (never in a card's
+ * effect list): legalMoves, the AIs and the Library never see it; only a drill script can activate it by id.
+ * (docs/ENGINE_REQUESTS.md asks for an official API for this.)
+ */
+import '../engine';
+import { effectById, type Ctx, type EffectDef, type FromZone } from '../engine/effects/types';
+import { addFromDeck, named } from '../engine/effects/helpers';
+import { specialSummon } from '../engine/commands';
+import { log, toGY, toHand, toExtraDeck, banish } from '../engine/state';
+import type { EffectTag, GameState, PlayerId, SummonKind } from '../engine/types';
+import { cardIdOf } from './board';
+
+export interface ActionDef {
+  /** Unique id; stored as `drill:<id>`. */
+  id: string;
+  /** Content card NAME of the card that activates. */
+  card: string;
+  label: string;
+  kind: 'ignition' | 'quick' | 'spell' | 'trap';
+  from: FromZone[];
+  tags: EffectTag[];
+  speed?: 1 | 2 | 3;
+  activate?: (ctx: Ctx) => void;
+  resolve: (ctx: Ctx) => void;
+}
+
+/** Register a scripted action (idempotent) and return its EffectDef. */
+export function action(a: ActionDef): EffectDef {
+  const id = `drill:${a.id}`;
+  const existing = effectById.get(id);
+  if (existing) return existing;
+  const def: EffectDef = {
+    id, cardId: cardIdOf(a.card), label: a.label, kind: a.kind, from: a.from, opt: 'none', tags: a.tags,
+    speed: a.speed ?? (a.kind === 'ignition' ? 1 : a.kind === 'spell' ? 1 : 2),
+    activate: a.activate, resolve: a.resolve,
+  };
+  effectById.set(id, def);
+  return def;
+}
+export const isScripted = (effectId: string) => effectId.startsWith('drill:');
+
+// ------------------------------------------------------------------------------------------------ resolve helpers
+const uidInZone = (s: GameState, p: PlayerId, zone: 'deck' | 'hand' | 'gy' | 'extra' | 'banished', name: string): string | undefined =>
+  s.players[p][zone].find((u) => s.cards[u].cardId === cardIdOf(name));
+
+/** "add <name> from your Deck to your hand" (a search: honors Droll & Lock Bird through the engine helper). */
+export const addNamed = (name: string) => (ctx: Ctx) => { addFromDeck(ctx, named(name), `Add "${name}" from your Deck`, true); };
+/** Special Summon <name> from a zone of the activating player. */
+export const ssNamed = (name: string, zone: 'deck' | 'hand' | 'gy' | 'extra', position: 'attack' | 'defense' = 'attack', kind?: SummonKind) => (ctx: Ctx) => {
+  const u = uidInZone(ctx.s, ctx.player, zone, name);
+  if (!u) { log(ctx.s, `${name} is not in the ${zone}: nothing to Special Summon`); return; }
+  specialSummon(ctx, u, { position, kind });
+};
+export const both = (...fns: ((ctx: Ctx) => void)[]) => (ctx: Ctx) => { for (const f of fns) f(ctx); };
+export const logOnly = (text: string) => (ctx: Ctx) => { log(ctx.s, text); };
+/** Cost: send this card to the GY (discard itself / Tribute itself). */
+export const selfToGY = (ctx: Ctx) => { toGY(ctx.s, ctx.card.uid, { byPlayer: ctx.player }); };
+/** Cost: banish this card. */
+export const selfBanish = (ctx: Ctx) => { banish(ctx.s, ctx.card.uid, { byPlayer: ctx.player }); };
+export const selfToExtra = (ctx: Ctx) => { toExtraDeck(ctx.s, ctx.card.uid, false); };
+export const selfToHand = (ctx: Ctx) => { toHand(ctx.s, ctx.card.uid); };

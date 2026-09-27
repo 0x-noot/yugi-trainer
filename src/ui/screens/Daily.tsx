@@ -42,7 +42,7 @@ export default function Daily(props: { preset?: string }) {
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <div className="eyebrow">Daily loop</div><h1 className="font-display text-3xl">Daily Training</h1>
-      <p className="text-base text-moon-200">2 reviews from previous mistakes · 2 at your level · 1 harder · 1 lethal · 1 rules/chain refresher — adapted to your ratings.</p>
+      <p className="text-base text-moon-200">2 reviews from previous mistakes · 2 at your level · 1 harder · 1 lethal · 1 Dominus / Solemn / Verdict refresher — adapted to your ratings. Most are real engine positions: you answer on the table.</p>
       <div className="flex flex-wrap gap-2"><button className="btn-ghost" onClick={() => startWith('quick3')}>Quick 3</button><button className="btn-primary" onClick={() => startWith('5min')}>5 Minutes (~7)</button><button className="btn-ghost" onClick={() => startWith('10min')}>10 Minutes (~14)</button><button className="btn-ghost" onClick={() => { const n = Number(prompt('How many puzzles?', '5') ?? 5); startWith('custom', n); }}>Custom</button></div>
       <div className="panel p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-luna-300">Today's set (preview)</div><ol className="mt-1 list-decimal space-y-1 pl-5 text-sm">{preview.map((p) => <li key={p.id}>{p.title} <span className="text-xs text-moon-400">· {p.book} · {'★'.repeat(p.stars)}</span></li>)}</ol></div>
     </div>

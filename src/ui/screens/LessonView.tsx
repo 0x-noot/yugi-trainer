@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
-import { lessonById, LESSONS, type Block } from '../../tutorials/lessons';
+import { useState } from 'react';
+import { lessonById, lessonChecks, lessonStatus, lessonTables, LESSONS, TRACKS, type Block } from '../../tutorials/lessons';
+import { odionEntryByName, idOfName } from '../../tutorials/cardEntries';
+import { ExplainerView, CheckView, TableExercise } from './CurriculumParts';
 import { useStore } from '../store';
 import { navigate, href } from '../router';
 import { CardTile } from '../components/CardTile';
@@ -11,27 +13,44 @@ import { MatTourWidget, FirstActionWidget } from '../components/OnboardingWidget
 
 export default function LessonView(props: { id?: string }) {
   const lesson = lessonById(props.id ?? '');
+  const progress = useStore((s) => s.progress);
   const markLesson = useStore((s) => s.markLesson);
-  const done = useStore((s) => s.progress.lessonsDone);
-  const [completed, setCompleted] = useState<Set<number>>(new Set());
+  const update = useStore((s) => s.update);
   const [inspect, setInspect] = useState<string | null>(null);
-  const required = useMemo(() => (lesson ? lesson.blocks.map((b, i) => ({ b, i })).filter(({ b }) => b.t === 'quiz' || b.t === 'widget').map(({ i }) => i) : []), [lesson]);
-  if (!lesson) return <div>Lesson not found. <a className="text-luna-300 underline" href={href('academy')}>Back to Academy</a></div>;
+  if (!lesson) return <div>Lesson not found. <a className="text-luna-300 underline" href={href('academy')}>Back to the Academy</a></div>;
+  const status = lessonStatus(progress, lesson);
+  const track = TRACKS.find((t) => t.id === lesson.track)!;
   const idx = LESSONS.findIndex((l) => l.id === lesson.id);
   const next = LESSONS[idx + 1];
-  const allDone = required.every((i) => completed.has(i));
-  const mark = (i: number) => setCompleted((s) => new Set([...s, i]));
+  const blocks = lesson.module ? lesson.module.blocks : lesson.stage!.lessons;
+  const checks = lessonChecks(lesson);
+  const tables = lessonTables(lesson);
+  const solved = new Set(progress.curriculum.checks[lesson.id] ?? []);
+  const answer = (qid: string, ok: boolean) => { if (!ok) return; update((p) => { const l = p.curriculum.checks[lesson.id] ?? []; if (!l.includes(qid)) p.curriculum.checks[lesson.id] = [...l, qid]; }); };
+  const maybeComplete = () => { const st = lessonStatus(useStore.getState().progress, lesson); if (st.checksDone === st.checks && st.tablesDone === st.tables) markLesson(lesson.id); };
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <div className="flex items-center justify-between"><a href={href('academy')} className="text-sm text-luna-300">← Academy</a><span className="chip">Stage {lesson.stage} · ~{lesson.minutes} min</span></div>
-      <h1 className="font-display text-3xl">{lesson.title}</h1>
-      <p className="text-base text-moon-200">{lesson.summary}</p>
-      {lesson.blocks.map((b, i) => <BlockView key={i} b={b} onDone={() => mark(i)} onInspect={setInspect} />)}
-      <div className="panel flex flex-wrap items-center justify-between gap-2 p-4">
-        <div className="text-sm text-moon-300">{allDone ? 'All exercises done.' : `${required.filter((i) => completed.has(i)).length}/${required.length} exercises completed`}{done.includes(lesson.id) && ' · Lesson already completed'}</div>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div className="flex items-center justify-between"><a href={href('academy')} className="text-sm text-luna-300">← Academy</a><span className="chip">{track.title} · {lesson.order} · ~{lesson.minutes} min</span></div>
+      <div>
+        <h1 className="font-display text-3xl">{lesson.title}</h1>
+        <p className="mt-1 text-base text-moon-200">{lesson.summary}</p>
+        {lesson.module && <div className="mt-2 flex flex-wrap gap-1.5">{lesson.module.keyTerms.map((k) => <span key={k} className="chip !min-h-0 !px-2 !py-0.5 text-2xs">{k}</span>)}</div>}
+      </div>
+      {lesson.stage && lesson.stage.cards.length > 0 && (
+        <div className="panel p-4">
+          <div className="eyebrow">Cards in this stage · tap to read</div>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">{lesson.stage.cards.map((n) => { const e = odionEntryByName(n); const id = idOfName(n); return (
+            <button key={n} onClick={() => id && setInspect(id)} className="flex items-start gap-3 rounded-xl bg-white/[0.04] p-2 text-left hairline hover:bg-white/[0.08]">{id && <CardTile cardId={id} size="sm" static />}<span className="min-w-0"><span className="block font-semibold text-moon-100">{n}</span>{e && <span className="block text-xs leading-snug text-moon-300">{e.role}</span>}</span></button>); })}</div>
+        </div>
+      )}
+      {blocks.map((b, i) => <ExplainerView key={i} b={b} onInspect={setInspect} />)}
+      {checks.length > 0 && <div className="space-y-3"><h2 className="font-display text-xl">Check yourself</h2>{checks.map((q) => <CheckView key={q.id} q={q} solved={solved.has(q.id)} onAnswer={(ok) => { answer(q.id, ok); if (ok) setTimeout(maybeComplete, 0); }} />)}</div>}
+      {tables.length > 0 && <div className="space-y-3"><h2 className="font-display text-xl">On the real table</h2>{tables.map((sc) => <TableExercise key={sc.id} sc={sc} onDone={() => setTimeout(maybeComplete, 0)} />)}</div>}
+      <div className="panel sticky bottom-20 flex flex-wrap items-center justify-between gap-2 p-3 lg:bottom-3">
+        <div className="text-sm text-moon-300">{status.complete ? '✓ Lesson complete' : `Checks ${status.checksDone}/${status.checks}${status.tables ? ` · tables ${status.tablesDone}/${status.tables}` : ''}`}</div>
         <div className="flex gap-2">
-          <button className="btn-ghost" onClick={() => { markLesson(lesson.id); }} disabled={!allDone && !done.includes(lesson.id)}>Mark complete</button>
-          <button className="btn-primary" onClick={() => { if (allDone) markLesson(lesson.id); if (next) navigate('lesson', { id: next.id }); else navigate('combo', { level: '1' }); }}>{next ? 'Next lesson →' : 'Go to Combo Lab →'}</button>
+          {!status.complete && <button className="btn-ghost" onClick={() => markLesson(lesson.id)}>Mark complete</button>}
+          <button className="btn-primary" onClick={() => { if (next) navigate('lesson', { id: next.id }); else navigate('combo', { line: 'first', level: '1' }); }}>{next ? (next.track !== lesson.track ? `Start ${TRACKS.find((t) => t.id === next.track)!.title} →` : 'Next lesson →') : 'Core Lines Lab →'}</button>
         </div>
       </div>
       {inspect && <InspectModal cardId={inspect} onClose={() => setInspect(null)} />}

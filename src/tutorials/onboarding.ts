@@ -2,10 +2,10 @@ import type { Block } from './lessons';
 
 export interface OnboardingPage { id: string; title: string; eyebrow: string; art: string; blocks: Block[]; minutes: number; skipFor?: ('some' | 'returning')[] }
 
-/** Ground School: from zero knowledge to using the whole app. Detailed but concise. */
+/** Orientation (Welcome): from zero knowledge to using the whole app. The Returner Ground School comes right after. */
 export const ONBOARDING: OnboardingPage[] = [
   {
-    id: 'tcg', title: 'What a trading card game is', eyebrow: 'Ground School · 1', art: 'treasures-of-the-kings', minutes: 2, skipFor: ['some', 'returning'],
+    id: 'tcg', title: 'What a trading card game is', eyebrow: 'Orientation · 1', art: 'treasures-of-the-kings', minutes: 2, skipFor: ['some', 'returning'],
     blocks: [
       { t: 'p', text: 'Two players sit across a table. Each brings their own Deck of cards, shuffles it, and draws a hand. On your turn you play cards from your hand to the table; on the opponent\'s turn they do the same. Cards have text on them that changes the rules — reading cards IS the game.' },
       { t: 'list', items: ['You win by bringing the opponent\'s Life Points from 8000 to 0 (usually by attacking with monsters).', 'Every card you own is public information once it is played; your hand and Deck are secret.', 'Nothing is random except the shuffle. Skill is in the decisions.'] },
@@ -14,7 +14,7 @@ export const ONBOARDING: OnboardingPage[] = [
     ],
   },
   {
-    id: 'ygo', title: 'Yu-Gi-Oh! in one page', eyebrow: 'Ground School · 2', art: 'divine-serpent-apophis', minutes: 3, skipFor: ['returning'],
+    id: 'ygo', title: 'Yu-Gi-Oh! in one page', eyebrow: 'Orientation · 2', art: 'divine-serpent-apophis', minutes: 3, skipFor: ['returning'],
     blocks: [
       { t: 'p', text: 'Three kinds of cards. Monsters (orange, purple, black, blue frames) fight: they have ATK and DEF numbers. Spells (green) do things immediately or stay on the field. Traps (pink) are set face-down and spring on the opponent later.' },
       { t: 'cards', ids: ['the-man-with-the-mark', 'treasures-of-the-kings', 'infinite-impermanence'], caption: 'A Monster, a Spell, a Trap' },
@@ -25,7 +25,7 @@ export const ONBOARDING: OnboardingPage[] = [
     ],
   },
   {
-    id: 'deck', title: 'Your deck: Primite Odion in 60 seconds', eyebrow: 'Ground School · 3', art: 'apophis-the-serpent', minutes: 2,
+    id: 'deck', title: 'Your deck: Primite Odion in 60 seconds', eyebrow: 'Orientation · 3', art: 'apophis-the-serpent', minutes: 2,
     blocks: [
       { t: 'p', text: 'Primite Odion is a Trap deck with an Egyptian theme. You Set cards, pass, and punish whatever the opponent tries. Your Apophis Traps turn into monsters, a pharaoh\'s temple protects them, and a stack of negation Traps stops the opponent\'s searches, Summons and effects.' },
       { t: 'cards', ids: ['treasures-of-the-kings', 'apophis-the-serpent', 'the-man-with-the-mark', 'verdict-of-anubis'], caption: 'The Field Spell · the serpent · the protector · the gotcha' },
@@ -34,14 +34,14 @@ export const ONBOARDING: OnboardingPage[] = [
     ],
   },
   {
-    id: 'mat', title: 'Reading the table', eyebrow: 'Ground School · 4', art: 'apophis-the-swamp-deity', minutes: 3,
+    id: 'mat', title: 'Reading the table', eyebrow: 'Orientation · 4', art: 'apophis-the-swamp-deity', minutes: 3,
     blocks: [
       { t: 'p', text: 'Below is the playmat exactly as the app draws it. Tap each highlighted zone to learn what goes there. Your side is the bottom half; the opponent\'s is mirrored on top.' },
       { t: 'widget', kind: 'mat-tour' },
     ],
   },
   {
-    id: 'first', title: 'Your first action', eyebrow: 'Ground School · 5', art: 'the-man-with-the-mark', minutes: 3,
+    id: 'first', title: 'Your first action', eyebrow: 'Orientation · 5', art: 'the-man-with-the-mark', minutes: 3,
     blocks: [
       { t: 'p', text: 'This is a real board run by the real rules engine. There is exactly one good move: Normal Summon The Man with the Mark from your hand. Tap the glowing card, then tap the glowing action. When its effect triggers, activate it and take Treasures of the Kings from your Deck to your hand.' },
       { t: 'widget', kind: 'first-action' },
@@ -49,19 +49,26 @@ export const ONBOARDING: OnboardingPage[] = [
     ],
   },
   {
-    id: 'puzzle', title: 'Your first puzzle', eyebrow: 'Ground School · 6', art: 'solemn-warning', minutes: 2,
+    id: 'puzzle', title: 'Your first puzzle', eyebrow: 'Orientation · 6', art: 'solemn-warning', minutes: 2,
     blocks: [
       { t: 'p', text: 'Most of your daily training will look like this: a position, a question, one decision, instant feedback. There is no timer pressure; the estimated time is a target, not a rule.' },
       { t: 'widget', kind: 'puzzle', puzzleId: 'seed-starter' },
     ],
   },
   {
-    id: 'app', title: 'How to use Duel Flight School', eyebrow: 'Ground School · 7', art: 'primite-drillbeam', minutes: 2,
+    id: 'app', title: 'How to use Duel Flight School', eyebrow: 'Orientation · 7', art: 'primite-drillbeam', minutes: 2,
     blocks: [
-      { t: 'p', text: 'Think of it like flight school: assistance starts very high and fades as you improve. Watch me → Do it with me → Hints → No hints → Opponent interruptions → Locals.' },
-      { t: 'list', items: ['Home — your daily loop: start the drills, continue training, one lethal puzzle. Aim for the streak, not perfection.', 'Academy — lessons in order, Stage 0 to 4, each with a check-yourself exercise. Do one per day.', 'Puzzle Gym — the daily drills. 5 minutes, adaptive, with reviews of what you missed.', 'Labs (Simulator) — Combo Lab, Opening Hand Lab, Interruption Lab, Lethal Lab, Sandbox. Longer, hands-on.', 'Library — every card with its role, what it wants, what it enables, and its mistakes.', 'Progress — ratings per skill, mistake library, badges.'] },
-      { t: 'callout', kind: 'tip', title: 'Words you do not know', text: 'Any dotted-underlined term in a lesson can be tapped for a definition. The full Glossary lives under Settings and in the Academy.' },
-      { t: 'quiz', q: 'You have 5 minutes today. What should you open?', options: [{ text: 'Home → Start today\'s drills', correct: true, why: 'That is the loop. Everything else is for when you have more time.' }, { text: 'Sandbox', why: 'Great later — but a full turn takes longer than 5 minutes and gives no feedback yet.' }] },
+      { t: 'p', text: 'Think of it like flight school: assistance starts very high and fades as you improve. Your flight plan, in order:' },
+      { t: 'list', items: [
+        'Returner Ground School — what changed since ~2006: Synchro/Xyz/Link, the modern turn, hand traps, card text (PSCT), chains, timing, negation, the Damage Step. Every module ends on the real table.',
+        'Odion Academy — your deck stage by stage: the Temple board, the Apophis traps, Primite, your two core turns, the Dominus rules, Verdict of Anubis, Divine Serpent, Inspector Boarder.',
+        'Core Lines Lab — your three core turns until they are automatic, with four assistance levels. The Opening Hand Lab teaches what to play, Set or hold.',
+        'Gotcha Gym and Judge Trainer — daily drills: respond correctly on their turn, and the rulings that decide games.',
+        'Matchup Lab — the eight decks at your locals: their lines, choke points, your plan and side deck; practice their real turn.',
+        'Duel Mode and the Locals Simulator arrive next; then the Checkride earns you "Locals-ready".',
+      ] },
+      { t: 'callout', kind: 'tip', title: 'Words you do not know', text: 'Any dotted-underlined term in a lesson can be tapped for a definition. The full Glossary lives in the Academy.' },
+      { t: 'quiz', q: 'You have 5 minutes today. What should you open?', options: [{ text: 'Home → Start today\'s drills', correct: true, why: 'That is the daily loop. The flight plan on Home continues your lessons when you have more time.' }, { text: 'Sandbox', why: 'Great later — but a full turn takes longer than 5 minutes and gives no feedback yet.' }] },
     ],
   },
 ];

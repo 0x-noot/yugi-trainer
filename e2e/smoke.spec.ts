@@ -19,7 +19,7 @@ test('first run shows the welcome / pilot creation screen', async ({ page }) => 
   await page.getByRole('button', { name: /Create pilot/ }).click();
   await expect(page.getByRole('heading', { name: /How much do you already know/ })).toBeVisible();
   await page.getByRole('button', { name: /Returning player/ }).click();
-  await expect(page.getByText(/Ground School/).first()).toBeVisible();
+  await expect(page.getByText(/Orientation/).first()).toBeVisible();
 });
 
 test('home renders and navigation works', async ({ page }) => {
@@ -29,9 +29,25 @@ test('home renders and navigation works', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Is there lethal/ })).toBeVisible();
 });
 
-test('core lines lab placeholder renders (rebuilt in Stage 2/3)', async ({ page }) => {
-  await page.goto('/#/combo?level=1');
-  await expect(page.getByRole('heading', { name: /Being rebuilt for Primite Odion/ })).toBeVisible();
+test('core lines lab renders a guided line on the table', async ({ page }) => {
+  await page.goto('/#/combo?line=first&level=1');
+  await expect(page.getByRole('heading', { name: /Going first: the Temple board/ })).toBeVisible();
+  await expect(page.getByText(/Activate Treasures of the Kings; Set Apophis the Serpent/).first()).toBeVisible();
+});
+
+test('a gotcha drill is graded by the engine outcome', async ({ page }) => {
+  await page.goto('/#/puzzle?id=gg-iw-03');
+  await page.getByRole('button', { name: /Solemn Warning \(Set\)/ }).first().click();
+  await expect(page.getByText(/^✦\s*OPTIMAL$/)).toBeVisible();
+});
+
+test('judge trainer and matchup lab open', async ({ page }) => {
+  await page.goto('/#/judge');
+  await expect(page.getByRole('heading', { name: /Rulings that win games/ })).toBeVisible();
+  await page.goto('/#/matchups');
+  await expect(page.getByRole('heading', { name: /Know the eight decks/ })).toBeVisible();
+  await page.goto('/#/checkride');
+  await expect(page.getByRole('heading', { name: /final exam|Locals-ready/ })).toBeVisible();
 });
 
 test('a choice puzzle grades an answer', async ({ page }) => {
@@ -57,10 +73,10 @@ test('interactive lethal puzzle: attack twice and get graded', async ({ page }) 
 
 test('opening hand lab classifies and plays', async ({ page }) => {
   await page.goto('/#/hands?seed=42');
-  const selects = page.locator('select');
-  const n = await selects.count();
-  for (let i = 0; i < n; i++) await selects.nth(i).selectOption('starter');
+  const holds = page.getByRole('button', { name: 'Hold', exact: true });
+  const n = await holds.count();
+  for (let i = 0; i < n; i++) await holds.nth(i).click();
   await page.getByRole('button', { name: 'Check' }).click();
   await page.getByRole('button', { name: /Play the hand/ }).click();
-  await expect(page.getByText('Find the line', { exact: true })).toBeVisible();
+  await expect(page.getByText('Play the hand (going first)', { exact: true }).first()).toBeVisible();
 });

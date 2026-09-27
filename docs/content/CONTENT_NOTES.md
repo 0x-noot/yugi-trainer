@@ -175,3 +175,16 @@ usual first cut.
 npx tsc --noEmit -p .          # whole project; src/content adds 0 errors
 npx vitest run src/content     # validateContent() must return []
 ```
+
+## Corrections made while wiring (Stage 2 curriculum agent)
+
+The engine checks every table exercise, gotcha spec and "can I respond?" answer key (CURRICULUM.md, Tests); these
+content fixes came out of that:
+
+- `gg-iw-06`: Solemn Warning and Verdict of Anubis against Welcome Home's effect are now graded **illegal** (they cannot
+  be activated at all against an effect of a face-up Spell), not "wrong".
+- `jb-resp-25`: Retaliating "C" can be activated in response to Light and Darkness Ritual but does **not** stop the
+  Ritual Summon (`stopsIt: false`).
+- Elfnote Regina is Level 6 (M3 opponent agent): M3 Line 2 is now "Regina + a second Elfnote card" (Regina Special
+  Summons herself from the hand, paying the other card); `gs-ht-table`, `gg-iw-06`, `gg-songs-01` and `jb-resp-19` show
+  Regina as Special Summoned.

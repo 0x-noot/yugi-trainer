@@ -1,5 +1,10 @@
 import type { SkillId } from '../progression/skills';
+import { GROUND_SCHOOL, ODION_ACADEMY } from '../content';
+import type { AcademyStage, CheckQuestion, GroundSchoolModule, TableScenario } from '../content/types';
+import type { Progress } from '../ui/store';
+import { passing } from '../progression/curriculum';
 
+/** Blocks used by the orientation pages (src/tutorials/onboarding.ts, Welcome screen). */
 export type Block =
   | { t: 'p'; text: string }
   | { t: 'h'; text: string }
@@ -9,25 +14,52 @@ export type Block =
   | { t: 'quiz'; q: string; options: { text: string; correct?: boolean; why: string }[] }
   | { t: 'widget'; kind: 'zone-placement' | 'psct' | 'role-quiz' | 'phase-order' | 'puzzle' | 'mat-tour' | 'first-action'; puzzleId?: string };
 
-export interface Lesson { id: string; stage: number; title: string; minutes: number; summary: string; skills: SkillId[]; blocks: Block[] }
-
+export type Track = 'ground' | 'academy';
 /**
- * PLACEHOLDER (Stage 1): the V2 lessons were built on the previous deck and were removed. The Stage 2 curriculum agent
- * rebuilds Returner Ground School + Odion Academy here (docs/ODION_PLAN.md §4). Keep the `Block`/`Lesson` shapes.
+ * A curriculum lesson: one Returner Ground School module or one Odion Academy stage (content in src/content).
+ * Explainers + checks + table exercises on the real engine (src/tutorials/tableDrills.ts).
  */
-export const STAGES: { n: number; title: string; blurb: string }[] = [
-  { n: 0, title: 'Returner Ground School', blurb: 'What changed since ~2006: Extra Deck summons, chains, hand traps, PSCT. (Being rebuilt.)' },
-  { n: 1, title: 'Odion Academy', blurb: 'Meet the cards, the Temple board, the Apophis serpents, the Dominus rules. (Being rebuilt.)' },
+export interface CurriculumLesson {
+  id: string;
+  track: Track;
+  /** 1-based order inside its track. */
+  order: number;
+  title: string;
+  minutes: number;
+  summary: string;
+  skills: SkillId[];
+  module?: GroundSchoolModule;
+  stage?: AcademyStage;
+}
+
+export const TRACKS: { id: Track; title: string; blurb: string }[] = [
+  { id: 'ground', title: 'Returner Ground School', blurb: 'What changed since ~2006: Extra Deck summons, modern turns, hand traps, PSCT, chains, timing, negation, the Damage Step. ~40 min.' },
+  { id: 'academy', title: 'Odion Academy', blurb: 'The deck card by card: the Temple board, the Apophis traps, Primite, your two core turns, the Dominus rules, Verdict, Divine Serpent, Inspector Boarder.' },
 ];
 
-export const LESSONS: Lesson[] = [
-  {
-    id: 'v3-welcome', stage: 1, title: 'Primite Odion: the deck in one page', minutes: 3, summary: 'Placeholder while the Academy is rebuilt for Primite Odion.', skills: ['card-recognition'],
-    blocks: [
-      { t: 'callout', kind: 'tip', title: 'Being rebuilt', text: 'The Academy is being rebuilt for Primite Odion. The rules engine, the card data and the Library are already live.' },
-      { t: 'p', text: 'Primite Odion is a Trap deck: you Set cards, pass, and punish what the opponent tries. Treasures of the Kings Sets an Apophis Trap from your Deck and becomes "Temple of the Kings"; the Apophis Traps turn into monsters; The Man with the Mark protects them while Temple is up; Dominus Traps, Solemn Warning and Verdict of Anubis stop the opponent\'s searches, Summons and Spells.' },
-      { t: 'cards', ids: ['treasures-of-the-kings', 'apophis-the-serpent', 'the-man-with-the-mark', 'divine-serpent-apophis', 'verdict-of-anubis'], caption: 'The five cards that run the deck' },
-    ],
-  },
+const stageMinutes = (st: AcademyStage) => st.lessons.length * 2 + st.checks.length + st.scenarios.length * 3;
+export const LESSONS: CurriculumLesson[] = [
+  ...GROUND_SCHOOL.map((m): CurriculumLesson => ({ id: m.id, track: 'ground', order: m.order, title: m.title, minutes: m.minutes + (m.tableScenario ? 3 : 0), summary: m.summary, skills: ['rules'], module: m })),
+  ...ODION_ACADEMY.map((st): CurriculumLesson => ({ id: st.id, track: 'academy', order: st.order, title: st.title, minutes: stageMinutes(st), summary: st.goal, skills: ['odion-engine', 'card-recognition'], stage: st })),
 ];
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
+export const lessonsOf = (track: Track) => LESSONS.filter((l) => l.track === track);
+export const lessonChecks = (l: CurriculumLesson): CheckQuestion[] => (l.module ? l.module.checks : l.stage!.checks);
+export const lessonTables = (l: CurriculumLesson): TableScenario[] => (l.module ? (l.module.tableScenario ? [l.module.tableScenario] : []) : l.stage!.scenarios);
+
+/** A lesson is complete when every check was answered correctly and every table exercise was passed. */
+export function lessonStatus(p: Progress, l: CurriculumLesson): { checks: number; checksDone: number; tables: number; tablesDone: number; complete: boolean } {
+  const cur = p.curriculum;
+  const okChecks = new Set(cur?.checks?.[l.id] ?? []);
+  const checks = lessonChecks(l);
+  const tables = lessonTables(l);
+  const checksDone = checks.filter((q) => okChecks.has(q.id)).length;
+  const tablesDone = tables.filter((t) => passing(cur?.drills?.[t.id]?.best)).length;
+  const complete = p.lessonsDone.includes(l.id) || (checksDone === checks.length && tablesDone === tables.length);
+  return { checks: checks.length, checksDone, tables: tables.length, tablesDone, complete };
+}
+export function trackProgress(p: Progress, track: Track): { done: number; total: number; next?: CurriculumLesson } {
+  const ls = lessonsOf(track);
+  const done = ls.filter((l) => lessonStatus(p, l).complete).length;
+  return { done, total: ls.length, next: ls.find((l) => !lessonStatus(p, l).complete) };
+}

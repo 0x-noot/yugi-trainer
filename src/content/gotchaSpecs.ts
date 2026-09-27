@@ -282,7 +282,7 @@ export const GOTCHA_SPECS: GotchaSpec[] = [
       lp: 8000,
       handHidden: 3,
       monsters: [
-        { card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'normal' },
+        { card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'special' },
         { card: 'Elfnote Tinia', zone: 'M2', position: 'atk', summonedBy: 'special' },
       ],
       spellTraps: [{ card: 'Elfnotes: Welcome Home', zone: 'S3', faceUp: true, note: 'Placed by Tinia.' }],
@@ -293,8 +293,8 @@ export const GOTCHA_SPECS: GotchaSpec[] = [
     options: [
       { id: 'a', text: 'Dominus Impulse.', cards: ['Dominus Impulse'], grade: 'optimal', why: '"a card or effect is activated that includes … Special Summons".' },
       { id: 'b', text: 'Ash Blossom (hand).', cards: ['Ash Blossom & Joyous Spring'], grade: 'optimal', why: 'Special Summon from the Deck.' },
-      { id: 'c', text: 'Solemn Warning.', cards: ['Solemn Warning'], grade: 'wrong', why: 'An effect of a face-up Spell is neither a Spell/Trap Card activation nor a monster effect.' },
-      { id: 'd', text: 'Verdict of Anubis.', cards: ['Verdict of Anubis'], grade: 'wrong', why: 'Not a card activation.' },
+      { id: 'c', text: 'Solemn Warning.', cards: ['Solemn Warning'], grade: 'illegal', why: 'An effect of a face-up Spell is neither a Spell/Trap Card activation nor a monster effect, so Warning cannot be activated.' },
+      { id: 'd', text: 'Verdict of Anubis.', cards: ['Verdict of Anubis'], grade: 'illegal', why: 'Not a card activation, so Verdict cannot be activated.' },
     ],
     solution: 'Dominus Impulse (or Ash Blossom).',
     explanation: 'Warning and Verdict answer card activations; Dominus answers "a card or effect".',
@@ -1240,7 +1240,7 @@ export const GOTCHA_SPECS: GotchaSpec[] = [
         lp: 8000,
         handHidden: 3,
         monsters: [
-          { card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'normal' },
+          { card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'special' },
           { card: 'Elfnote Power Patron', zone: 'M4', position: 'def', summonedBy: 'special' },
         ],
       },

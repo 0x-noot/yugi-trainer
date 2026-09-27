@@ -6,8 +6,8 @@ import { start, play } from '../engine/checks/harness';
 import { scripted } from '../opponents/policies';
 
 describe('curated puzzles', () => {
-  it('has puzzles with unique ids (Stage 1 seeds; Stage 2 rebuilds the book)', () => {
-    expect(CURATED.length).toBeGreaterThanOrEqual(1);
+  it('has puzzles with unique ids (warm-ups + Gotcha Gym)', () => {
+    expect(CURATED.length).toBeGreaterThanOrEqual(30);
     expect(new Set(CURATED.map((p) => p.id)).size).toBe(CURATED.length);
   });
   for (const p of CURATED) {

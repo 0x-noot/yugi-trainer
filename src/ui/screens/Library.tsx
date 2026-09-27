@@ -6,6 +6,8 @@ import { effectsOf } from '../../engine/effects/types';
 import { useStore } from '../store';
 import { href } from '../router';
 import { cardSupport } from '../../engine/effects/registry';
+import { odionEntry, idOfName, ROLE_LABEL } from '../../tutorials/cardEntries';
+import { JudgeCallBox, SourcesLine } from './CurriculumParts';
 
 /** Engine support of a card (the card modules declare it; see src/engine/effects/registry.ts). */
 export function supportOf(id: string): 'full' | 'partial' | 'data-only' {
@@ -27,7 +29,11 @@ export default function Library(props: { id?: string }) {
 }
 function CardPage(props: { id: string }) {
   const d = getCard(props.id);
-  const ct = contentFor(props.id);
+  const entry = odionEntry(props.id);
+  const legacy = contentFor(props.id);
+  const ct = entry
+    ? { roles: entry.roles.map((r) => ROLE_LABEL[r] ?? r), role: entry.role, wants: entry.wants, enables: entry.enables, whenToUse: entry.whenToUse, mistake: entry.mistake, interrupted: entry.interrupted, beginner: entry.beginner, combos: entry.combos.map((n) => idOfName(n)).filter((x): x is string => !!x) }
+    : legacy ? { ...legacy, whenToUse: undefined as string | undefined, roles: legacy.roles as string[] } : undefined;
   const effs = effectsOf(props.id);
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -43,7 +49,11 @@ function CardPage(props: { id: string }) {
           <div className="text-[10px] text-moon-500">Official text (docs/SOURCES.md {d.textSource}).</div>
         </div>
       </div>
-      {ct && <div className="grid gap-3 sm:grid-cols-2">{[['Role', ct.role], ['What it wants', ct.wants], ['What it enables', ct.enables], ['Common mistake', ct.mistake], ['If interrupted', ct.interrupted], ['Beginner explanation', ct.beginner]].map(([k, v], i) => <div key={k} className="panel rise p-4" style={{ ['--i' as string]: i }}><div className="eyebrow">{k}</div><div className="mt-1 text-base leading-relaxed text-moon-100">{v}</div></div>)}</div>}
+      {entry && <div className="flex flex-wrap gap-1 text-[10px]"><span className="chip-luna">{entry.section === 'upgrade' ? 'Optional upgrade' : `${entry.copies}× ${entry.section === 'main' ? 'Main Deck' : entry.section === 'extra' ? 'Extra Deck' : 'Side Deck'}`}</span></div>}
+      {ct && <div className="grid gap-3 sm:grid-cols-2">{([['Role', ct.role], ['What it wants', ct.wants], ['What it enables', ct.enables], ['When to use it', ct.whenToUse], ['Common mistake', ct.mistake], ['If interrupted', ct.interrupted], ['Beginner explanation', ct.beginner]] as [string, string | undefined][]).filter(([, v]) => !!v).map(([k, v], i) => <div key={k} className="panel rise p-4" style={{ ['--i' as string]: i }}><div className="eyebrow">{k}</div><div className="mt-1 text-base leading-relaxed text-moon-100">{v}</div></div>)}</div>}
+      {entry?.rulesNotes?.length ? <div className="panel p-4"><div className="eyebrow">Rules notes</div><ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-relaxed text-moon-100">{entry.rulesNotes.map((x, i) => <li key={i}>{x}</li>)}</ul></div> : null}
+      {entry?.judgeCallReadings && <JudgeCallBox readings={entry.judgeCallReadings} />}
+      {entry && <SourcesLine sources={entry.sources} />}
       {ct && ct.combos.length > 0 && <div><div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-luna-300">Combines with</div><div className="flex flex-wrap gap-3">{ct.combos.map((id) => <a key={id} href={href('library', { id })}><CardTile cardId={id} size="md" /></a>)}</div></div>}
       {effs.length > 0 && <div className="space-y-2"><div className="text-[10px] font-bold uppercase tracking-widest text-luna-300">Implemented effects</div>{effs.map((e) => <div key={e.id} className="panel p-3 text-sm"><div className="font-semibold">{e.label}</div><div className="text-xs text-moon-400">{e.kind} · {e.opt === 'hard' ? 'hard once per turn' : e.opt === 'soft' ? 'soft once per turn' : 'no once-per-turn'} · Spell Speed {e.speed}</div>{e.rule && <div className="mt-1 text-moon-200">{e.rule}</div>}</div>)}</div>}
       {cardSupport(d.id).notes && <div className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-moon-200">Engine note: {cardSupport(d.id).notes}</div>}

@@ -1,62 +1,142 @@
-# Curriculum
+# Curriculum (V3: Odion Flight School)
 
-Learning loop: **understanding → recognition → execution → adaptation → independent play**.
-Assistance ladder: WATCH ME → DO IT WITH ME → HINTS → NO HINTS → OPPONENT INTERRUPTION → LOCALS.
+Goal: take one returning player (last played ~2006, pre-Synchro) from zero to locals-ready with Primite Odion
+(docs/ODION_PLAN.md §1). The words live in `src/content/` (pure data, see docs/content/CONTENT_NOTES.md); this
+document describes how they are taught. Everything that happens "on the table" runs on the real rules engine.
 
-Each stage lists: goals, lessons (Academy), drills (Puzzle Gym), checkride, and MVP status.
+Learning loop: understanding → recognition → execution → adaptation → independent play.
+Assistance fades: watch me → do it with me → objectives → checkpoints → no hints → opponent interruptions → locals.
 
-## Stage 0 — Physical Duel Orientation  *(MVP)*
-Goals: Main/Extra/Side Deck, 8000 LP, opening 5, field layout (2 EMZ, 5 MMZ, 5 S/T, Field Zone, Pendulum Zones = left/right S/T zones), GY, banished, face-up Extra Deck, phases (Draw → Standby → Main 1 → Battle → Main 2 → End), Normal vs Special Summon, ATK/DEF position, shuffle/cut, deciding first (first player skips draw), response windows at an introductory level ("Do you have a response?").
-Exercise: **Zone Placement** — place Polymerization, Tiger (Pendulum), Liger Dancer (Extra Deck), a Set trap, Gold Leo (Normal Summon), a banished card, Cross-Sheep (EMZ).
-Puzzles: Locals Procedure ★.
+## The flight plan (Home)
 
-## Stage 1 — Reading Cards  *(MVP)*
-Goals: Level/Rank/Link Rating/Attribute/Type/ATK/DEF; Spell types (Normal, Quick-Play, Continuous, Field); Trap types (Normal, Continuous, Counter); Pendulum scales; Fusion/Xyz/Link frames.
-PSCT: `CONDITIONS : ACTIVATION ; RESOLUTION` (official S7). Costs and targets happen before the semicolon; "then" = sequence with dependency; "and if you do" = conditional; "also" = simultaneous. Hard OPT ("You can only use this effect of X once per turn") vs soft OPT ("Once per turn:"). Quick Effects vs Trigger vs Ignition.
-Exercise: **PSCT Highlighter** on Gold Leo, Black Sheep, Kaleido Chick, Ash Blossom.
-Puzzles: Cost vs Effect ★–★★, Chain ★.
+| # | Step | Route | Done when |
+|---|---|---|---|
+| 0 | Orientation (Welcome) | `#/welcome` | the 7 orientation pages (or skipped) → "Wings" |
+| 1 | Returner Ground School | `#/lesson?id=gs-…` | all 16 modules complete |
+| 2 | Odion Academy | `#/lesson?id=oa-…` | all 13 stages complete |
+| 3 | Core Lines Lab (+ Opening Hand Lab) | `#/combo?line=…&level=…`, `#/hands` | each line cleared at level 3+ |
+| 4 | Gotcha Gym | `#/gym`, `#/daily`, `#/puzzle` | 20 gotcha puzzles solved |
+| 5 | Judge Trainer | `#/judge` | 60 answers at ≥ 75 % |
+| 6 | Matchup Lab | `#/matchups` | M1–M8 studied, at least one Full deck practiced |
+| 7 | Duel Mode / Locals Simulator | Stage 3 | — (the Sandbox stands in) |
+| 8 | Checkride | `#/checkride` | rules quiz + 3 gotchas + Bo3 vs M1 → **Locals-ready** badge |
 
-## Stage 2 — Meet the Lunalights  *(MVP)*
-Functional groups: starters (Gold Leo, Masquerade, Tenki, Perfume), searchers (Yellow Marten, Black Sheep, Scarlet Tiger), extenders (Kaleido Chick, Silver Hound, Emerald Bird), cards that WANT the GY (Silver Hound, Yellow Marten, Emerald Bird, Scarlet Tiger, Kaleido Chick), recursion (Perfume, Tiger scale, Black Sheep, Gold Leo GY-return), Fusion enablers (Polymerization, Lunalight Fusion, Heavy Polymerization, Wolf scale, Masquerade), Pendulum utility (Tiger, Wolf), interaction/non-engine (Ash, Veiler, Imperm, Meowls, Called by, Crossout, TTT, Thrust, Prosperity, Black Goat, Fraktall), Extra Deck payoffs (Perfume Dancer, Leo Dancer, Liger Dancer, Sabre Dancer, Tiger King, Cross-Sheep, S:P Little Knight).
-Each card page: ROLE / WHAT IT WANTS / WHAT IT ENABLES / COMMON MISTAKE / IF INTERRUPTED / COMBINES WITH.
-Exercise: **Card Role Quiz**.
-Puzzles: Card Recognition ★, Starter/Extender ★–★★.
+`src/progression/path.ts` computes the plan from the saved progress; Home shows it and "Continue" opens the first
+unfinished step. Progress lives in the main store (`progress.curriculum`, `progress.judge`; types in
+`src/progression/curriculum.ts`), so profiles and export/import cover it.
 
-## Stage 3 — Summoning Lab  *(MVP)*
-Fusion (why material choice matters: Black Sheep and Kaleido Chick *want* to be material), Xyz (materials go under; detach), Link (arrows, Cross-Sheep pointing at the center column, preserving bodies), Pendulum (scales 1 and 5 → Level 2–4 Lunalights; face-up Extra Deck; when NOT to Pendulum Summon).
-Exercises: four mini-boards, one per mechanic.
-Puzzles: Fusion Material ★–★★★, Xyz ★–★★, Link ★–★★, Pendulum ★–★★.
+## 1. Returner Ground School — 16 modules, 38 checks, 6 tables
 
-## Stage 4 — First Real Combo  *(MVP)*
-The official 29-step Gold Leo line (S4) as deterministic states. Training Levels 1–4 as in the brief; Explain Why at every step; every step annotated with What / Why / Resource / If interrupted / Alternative / Rule.
-Checkride: **Gold Leo Checkride** = Level 4 completed with ≤1 hint and no illegal attempts.
+The modern turn · the Extra Deck summons (Synchro/Xyz/Link/Pendulum, which ones Odion uses) · Master Rule zones / EMZ ·
+hand traps · once per turn · PSCT ×2 · chains and Spell Speed · summons that start no chain · costs vs effects · "When"
+vs "If" · activation vs effect negation · targeting · continuous vs activated · the Damage Step · Bo3 procedure.
 
-## Stage 5 — Opening Hand Trainer  *(MVP basic)*
-Seeded random hands; classify; play; Reveal Best Line; tracked stats.
+Each module (`src/tutorials/lessons.ts` → `LessonView`): short explainers with the cards shown and sources, 1–3 check
+questions (single or multi answer, per-option explanation, judge-call readings), and — for 6 modules — a table
+exercise. A lesson completes when every check was answered correctly once and every table was passed.
 
-## Stage 6 — Interruption Trainer  *(MVP basic; V1 full)*
-Ash, Imperm, Veiler, Droll, Nibiru, Fuwalos/Purulia/Meowls, Called by, Crossout. Pattern: bait → opponent commits → continue through a different line. MVP scenarios: Ash on Gold Leo, Ash on Black Sheep (→ Scarlet Tiger), Ash on Masquerade, Imperm on Kaleido Chick, Droll after Gold Leo, Nibiru timing.
-Checkride: **Ash Blossom Checkride**.
+## 2. Odion Academy — 13 stages, 31 checks, 9 tables, 48 card entries
 
-## Stage 7 — Going First  *(V1)*
-End-board planning (Liger + S:P + Tiger King negate + Silver Hound GY negate), interaction vs greed, when to stop (Nibiru count), preserving follow-up (keep a Kaleido Chick or Perfume in GY).
+Meet the deck · the Temple board · the Apophis traps · Primite · turn 1 · going second · the Dominus rules ·
+Solemn Warning · Verdict of Anubis · Divine Serpent Apophis · Inspector Boarder · the Extra Deck · siding.
+Each stage lists its cards (tap to read), explainers, checks and tables. The Library's card pages
+(`#/library?id=…`) show each Odion card's ROLE / WHAT IT WANTS / WHAT IT ENABLES / WHEN TO USE IT / COMMON MISTAKE /
+IF INTERRUPTED / beginner text / rules notes / judge call / sources from the Academy entries
+(`src/tutorials/cardEntries.ts`).
 
-## Stage 8 — Going Second / Board Breaking  *(V1)*
-Threat ordering, forcing negates with replaceable effects, Lunalight Fusion using Deck/Extra Deck material when the opponent controls an Extra Deck monster, Heavy Polymerization banishing Extra Deck materials, Liger's quick destroy, Perfume Dancer's ATK reduction, attack sequencing.
-Checkride: **Going Second Checkride**.
+## Table exercises (Ground School + Academy)
 
-## Stage 9 — Lethal Lab  *(MVP basic; V1 full)*
-Mate-in-N style boards; false lethal.
-Checkride: **Lethal Checkride**.
+`src/tutorials/tableDrills.ts` turns each content `TableScenario` into an **engine drill** (`src/puzzles/drill.ts`):
 
-## Stage 10 — Resource Recursion Lab  *(MVP: lineage view; V1: full lab)*
-Resource lineage visualization of a card's journey: Deck → Hand → Field → Material → GY → Trigger → Recovery → Field → Material.
+- The board is the content `BoardSpec` built through the engine's `scenario()` (`src/puzzles/board.ts`).
+- The opponent's declared action is put on the table exactly as the rules have it: a real Chain Link with the right
+  card, location, Spell Speed, "card activation vs effect", "monster effect vs Spell/Trap effect" and tags
+  (`src/puzzles/actions.ts`, `oppActions.ts`), or a Summon waiting in the Summon-negation window. So Ash, Dominus,
+  Solemn Warning, Verdict, Songs, Impermanence, Divine Serpent's trigger and Inspector Boarder all answer by the rules;
+  illegal answers are simply not offered.
+- The learner plays on the real table (guided steps shown the first time). The grade comes from the engine outcome:
+  each content `expected[i]` has a predicate over the resulting state and event log.
+- 14 of 15 tables are interactive. `gs-battle-table` (Serpent in the Battle Step) is answered as a decision on the
+  real board until the engine replays a direct attack when a monster appears (docs/ENGINE_REQUESTS.md); it turns
+  interactive by itself (a probe detects the fix). `gs-tgt-table` is gated the same way on the M1 module's Black Chaos /
+  Magician of Dark Chaos protections (now present: interactive).
 
-## Stage 11 — Full Simulated Duels  *(V2)*
-Scripted training opponents; difficulty Student / Intermediate / Locals / Competitive.
+## 3. Core Lines Lab + Opening Hand Lab
 
-## Stage 12 — Locals Simulator  *(V2)*
-Manual declarations, chain building, match timer, Bo3 with Side Deck, post-match log.
+`src/tutorials/coreLines.ts`, screen `ComboLab` (`#/combo?line=first|serpent|second&level=1..4`):
 
-## Stage 13 — IRL Tabletop Companion  *(V2)*
-Full Instructor / Co-Pilot / Checkride / Locals assistance modes.
+| Line | What |
+|---|---|
+| Going first: the Temple board | Treasures → Set Apophis the Serpent → Set → search The Man with the Mark → Normal Summon → Verdict → Set Purge / Impermanence; hold Ash |
+| Their turn: the Apophis chain | let their Normal Summon happen (save Warning) → chain the Serpent to their first effect (it Sets the Swamp Deity, live this turn) → Swamp Deity negates their next monster → your turn: Divine Serpent Apophis, reload both Apophis, attack |
+| Going second | Ash their first search → Lordly Lode adds Ether Beryl → Drillbeam (reveal it) banishes Black Luster Soldier → Temple board |
+
+Four assistance levels (1 watch me / do it with me — every action highlighted; 2 objectives; 3 checkpoints; 4 no hints —
+goal with ≤ 1 hint and no illegal attempt). "Explain why" at every step: WHAT / WHY / RULE / IF INTERRUPTED.
+Progress through a line is read from the board, so any legal order that reaches the position counts.
+
+Opening Hand Lab (`#/hands`): random 5-card hands; classify each card **Play / Set / Hold**, going first or second,
+against `src/tutorials/handClassifier.ts` (Dominus from-hand drawbacks, Songs and Impermanence from the hand,
+Quick-Play timing, Pot of Extravagance timing, five Spell & Trap Zones), then play the hand out.
+
+## 4. Gotcha Gym — 48 specs
+
+`src/puzzles/gotcha.ts` builds the Gym from `GOTCHA_SPECS`. Each engine puzzle keeps the spec's text and graded
+options (all shown in the debrief, including the ones the engine made impossible) and adds: board adjustments, the
+opponent's scripted action(s), and an engine-state predicate per reachable option.
+
+- **38 engine drills** — played on the table, graded by the outcome (Purge the first search 6, Impulse vs Warning 5,
+  Verdict 4, Drillbeam 5, Divine Serpent 3, Inspector Boarder 2, What to Set 4, Lethal 5, Songs 2, Hold your fire 1,
+  Protection 1). Three of them (`gg-drill-02`, `gg-serpent-01`, `gg-lethal-04`) are gated on the M1 module's
+  Black Chaos / Magician of Dark Chaos protections and join the Gym automatically when they are registered (they are).
+- **2 engine-verified decisions** — `gg-boarder-02` (Inspector Boarder count) and `gg-verdict-06` (Verdict vs Kewl Tune
+  Loudness War, gated on the M2 module): a question on the real board whose answer key the tests prove on the engine.
+- **3 decisions** — the between-games siding specs (`gg-side-01..03`): no table position by nature.
+- **Dropped (5)**: `gg-iw-05` (Magical Meltdown's un-negatable activation) and `gg-verdict-04` (Super Polymerization's
+  "no responses") need engine primitives (requested); `gg-serpent-04` (Titaniklad, M7 Lite); `gg-serpent-05` (Chaos
+  Angel's protection depends on its Synchro Materials, which a prepared board cannot reproduce); `gg-boarder-01` (a
+  question about the opponent's options, not a position you play). The reasons are in `DROPPED_SPECS`.
+
+Plus 4 Odion Fundamentals warm-ups (the Stage 1 seeds). Books: Odion Fundamentals, Dominus, Summon Negation, Verdict of
+Anubis, Drillbeam, Divine Serpent, Inspector Boarder, Opening Hands, Hold Your Fire, Lethal, Side Decking.
+
+Kept from V2: Elo ratings per skill (the Gotcha skills) and globally, SM-2-lite spaced repetition (10 min → 1/3/7/21
+days), Daily Training (2 reviews · 2 at level · 1 harder · 1 lethal · 1 Dominus/Solemn/Verdict refresher), the mistake
+library (`gotcha-<skill>` tags), the Their Turn Lab and the Lethal Lab.
+
+## 5. Judge Trainer — 142 questions (`#/judge`, `src/judge/`)
+
+117 multiple-choice rulings and 25 "can I respond?" drills over six topics (card text, chains & windows, Trap timing,
+Odion's cards, Odion vs the meta, tournament procedure), three difficulties. Sessions of 10 (mixed / quiz / drills /
+review) put due reviews first, then unseen questions, then the weakest. Every answer shows the explanation, the sources
+and — for judge calls — both readings and the practical advice. Missed questions are scheduled for review; progress is
+tracked per topic (mastered = last answer right and nothing due); answers feed the "Rules" competency rating.
+
+"Can I respond?" drills show the real board with the declared action on it; for each listed card the learner answers
+"can I activate it?" and "does it stop it?", then can try any response on the real table. 22 of 25 drills' answer
+keys are proven on the engine by the tests (every `canActivate` against the legal moves, every `stopsIt` against the
+outcome); 3 are text-only (Super Polymerization, the Damage Step, a three-link Mitsurugi chain).
+
+## 6. Matchup Lab (`#/matchups`)
+
+Per deck M1–M8 (Full / Lite badge, field share): identity, their lines step by step (tags, chain or not, your
+answers, what they do if stopped, end board), their going-second plan, choke points with your answers, danger cards,
+your plan going first (Set / hold / plan) and second, the side plan and their side-ins, sources.
+**Practice their turn** (Full decks M1–M3): the opponent module's AI (`src/opponents/<deck>/`) plays from a hand
+built around a chosen line's starters, on a board where you hold a chosen setup (Temple board / going second with hand
+traps / Inspector Boarder lock), and you interrupt on their turn; a review lists what you stopped and what resolved.
+Missing or failing modules degrade to a message (`src/tutorials/matchupPractice.ts`).
+
+## 7. Checkride (`#/checkride`)
+
+A 12-question rules quiz (2 per topic, pass 10), three gotcha drills of difficulty 2–3 with different skills (each must
+grade good or optimal), and a best-of-3 against M1. The Bo3 is a Stage 3 hook: the duel/locals code calls
+`registerCheckrideDuel({ label, start(report) })` (`src/progression/checkride.ts`) and reports the result. All three
+unlock the **Locals-ready** badge.
+
+## Tests
+
+`yarn test` replays every engine gotcha solution (and alternative lines, and checks that every "illegal" option is
+not offered), every Ground School / Academy table (start position reachable, best line optimal, alternatives graded as
+the content says), every Core Line to its end board, the Judge bank answer keys (structure + engine verification of the
+respond drills), the hand classifier, the Checkride composition and the Matchup practice boards.

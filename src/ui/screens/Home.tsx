@@ -1,17 +1,18 @@
 import { useStore, streakOf, rankOf } from '../store';
 import { navigate, href } from '../router';
-import { LESSONS } from '../../tutorials/lessons';
 import { dueReviews, composeSession } from '../../puzzles/engine';
-import { skillName } from '../../progression/skills';
+import { learningPath, nextStep } from '../../progression/path';
+import { skillName, SKILLS } from '../../progression/skills';
 import { CardArt, CardTile } from '../components/CardTile';
 import { CURATED } from '../../puzzles/curated';
 
+const STEP_ART: Record<string, string> = { welcome: 'the-man-with-the-mark', ground: 'solemn-warning', academy: 'treasures-of-the-kings', lines: 'apophis-the-serpent', gym: 'dominus-purge', judge: 'verdict-of-anubis', matchups: 'black-luster-soldier-soldier-of-light-and-darkness', duel: 'divine-serpent-apophis', checkride: 'divine-serpent-apophis' };
 const CARD_OF_DAY = ['treasures-of-the-kings', 'apophis-the-serpent', 'the-man-with-the-mark', 'divine-serpent-apophis', 'verdict-of-anubis', 'dominus-purge', 'dominus-impulse', 'solemn-warning', 'primite-drillbeam', 'primite-lordly-lode', 'primite-dragon-ether-beryl', 'apophis-the-swamp-deity', 'songs-of-the-dominators', 'inspector-boarder', 'infinite-impermanence'];
 
 export default function Home() {
   const progress = useStore((s) => s.progress);
-  const nextLesson = LESSONS.find((l) => !progress.lessonsDone.includes(l.id));
-  const comboDone = progress.comboLevelsDone;
+  const path = learningPath(progress);
+  const upNext = nextStep(path);
   const due = dueReviews(progress).length;
   const streak = streakOf(progress.activityDays);
   const rank = rankOf(progress.globalRating);
@@ -20,8 +21,8 @@ export default function Home() {
   const todaySolved = progress.puzzleHistory.filter((h) => new Date(h.at).toISOString().slice(0, 10) === today).length;
   const dailyGoal = 7;
   const ringPct = Math.min(1, todaySolved / dailyGoal);
-  const cont = nextLesson ? { title: nextLesson.title, sub: `Academy · Stage ${nextLesson.stage} · ~${nextLesson.minutes} min`, go: () => navigate('lesson', { id: nextLesson.id }), art: ['treasures-of-the-kings', 'apophis-the-serpent'][nextLesson.stage] ?? 'the-man-with-the-mark' } : comboDone.length < 4 ? { title: 'Puzzle Gym', sub: 'Odion drills (seed set while the Gym is rebuilt)', go: () => navigate('gym'), art: 'solemn-warning' } : { title: 'Interruption Lab', sub: 'Your opponent gets a vote', go: () => navigate('interruption'), art: 'ash-blossom-and-joyous-spring' };
-  const weak = (Object.entries(progress.ratings) as [string, number][]).sort((a, b) => a[1] - b[1])[0];
+  const cont = { title: upNext.title, sub: `${upNext.desc} · ${upNext.detail}`, go: () => navigate(upNext.route, upNext.params), art: STEP_ART[upNext.id] ?? 'the-man-with-the-mark' };
+  const weak = (Object.entries(progress.ratings) as [string, number][]).filter(([k]) => SKILLS.some((s) => s.id === k && s.group === 'puzzle')).sort((a, b) => a[1] - b[1])[0];
   const cod = CARD_OF_DAY[Math.floor(Date.now() / 86400000) % CARD_OF_DAY.length];
   const preview = composeSession(progress, '5min').slice(0, 3);
   const r = 34, c = 2 * Math.PI * r;
@@ -86,19 +87,34 @@ export default function Home() {
         </button>
       </section>
 
+      {/* Flight plan */}
+      <section className="panel rise p-5" style={{ ['--i' as string]: 3 }}>
+        <div className="mb-3 flex items-baseline justify-between"><div><div className="eyebrow">Flight plan</div><h2 className="font-display text-xl">Zero to locals-ready</h2></div><a className="text-sm text-luna-200" href={href('progress')}>Dashboard →</a></div>
+        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {path.map((st, i) => (
+            <li key={st.id}>
+              <button disabled={st.soon && st.id !== 'duel'} onClick={() => navigate(st.route, st.params)} className={`flex h-full w-full items-start gap-3 rounded-2xl p-3 text-left transition-colors active:scale-[0.98] ${st.id === upNext.id ? 'bg-luna-500/15 ring-1 ring-luna-400/60' : 'bg-white/[0.05] hairline hover:bg-white/[0.09]'} ${st.soon ? 'opacity-70' : ''}`}>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-sm ${st.done ? 'bg-emerald-500/30 text-emerald-100' : st.soon ? 'bg-white/10 text-moon-400' : 'bg-luna-500/30 text-luna-100'}`}>{st.done ? '✓' : i + 1}</span>
+                <span className="min-w-0 flex-1"><span className="block font-semibold text-moon-100">{st.title}{st.soon ? ' · soon' : ''}</span><span className="block text-xs leading-snug text-moon-300">{st.desc}</span><span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-gradient-to-r from-luna-500 to-luna-300" style={{ width: `${Math.round(st.progress * 100)}%` }} /></span><span className="mt-0.5 block text-2xs text-moon-400">{st.detail}</span></span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* Modes */}
       <section>
-        <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-xl">Training modes</h2><a className="text-sm text-luna-200" href={href('progress')}>Dashboard →</a></div>
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-xl">Training modes</h2></div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Tile i={3} title="Puzzle Gym" sub="Chess-style drills: 30–90 seconds each." onClick={() => navigate('gym')} art="solemn-warning" />
-          <Tile i={4} title="Lethal Lab" sub="Find the kill." onClick={() => navigate('lethal')} art="divine-serpent-apophis" />
-          <Tile i={5} title="Opening Hand Lab" sub="Random hand → find the line." onClick={() => navigate('hands')} art="treasures-of-the-kings" />
-          <Tile i={6} title="Interruption Lab" sub="Your opponent gets a vote." onClick={() => navigate('interruption')} art="ash-blossom-and-joyous-spring" />
-          <Tile i={7} title="Combo Lab" sub="Core Lines Lab — being rebuilt for Primite Odion" onClick={() => navigate('combo', { level: String(Math.min(4, comboDone.length + 1)) })} art="apophis-the-serpent" />
-          <Tile i={8} title="Academy" sub={`${progress.lessonsDone.length}/${LESSONS.length} lessons · being rebuilt for Primite Odion`} onClick={() => navigate('academy')} art="the-man-with-the-mark" />
-          <Tile i={9} title="Full Simulator" sub="Sandbox tabletop vs. a scripted mirror. Full duels: V2." onClick={() => navigate('sandbox')} art="apophis-the-swamp-deity" />
-          <Tile i={10} title="IRL Co-Pilot" sub="Coming in V2 — the Sandbox is the foundation." onClick={() => navigate('sandbox', { irl: '1' })} art="primite-drillbeam" />
-          <Tile i={11} title="Deck & Card Library" sub="Official text, roles, engine support." onClick={() => navigate('library')} art="verdict-of-anubis" />
+          <Tile i={4} title="Gotcha Gym" sub="Respond correctly on their turn: Purge, Warning, Verdict, Drillbeam." onClick={() => navigate('gym')} art="dominus-purge" />
+          <Tile i={5} title="Judge Trainer" sub="Rulings quizzes and &quot;can I respond?&quot; drills." onClick={() => navigate('judge')} art="verdict-of-anubis" />
+          <Tile i={6} title="Matchup Lab" sub="M1–M8: choke points, what to Set, side plans, practice their turn." onClick={() => navigate('matchups')} art="black-luster-soldier-soldier-of-light-and-darkness" />
+          <Tile i={7} title="Core Lines Lab" sub="Your three core turns with fading assistance." onClick={() => navigate('combo', { line: 'first', level: '1' })} art="apophis-the-serpent" />
+          <Tile i={8} title="Opening Hand Lab" sub="Play, Set or hold? Going first and second." onClick={() => navigate('hands')} art="treasures-of-the-kings" />
+          <Tile i={9} title="Academy" sub="Returner Ground School and Odion Academy." onClick={() => navigate('academy')} art="the-man-with-the-mark" />
+          <Tile i={10} title="Lethal Lab" sub="Find the kill." onClick={() => navigate('lethal')} art="divine-serpent-apophis" />
+          <Tile i={11} title="Sandbox" sub="Free tabletop vs. a passive opponent. Full duels arrive in Stage 3." onClick={() => navigate('sandbox')} art="apophis-the-swamp-deity" />
+          <Tile i={12} title="Checkride" sub="Rules quiz + 3 gotchas + Bo3 vs M1 → Locals-ready." onClick={() => navigate('checkride')} art="divine-serpent-apophis" />
         </div>
       </section>
     </div>

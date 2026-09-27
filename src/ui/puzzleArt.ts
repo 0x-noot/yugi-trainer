@@ -1,9 +1,15 @@
 import type { Puzzle } from '../puzzles/types';
-const BOOK_ART: Record<string, string> = { 'Odion Fundamentals': 'treasures-of-the-kings', 'Opening Hands': 'the-man-with-the-mark', 'GY Tricks': 'apophis-the-serpent', Fusion: 'divine-serpent-apophis', Xyz: 'evolzar-lars', Links: 'link-spider', Pendulum: 'apophis-the-swamp-deity', Chains: 'solemn-warning', 'Ash Blossom': 'ash-blossom-and-joyous-spring', 'Infinite Impermanence': 'infinite-impermanence', Nibiru: 'nibiru-the-primal-being', 'Board Breaking': 'primite-drillbeam', Lethal: 'divine-serpent-apophis', 'Side Decking': 'called-by-the-grave', 'Locals Skills': 'verdict-of-anubis' };
+import { cardIdOf } from '../puzzles/board';
+const BOOK_ART: Record<string, string> = { 'Odion Fundamentals': 'treasures-of-the-kings', Dominus: 'dominus-purge', 'Summon Negation': 'solemn-warning', 'Verdict of Anubis': 'verdict-of-anubis', Drillbeam: 'primite-drillbeam', 'Divine Serpent': 'divine-serpent-apophis', 'Inspector Boarder': 'inspector-boarder', 'Opening Hands': 'the-man-with-the-mark', 'Hold Your Fire': 'songs-of-the-dominators', Chains: 'apophis-the-serpent', Lethal: 'divine-serpent-apophis', 'Side Decking': 'artifact-lancea' };
 export function puzzleArt(p: Puzzle): string {
   if (p.kind === 'choice' && p.showHand?.length) return p.showHand[0];
   if (p.kind === 'choice' && p.options.find((o) => o.grade === 'optimal')?.cardId) return p.options.find((o) => o.grade === 'optimal')!.cardId!;
-  const sc = p.scenario?.me;
+  if (p.kind === 'drill') {
+    const c = p.spec?.options.find((o) => o.grade === 'optimal')?.cards?.[0];
+    if (c) { try { return cardIdOf(c); } catch { /* fall through */ } }
+    return BOOK_ART[p.book] ?? 'treasures-of-the-kings';
+  }
+  const sc = p.kind === 'interactive' ? p.scenario?.me : p.scenario?.me;
   if (sc?.field?.length) return sc.field[0].id;
   if (sc?.hand?.length) return sc.hand[0];
   return BOOK_ART[p.book] ?? 'treasures-of-the-kings';

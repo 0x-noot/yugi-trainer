@@ -1560,7 +1560,7 @@ const RESPOND_DRILLS: JudgeQuestion[] = [
   respond('jb-resp-19', 'meta', 3,
     templeBoard({ lp: 8000, handHidden: 3, monsters: [
       { card: 'Elfnote Power Patron', zone: 'M4', position: 'def', summonedBy: 'special' },
-      { card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'normal' },
+      { card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'special' },
     ] }, { spellTraps: [
       { card: 'Songs of the Dominators', zone: 'S1', faceUp: false },
       { card: 'Infinite Impermanence', zone: 'S2', faceUp: false },
@@ -1650,7 +1650,7 @@ const RESPOND_DRILLS: JudgeQuestion[] = [
       ['Verdict of Anubis', SET, true, 'A Spell Card; conditions met.'],
       ['Dominus Impulse', SET, true, 'The Ritual Summon is a Special Summon.'],
       ['Solemn Warning', SET, true, 'A Spell Card that includes a Special Summon.'],
-      ['Retaliating "C"', HAND, true, 'They activated a Spell Card that includes a Special Summon.'],
+      ['Retaliating "C"', HAND, true, 'They activated a Spell Card that includes a Special Summon, so it can be Special Summoned in response. It does not stop the Ritual Summon: it punishes their GY plays afterwards (cards sent to the GY are banished instead).', false],
       ['PSY-Framegear Delta', HAND, false, 'You control a monster (The Man with the Mark).'],
     ],
     'Delta needs an empty Monster Zone on your side (or PSY-Framelord Lambda).',

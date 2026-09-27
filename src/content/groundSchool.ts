@@ -332,7 +332,8 @@ export const GROUND_SCHOOL: GroundSchoolModule[] = [
         opp: {
           lp: 8000,
           handHidden: 4,
-          monsters: [{ card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'normal', summonedThisTurn: true, note: 'Normal Summoned to the center zone.' }],
+          monsters: [{ card: 'Elfnote Regina', zone: 'M3', position: 'atk', summonedBy: 'special', summonedThisTurn: true, note: 'Special Summoned itself from the hand to the center zone (its Quick Effect, sending a second Regina). Regina is Level 6: she cannot be Normal Summoned on an empty field.' }],
+          gy: ['Elfnote Regina'],
           deck: ['Elfnote Tinia'],
         },
         note: 'You are going second and control no cards.',

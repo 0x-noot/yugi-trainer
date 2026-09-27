@@ -5,6 +5,7 @@ import { DEFAULT_DECK, type DeckList } from '../cards/decks';
 import { hasCard } from '../cards';
 import { SKILLS, type SkillId } from '../progression/skills';
 import { storeKey } from './profiles';
+import { emptyCurriculum, emptyJudge, type CurriculumProgress, type JudgeProgress } from '../progression/curriculum';
 
 export type AnimSpeed = 'off' | 'fast' | 'normal';
 export interface PuzzleResult { id: string; grade: 'optimal' | 'reasonable' | 'suboptimal' | 'wrong' | 'illegal'; ms: number; at: number; hints: number }
@@ -32,6 +33,10 @@ export interface Progress {
   onboarded: boolean;
   onboardingStep: number;
   path: 'zero' | 'some' | 'returning' | null;
+  /** Judge Trainer (src/judge). */
+  judge: JudgeProgress;
+  /** Ground School / Academy / Core Lines / Matchups / Checkride (src/progression/curriculum.ts). */
+  curriculum: CurriculumProgress;
 }
 export interface Settings { animSpeed: AnimSpeed; autoSingleChoice: boolean; showRuleHints: boolean; imageTemplate: string; sound: boolean; volume: number }
 export const DEFAULT_IMAGE_TEMPLATE = '/cards/{passcode}.jpg';
@@ -41,6 +46,7 @@ export const emptyProgress = (): Progress => ({
   lessonsDone: [], comboLevelsDone: [], checkrides: [], puzzleHistory: [], reviews: [], mistakes: {}, ratings: defaultRatings(), globalRating: 1000, badges: [], savedPuzzles: [],
   stats: { handsPracticed: 0, startsCorrect: 0, startsTotal: 0, combosDone: 0, combosAttempted: 0, hintsUsed: 0, interruptionsPlayedThrough: 0, interruptionsFailed: 0, missedTriggers: 0, illegalAttempts: 0, lethalSolved: 0, lethalMissed: 0, puzzlesSolved: 0, puzzlesAttempted: 0, dailySessions: 0, cardMisplays: {} },
   lastActivity: null, activityDays: [], onboarded: false, onboardingStep: 0, path: null,
+  judge: emptyJudge(), curriculum: emptyCurriculum(),
 });
 
 interface Store {
@@ -98,7 +104,7 @@ export const useStore = create<Store>()(
       }),
       awardBadge: (id) => get().update((p) => { if (!p.badges.includes(id)) p.badges.push(id); }),
     }),
-    { name: storeKey(), storage: createJSONStorage(() => idbStorage), partialize: (s) => ({ settings: s.settings, progress: s.progress, deck: s.deck }), merge: (persisted, current) => { const p = persisted as Partial<Store> | undefined; const deckOk = !!p?.deck && (['main', 'extra', 'side'] as const).every((z) => Object.keys(p.deck![z] ?? {}).every(hasCard)); return { ...current, ...p, deck: deckOk ? p!.deck! : DEFAULT_DECK, settings: { ...current.settings, ...(p?.settings ?? {}) }, progress: { ...current.progress, ...(p?.progress ?? {}), stats: { ...current.progress.stats, ...(p?.progress?.stats ?? {}) } } }; } },
+    { name: storeKey(), storage: createJSONStorage(() => idbStorage), partialize: (s) => ({ settings: s.settings, progress: s.progress, deck: s.deck }), merge: (persisted, current) => { const p = persisted as Partial<Store> | undefined; const deckOk = !!p?.deck && (['main', 'extra', 'side'] as const).every((z) => Object.keys(p.deck![z] ?? {}).every(hasCard)); return { ...current, ...p, deck: deckOk ? p!.deck! : DEFAULT_DECK, settings: { ...current.settings, ...(p?.settings ?? {}) }, progress: { ...current.progress, ...(p?.progress ?? {}), stats: { ...current.progress.stats, ...(p?.progress?.stats ?? {}) }, judge: { ...emptyJudge(), ...(p?.progress?.judge ?? {}) }, curriculum: { ...emptyCurriculum(), ...(p?.progress?.curriculum ?? {}) } } }; } },
   ),
 );
 
@@ -122,7 +128,7 @@ export function rankOf(rating: number): { title: string; next: number | null } {
 
 export function exportProgress(): string { const s = useStore.getState(); return JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), settings: s.settings, progress: s.progress, deck: s.deck }, null, 2); }
 export function importProgress(json: string): boolean {
-  try { const d = JSON.parse(json); if (!d.progress) return false; useStore.setState({ progress: { ...emptyProgress(), ...d.progress }, settings: { ...useStore.getState().settings, ...(d.settings ?? {}) }, deck: d.deck ?? useStore.getState().deck }); return true; } catch { return false; }
+  try { const d = JSON.parse(json); if (!d.progress) return false; useStore.setState({ progress: { ...emptyProgress(), ...d.progress, judge: { ...emptyJudge(), ...(d.progress.judge ?? {}) }, curriculum: { ...emptyCurriculum(), ...(d.progress.curriculum ?? {}) } }, settings: { ...useStore.getState().settings, ...(d.settings ?? {}) }, deck: d.deck ?? useStore.getState().deck }); return true; } catch { return false; }
 }
 
 import { useEffect, useState } from 'react';
