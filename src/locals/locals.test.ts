@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import '../engine';
-import { ODION_DECK, META_DECKS } from '../cards/decks';
+import { PRIMITE_TRAPS_DECK, META_DECKS } from '../cards/decks';
 import { mulberry, pairRound, standings, bracketSeeds, type SwissMatch, type SwissPlayer } from './swiss';
 import { simulateMatch } from './sim';
 import { createTournament, startRound, finishUserMatch, simulateUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, drawDeck, USER_ID, type Tournament } from './tournament';
@@ -81,7 +81,7 @@ describe('Locals Simulator', () => {
       { n: 2, first: 1, winner: youWin ? 0 : 1, reason: 'LP reached 0', turns: 7, lp: [8000, 0], missed: 0, wasted: 1, userSide: { in: {}, out: {} }, oppSide: { in: [], out: [], notes: '' } },
     ] });
     const run = (seed: number) => {
-      let t: Tournament = createTournament({ seed, userName: 'Tester', userDeck: ODION_DECK });
+      let t: Tournament = createTournament({ seed, userName: 'Tester', userDeck: PRIMITE_TRAPS_DECK });
       expect(t.players.length).toBe(24);
       for (let r = 1; r <= 5; r++) {
         t = startRound(t);
@@ -106,7 +106,7 @@ describe('Locals Simulator', () => {
     expect(run(2024)).toBe(run(2024));
   });
   it('skipping the top cut simulates it to a champion', () => {
-    let t = createTournament({ seed: 5, userName: 'X', userDeck: ODION_DECK, size: 12, rounds: 4 });
+    let t = createTournament({ seed: 5, userName: 'X', userDeck: PRIMITE_TRAPS_DECK, size: 12, rounds: 4 });
     for (let r = 0; r < 4; r++) { t = startRound(t); if (t.userMatch) t = finishUserMatch(t, { ...t.userMatch, stage: 'done', winner: 1, games: [] }); }
     t = skipTopCut(t);
     expect(t.stage).toBe('done');
@@ -115,7 +115,7 @@ describe('Locals Simulator', () => {
   });
   it('play one round, then "simulate the rest": every round is recorded (yours marked simulated), top cut included; deterministic', () => {
     const run = () => {
-      let t = createTournament({ seed: 77, userName: 'X', userDeck: ODION_DECK, size: 16, rounds: 5 });
+      let t = createTournament({ seed: 77, userName: 'X', userDeck: PRIMITE_TRAPS_DECK, size: 16, rounds: 5 });
       t = startRound(t);
       if (t.userMatch) t = finishUserMatch(t, { ...t.userMatch, stage: 'done', winner: 0, games: [] });
       t = simulateUserMatch(t); // not in a match now: nothing happens

@@ -8,7 +8,8 @@
  *   data/tagged.json                         official card texts + stats (id, name, type, frame, race, attribute, level, linkval, atk, def, desc)
  *   data/raw/cardinfo.json                   YGOPRODeck dump: Link Arrows, Konami ids, type lines (Tuner/Flip/…)
  *   data/konami_tcg_list_2026-09-21.json     Forbidden & Limited list effective 2026-09-21 (keyed by passcode)
- *   work/redteam/ODION_real.json             the Primite Odion list (Main 40 / Extra 15 / Side 15), by card name
+ *   deliverables/collection_deck/primite_traps.json   the Primite Traps list (Main 40 / Extra 15 / Side 15), by card name
+ *   deliverables/collection_deck/collection.json      the player's collection (card name -> copies owned)
  *   data/meta_field.json                     M1..M8 representative lists (passcodes) + field shares
  *   work/meta/M{1..8}_map.md §2              post-list rebuild (encoded below as REBUILD deltas; the names are also scanned)
  *
@@ -26,7 +27,8 @@ const read = (p) => JSON.parse(fs.readFileSync(path.join(SRC, p), 'utf8'));
 const tagged = read('data/tagged.json');
 const cardinfo = read('data/raw/cardinfo.json');
 const fl = read('data/konami_tcg_list_2026-09-21.json');
-const odion = read('work/redteam/ODION_real.json');
+const primite = read('deliverables/collection_deck/primite_traps.json');
+const collection = read('deliverables/collection_deck/collection.json');
 const meta = read('data/meta_field.json');
 
 const byName = new Map();
@@ -37,6 +39,12 @@ for (const c of tagged) {
 }
 const infoByName = new Map();
 for (const c of cardinfo.data ?? cardinfo) infoByName.set(c.name, c);
+/** A card outside the legal pool (tagged.json) but in the full dump (e.g. an owned card): same shape as a tagged.json entry. */
+function fromCardinfo(name) {
+  const c = infoByName.get(name);
+  if (!c) return undefined;
+  return { id: c.id, name: c.name, type: c.type, frame: c.frameType, race: c.race, attribute: c.attribute ?? null, level: c.level ?? null, linkval: c.linkval ?? null, scale: c.scale ?? null, atk: c.atk ?? null, def: c.def ?? null, desc: c.desc, archetype: c.archetype, alt_ids: [c.id] };
+}
 
 export function slug(name) {
   return name
@@ -53,17 +61,17 @@ export function slug(name) {
 // ---------------------------------------------------------------------------------------------
 // Which cards
 // ---------------------------------------------------------------------------------------------
-const UPGRADES = ['Solemn Accusation', 'Dominus Spark', 'Dominus Spiral', 'Anubis the Last Judge', 'Merciless Scorpion of Serket', 'Temple of the Kings', 'Embodiment of Apophis', 'Rainbow Bridge Bifrost', 'Gemini Elf'];
 /** Common hand traps / generic staples the opponents and the Judge Trainer talk about. Forbidden cards are skipped automatically. */
 const STAPLES = [
   'Ash Blossom & Joyous Spring', 'Effect Veiler', 'Infinite Impermanence', 'Droll & Lock Bird', 'Nibiru, the Primal Being',
   'Mulcharmy Fuwalos', 'Mulcharmy Purulia', 'Mulcharmy Meowls', 'Ghost Ogre & Snow Rabbit', 'Ghost Belle & Haunted Mansion',
-  'Ghost Mourner & Moonlit Chill', 'D.D. Crow', 'Bystial Magnamhut', 'Bystial Druiswurm', 'Bystial Saronir', 'PSY-Framegear Gamma',
-  'PSY-Frame Driver', 'Called by the Grave', 'Crossout Designator', 'Artifact Lancea', 'Retaliating "C"', 'Dominus Purge',
-  'Dominus Impulse', 'Dominus Spark', 'Dominus Spiral', "Harpie's Feather Duster", 'Lightning Storm', 'Evenly Matched',
+  'Ghost Mourner & Moonlit Chill', 'D.D. Crow', 'Bystial Magnamhut', 'Bystial Druiswurm', 'Bystial Saronir',
+  'Called by the Grave', 'Crossout Designator', 'Artifact Lancea', 'Dominus Purge',
+  'Dominus Impulse', 'Dominus Spark', "Harpie's Feather Duster", 'Lightning Storm', 'Evenly Matched',
   'Triple Tactics Talent', 'Triple Tactics Thrust', 'Pot of Prosperity', 'Pot of Desires', 'Solemn Judgment', 'Solemn Strike',
   'Solemn Warning', 'Solemn Accusation', 'Forbidden Droplet', 'Cosmic Cyclone', 'Mystical Space Typhoon', 'Dark Ruler No More',
-  'Anti-Spell Fragrance', 'Skill Drain', 'Lava Golem', 'Kaiser Colosseum',
+  'Skill Drain', 'Lava Golem', 'Kaiser Colosseum', 'Dark Hole', 'Book of Moon', 'Torrential Tribute', 'Bottomless Trap Hole',
+  'Call of the Haunted', 'Magic Cylinder', 'Galaxy Cyclone',
 ];
 /** Post-list rebuild deltas from work/meta/M*_map.md §2 (the recommended change, not the alternatives). */
 const REBUILD = {
@@ -86,12 +94,16 @@ const TOKENS = [
 
 const wanted = new Map(); // name -> Set(deck tags)
 const want = (name, tag) => {
-  if (!byName.has(name)) throw new Error(`Card not in tagged.json: ${name}`);
+  if (!byName.has(name)) {
+    const c = fromCardinfo(name);
+    if (!c) throw new Error(`Card not in tagged.json or cardinfo.json: ${name}`);
+    byName.set(name, c);
+  }
   if (!wanted.has(name)) wanted.set(name, new Set());
   wanted.get(name).add(tag);
 };
-for (const zone of ['main', 'extra', 'side']) for (const n of Object.keys(odion[zone])) want(n, 'odion');
-for (const n of UPGRADES) want(n, 'odion-upgrade');
+for (const zone of ['main', 'extra', 'side']) for (const n of Object.keys(primite[zone])) want(n, 'primite');
+for (const n of Object.keys(collection)) want(n, 'owned');
 
 const metaDecks = [];
 meta.field.forEach((f, i) => {
@@ -141,7 +153,7 @@ function banStatus(c) {
   }
   return null;
 }
-// drop Forbidden staples that only came in as generic data (keep them if a real list uses them)
+// drop Forbidden staples that only came in as generic data (keep them if a real list or the collection uses them)
 for (const [name, tags] of [...wanted]) if (banStatus(byName.get(name)) === 'forbidden' && [...tags].every((t) => t === 'staple' || t.endsWith('-alt'))) wanted.delete(name);
 
 // ---------------------------------------------------------------------------------------------
@@ -227,7 +239,7 @@ for (const name of sortedNames) {
   if (tm) d.trapMonster = tm;
   const men = mentions(c, allNames);
   if (men.length) d.mentions = men;
-  d.textSource = 'S14';
+  d.textSource = tagged.some((x) => x.name === name) ? 'S14' : 'S14-dump';
   if (c.archetype) d.archetype = c.archetype;
   d.banStatus = banStatus(c);
   d.decks = [...wanted.get(name)].sort();
@@ -246,8 +258,9 @@ fs.writeFileSync(path.join(ROOT, 'src/cards/cardData.ts'), `${header}import type
 const toIds = (rec) => Object.fromEntries(Object.entries(rec).map(([n, k]) => [slug(n), k]));
 const shareSum = metaDecks.reduce((a, m) => a + m.share, 0);
 const deckOut = {
-  odion: { name: odion.name, main: toIds(odion.main), extra: toIds(odion.extra), side: toIds(odion.side) },
-  upgrades: UPGRADES.map(slug),
+  primite: { name: 'Primite Traps', main: toIds(primite.main), extra: toIds(primite.extra), side: toIds(primite.side) },
+  /** The player's collection: card id -> copies owned. */
+  collection: Object.fromEntries(Object.entries(collection).map(([n, k]) => [slug(n), k]).sort(([a], [b]) => a.localeCompare(b))),
   meta: metaDecks.map((m) => ({
     id: m.id,
     name: m.name,
@@ -265,7 +278,7 @@ const deckOut = {
 };
 fs.writeFileSync(
   path.join(ROOT, 'src/cards/deckData.ts'),
-  `// AUTO-GENERATED by scripts/build-card-data.mjs — do not hand-edit.\n// Odion: work/redteam/ODION_real.json. Meta: data/meta_field.json (legalized representative lists) + the post-list\n// rebuild from work/meta/M*_map.md §2 applied as \`list\` (\`representativeList\` is the list before the rebuild).\n\nexport const DECK_DATA = ${JSON.stringify(deckOut, null, 1)} as const;\n`,
+  `// AUTO-GENERATED by scripts/build-card-data.mjs — do not hand-edit.\n// Primite Traps + collection: deliverables/collection_deck/{primite_traps,collection}.json. Meta: data/meta_field.json (legalized representative lists) + the post-list\n// rebuild from work/meta/M*_map.md §2 applied as \`list\` (\`representativeList\` is the list before the rebuild).\n\nexport const DECK_DATA = ${JSON.stringify(deckOut, null, 1)} as const;\n`,
 );
 const counts = {};
 for (const d of out) for (const t of d.decks) counts[t] = (counts[t] ?? 0) + 1;

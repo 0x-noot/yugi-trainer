@@ -124,7 +124,13 @@ export function legalMoves(s: GameState, player: PlayerId): LegalMove[] {
         moves.push({ cmd: { type, uid, materials: combo } as Command, label: `${verb} Summon ${d.name} (${combo.map(handLabel).join(' + ')})`, uid, kind });
         n++;
       };
-      if (d.monsterKind === 'xyz') { const r = xyzReq(d.id); if (r) for (const combo of subsets(mons, r.min, r.max)) { if (n >= MAX_COMBOS_PER_CARD) break; if (validateXyz(s, player, uid, combo) === null) push('xyz', combo); } }
+      if (d.monsterKind === 'xyz') {
+        const r = xyzReq(d.id);
+        const combos: string[][] = [];
+        if (r) for (const combo of subsets(mons, r.min, r.max)) { if (n >= MAX_COMBOS_PER_CARD) break; if (validateXyz(s, player, uid, combo) === null) { push('xyz', combo); combos.push(combo); } }
+        // Xyz Monsters can also be Summoned in face-up Defense Position (listed after the Attack Position moves).
+        for (const combo of combos) moves.push({ cmd: { type: 'xyzSummon', uid, materials: combo, position: 'defense' }, label: `Xyz Summon ${d.name} in Defense Position (${combo.map(handLabel).join(' + ')})`, uid, kind: 'xyz' });
+      }
       if (d.monsterKind === 'link') { const r = linkReq(d.id); if (r) for (const combo of subsets(mons, r.min, r.max)) { if (n >= MAX_COMBOS_PER_CARD) break; if (validateLink(s, player, uid, combo) === null) push('link', combo); } }
       if (d.monsterKind === 'synchro') {
         const r = synchroReq(d.id);

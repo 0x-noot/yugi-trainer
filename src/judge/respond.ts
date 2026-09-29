@@ -12,7 +12,8 @@ import { toGY, currentAtk, log } from '../engine/state';
 import type { GameState } from '../engine/types';
 import type { BoardSpec, JudgeRespondDrill } from '../content/types';
 import { action, addNamed, logOnly, selfToGY } from '../puzzles/actions';
-import { buildBoard, cardIdOf, type BuildOptions } from '../puzzles/board';
+import { buildBoard, cardIdOf, boardMissingCards, missingCards, type BuildOptions } from '../puzzles/board';
+import { JUDGE_BANK } from '../content';
 import { declared, drillAnswer, drillMove, history, settleDrill, type EngineDrill, type ScriptStep } from '../puzzles/drill';
 import { A, inherentSummon, moveStep, oppUid, step, superPolyAction, discardFiller } from '../puzzles/oppActions';
 import { isMultiPrompt } from '../engine/ai';
@@ -56,7 +57,7 @@ export const RESPOND_ENGINE: Record<string, RespondEng> = {
   'jb-resp-02': { opts: { opp: { deck: ['skull-archfiend-of-chaos'] } }, script: [step('ms', A.mindShuffleSearch)] },
   'jb-resp-03': { setup: mut((s) => inherentSummon(s, 'Black Chaos', (st) => { const u = oppUid(st, 'Black Luster Soldier - Soldier of Light and Darkness', 'hand'); if (u) toGY(st, u); }, 'black-chaos-procedure', 'Opponent: Special Summon Black Chaos by its own procedure. No Chain is started.')) },
   'jb-resp-04': { opts: { opp: { deck: ['kewl-tune-reco'] } }, script: [step('cue', A.cueSummon)] },
-  'jb-resp-05': { opts: { opp: { hand: ['super-polymerization'] } }, script: [step('superpoly', superPolyAction('Fallen of Albaz', 'The Man with the Mark'))] },
+  'jb-resp-05': { opts: { opp: { hand: ['super-polymerization'] } }, script: [step('superpoly', superPolyAction('Fallen of Albaz', 'Gil Garth'))] },
   'jb-resp-06': { opts: { opp: { hand: ['invocation-sword'] } }, script: [step('sword', J.invocationSword)] },
   'jb-resp-07': { setup: mut((s) => { s.window = { kind: 'quick', player: 1, passes: 0 }; }), script: [step('zero', J.zeroQuick)] },
   'jb-resp-08': { opts: { opp: { hand: ['harpies-feather-duster'] } }, script: [moveStep('harpies', "Harpie's Feather Duster:")] },
@@ -112,6 +113,15 @@ export const RESPOND_ENGINE: Record<string, RespondEng> = {
 export const RESPOND_TEXT_ONLY: Record<string, string> = {
   'jb-resp-20': 'A three-link Mitsurugi chain (Prayers → your Impulse → Great Purification) is not set up in the engine.',
 };
+// Drills written for the removed Odion deck (their board or candidates use cards no longer in the pool) are text-only
+// until the Stage 2 rewrite (docs/STAGE1_HANDOFF.md §8).
+for (const q of JUDGE_BANK) {
+  if (q.kind !== 'respond' || !RESPOND_ENGINE[q.id]) continue;
+  const missing = [...boardMissingCards(q.board), ...missingCards(q.candidates.map((c) => c.card))];
+  if (!missing.length) continue;
+  delete RESPOND_ENGINE[q.id];
+  RESPOND_TEXT_ONLY[q.id] = `Pending rewrite: uses cards no longer in the card pool (${[...new Set(missing)].join(', ')}).`;
+}
 
 /** The drill (try any response on the table). Null for text-only drills. */
 export function respondDrill(q: JudgeRespondDrill): EngineDrill | null {

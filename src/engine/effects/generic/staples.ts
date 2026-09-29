@@ -1,7 +1,6 @@
 /** Generic Spells/Traps (draw/search staples, board breakers, negation) used across decks. */
 import { getCard } from '../../../cards';
 import { register, setSupport, type EffectDef } from '../types';
-import { registerContinuous } from '../../continuous';
 import { registerDelayed } from '../registry';
 import { targetFrom, opts, uniqueByCard, listCards, addFromDeck, canAffect, hasTarget, oppFaceUpMonsters, negateCardEffects, destroyBy, setCard } from '../helpers';
 import { rememberTarget, sameTarget } from './handtraps';
@@ -165,7 +164,7 @@ const desires: EffectDef = {
 const harpies: EffectDef = {
   id: 'harpies', cardId: 'harpies-feather-duster', label: 'Destroy all Spells and Traps your opponent controls', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: ['destroy'], speed: 1,
   condition: (s, _c, p) => spellTrapsControlled(s, other(p)).length > 0,
-  rule: 'Trap Monsters (Apophis) are still Trap Cards, so they are destroyed too (guide ruling; judge call if challenged).',
+  rule: 'Trap Monsters are still Trap Cards, so they are destroyed too (judge call if challenged). Paleozoic Olenoides Summoned as a monster is NOT a Trap Card.',
   resolve: (ctx) => { for (const c of spellTrapsControlled(ctx.s, other(ctx.player))) destroyBy(ctx, c.uid); },
 };
 const lightningStorm: EffectDef = {
@@ -213,27 +212,7 @@ const evenlyMatched: EffectDef = {
     for (const u of theirs) if (!keep.includes(u)) banish(s, u, { faceUp: false, byPlayer: ctx.player, noProtect: true });
   },
 };
-const antiSpell: EffectDef = {
-  id: 'anti-spell', cardId: 'anti-spell-fragrance', label: 'Activate (Continuous Trap): Spells must be Set first and wait until their controller\'s next turn', kind: 'trap', from: ['set'], opt: 'none', tags: [], speed: 2,
-  resolve: (ctx) => { log(ctx.s, 'Anti-Spell Fragrance is active: Spell Cards must be Set, and cannot be activated until their controller\'s next turn'); },
-};
-registerContinuous([{
-  id: 'anti-spell-lock', cardId: 'anti-spell-fragrance', label: 'Both players must Set Spells before activating them, and cannot activate them until their next turn',
-  forbidActivation: (s, _self, player, c, eff) => {
-    if (eff.kind !== 'spell') return null;
-    if (c.loc.zone === 'hand') return 'Anti-Spell Fragrance: Spell Cards must be Set before they are activated';
-    if (!c.faceUp && (c.loc.zone === 'stz' || c.loc.zone === 'field')) {
-      const setTurn = c.setTurn ?? -99;
-      const next = nextTurnOf(s, player, setTurn);
-      if (s.turn < next) return "Anti-Spell Fragrance: a Set Spell cannot be activated until its controller's next turn";
-    }
-    return null;
-  },
-}]);
-function turnPlayerAt(s: GameState, t: number): PlayerId { return (s.turn - t) % 2 === 0 ? s.turnPlayer : other(s.turnPlayer); }
-function nextTurnOf(s: GameState, p: PlayerId, after: number): number { let t = after + 1; while (turnPlayerAt(s, t) !== p) t++; return t; }
-
-register([calledBy, crossout, ttt, thrust, prosperity, extravagance, terraforming, desires, harpies, lightningStorm, cosmic, mst, drnm, evenlyMatched, antiSpell]);
+register([calledBy, crossout, ttt, thrust, prosperity, extravagance, terraforming, desires, harpies, lightningStorm, cosmic, mst, drnm, evenlyMatched]);
 setSupport('called-by-the-grave', 'full');
 setSupport('crossout-designator', 'full', 'Continuous effects of cards with that name that arrive on the field later in the turn are not negated.');
 setSupport('triple-tactics-talent', 'full');
@@ -248,4 +227,3 @@ setSupport('cosmic-cyclone', 'full');
 setSupport('mystical-space-typhoon', 'full');
 setSupport('dark-ruler-no-more', 'full');
 setSupport('evenly-matched', 'partial', 'Activation timing approximated: any open moment of the opponent\'s Battle Phase instead of "at the end of the Battle Phase".');
-setSupport('anti-spell-fragrance', 'full');

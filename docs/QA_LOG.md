@@ -66,3 +66,17 @@ is paced by the animations; the AI's computation is not noticeable.
 - The Locals match screen names the opponent's deck before game 1.
 - Production bundle: one 2 MB script (552 KB gzipped); no route-level code splitting yet.
 - Desktop at 1440 × 900: your hand sits below the fold under the full-size mat (scroll), as designed in Stage 3.
+
+---
+
+# QA log — V4 Stage 1 (engine + data, Primite Traps), 2026-09-28
+
+- **Player guide fix** (`ygo-meta-breaker/deliverables/collection_deck/PRIMITE_TRAPS.md`, "How a turn goes", going
+  second, step 4): "Primite Roar keeps your Normal Monsters from being destroyed by battle" → "keeps the Normal Monsters
+  you declare (by name) from being destroyed by battle until the end of their turn". The card only protects "the
+  declared Normal Monsters and 'Primite' monsters you control". Which monsters are covered (only those you control when
+  it resolves, or also later ones) is a judge call (RULES_SCOPE §4); the engine takes the conservative reading.
+- Every other rules statement of the guide was checked against the engine (Bagooska lock, Eldlich send vs destroy and the
+  Call of the Haunted warning, Drillbeam targeting, Storming Mirror Force and the Extra Deck, Paleozoic enabling a
+  reveal-free Drillbeam, Ring of Destruction's original ATK and "their turn only", Lordly Lode's restriction, the
+  AA-ZEUS stack) and is consistent (`src/engine/checks/rulings.ts`, `primite.ts`).

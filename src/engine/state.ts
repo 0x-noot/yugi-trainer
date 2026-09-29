@@ -2,7 +2,7 @@ import { getCard, isExtraDeckCard } from '../cards';
 import type { CardData } from '../cards/types';
 import { shuffleWith, nextRandom } from './rng';
 import type { CardInstance, GameState, Location, PlayerId, PlayerState, ZoneKind, GameEvent, Phase, SummonKind, LevelMod } from './types';
-import { continuousNameOf, continuousAtkMod, continuousDefMod, cannotBeDestroyed, cannotBeBanished, continuousLevelMod, type SourceInfo } from './continuous';
+import { continuousNameOf, continuousAtkMod, continuousDefMod, cannotBeDestroyed, cannotBeBanished, continuousLevelMod, tributeForbidden, type SourceInfo } from './continuous';
 
 export class EngineError extends Error {
   constructor(message: string) { super(message); this.name = 'EngineError'; }
@@ -68,7 +68,7 @@ export function inMonsterZone(c: CardInstance): boolean { return (c.loc.zone ===
 // ------------------------------------------------------------------------------------------------
 // Current (dynamic) card properties. Trap Monsters, name changes and continuous modifiers live here.
 // ------------------------------------------------------------------------------------------------
-/** Name as the rules read it right now (Treasures of the Kings is "Temple of the Kings" in the Field Zone). */
+/** Name as the rules read it right now (name changes such as "this card's name becomes X while on the field"). */
 export function currentName(s: GameState, uid: string): string {
   const c = card(s, uid);
   if (c.treatedAsName && isOnField(c)) return c.treatedAsName;
@@ -80,7 +80,12 @@ export function isMonsterNow(s: GameState, uid: string): boolean {
   if (inMonsterZone(c)) return true;
   return getCard(c.cardId).cardType === 'monster';
 }
-export function isTrapNow(s: GameState, uid: string): boolean { return getCard(card(s, uid).cardId).cardType === 'trap'; }
+/** Is this card a Trap Card right now? (A Trap Monster is; Paleozoic "Special Summoned as a Normal Monster (NOT treated as a Trap Card)" is not.) */
+export function isTrapNow(s: GameState, uid: string): boolean {
+  const c = card(s, uid);
+  if (c.trapMonster?.notTrap && inMonsterZone(c)) return false;
+  return getCard(c.cardId).cardType === 'trap';
+}
 export function isSpellNow(s: GameState, uid: string): boolean {
   const c = card(s, uid);
   if (c.loc.zone === 'pzone') return true; // a Pendulum Scale is a Spell Card
@@ -90,6 +95,7 @@ export function isSpellNow(s: GameState, uid: string): boolean {
 export function isSpellTrapNow(s: GameState, uid: string): boolean {
   const c = card(s, uid);
   if (c.loc.zone === 'stz' || c.loc.zone === 'field' || c.loc.zone === 'pzone') return true;
+  if (c.trapMonster?.notTrap && inMonsterZone(c)) return false;
   const d = getCard(c.cardId);
   return d.cardType !== 'monster';
 }
@@ -184,7 +190,7 @@ export function currentDef(s: GameState, uid: string): number {
   const c = card(s, uid);
   return Math.max(0, originalDef(s, uid) + (c.defMod ?? 0) + continuousDefMod(s, c));
 }
-/** Monster card types on the field (Ritual, Fusion, Synchro, Xyz, Pendulum, Link) — Inspector Boarder. */
+/** Monster card types on the field (Ritual, Fusion, Synchro, Xyz, Pendulum, Link). */
 export function monsterCardTypesOnField(s: GameState): number {
   const kinds = new Set<string>();
   for (const p of [0, 1] as PlayerId[]) for (const m of faceUpMonsters(s, p)) {
@@ -216,7 +222,7 @@ export function fieldSpellTraps(s: GameState, player: PlayerId): CardInstance[] 
 }
 /** Every Spell/Trap a player controls as the rules count them (incl. Trap Monsters and Set cards). */
 export function spellTrapsControlled(s: GameState, player: PlayerId): CardInstance[] {
-  return [...fieldSpellTraps(s, player), ...fieldMonsters(s, player).filter((m) => !!m.trapMonster)];
+  return [...fieldSpellTraps(s, player), ...fieldMonsters(s, player).filter((m) => !!m.trapMonster && !m.trapMonster.notTrap)];
 }
 export function allFieldCards(s: GameState, player: PlayerId): CardInstance[] {
   return [...fieldMonsters(s, player), ...fieldSpellTraps(s, player)];
@@ -280,6 +286,7 @@ function detachFromHost(s: GameState, uid: string) {
 }
 
 export function clearFieldState(c: CardInstance) {
+  c.lastSummonKind = c.summonKind;
   c.faceUp = false; c.position = null; c.treatedAsName = undefined; c.negated = undefined; c.cannotAttack = undefined;
   c.destroyAtEnd = undefined; c.banishIfLeavesField = undefined; c.cannotActivate = undefined; c.special = undefined;
   c.fromExtra = undefined; c.normalSummoned = undefined; c.attacks = 0; c.atkMod = 0; c.defMod = undefined; c.battleProtectOnce = undefined;
@@ -307,14 +314,40 @@ function vanishToken(s: GameState, uid: string): boolean {
   return true;
 }
 
-/** Send a card to the GY (Pendulum Monsters from the field go face-up to the Extra Deck; "banish if it leaves the field" is honored). */
-export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'extra' | 'banished' {
+/**
+ * The Pendulum rule (rulebook v10 "Pendulum Summoning": "Whenever one of your Pendulum Monster Cards on the field
+ * (regardless of which Zone it is in, or even if it is a monster or not) would be sent to the Graveyard, place it face-up
+ * on your Extra Deck instead"): destroyed, Tributed, used as Link/Synchro/Fusion material, sent by an effect — face-up or
+ * face-down. Detached Xyz Material is not on the field, and cards sent from the hand or Deck are not either: they go to
+ * the GY as normal.
+ */
+export function pendulumToExtra(s: GameState, uid: string): boolean {
   const c = card(s, uid);
-  const d = getCard(c.cardId);
+  return isOnField(c) && !!getCard(c.cardId).isPendulum && !c.trapMonster;
+}
+/** Face-up cards in a player's Extra Deck (Pendulum Monsters that left the field). */
+export function faceUpExtraCount(s: GameState, player: PlayerId): number {
+  return s.players[player].extra.filter((u) => s.cards[u].faceUp).length;
+}
+/** Is Tributing forbidden for `player` right now (Mask of Restrict: "Neither player can Tribute cards")? */
+export function cannotTribute(s: GameState, player: PlayerId): boolean { return tributeForbidden(s, player); }
+
+/**
+ * Send a card to the GY (Pendulum Monsters from the field go face-up to the Extra Deck; "banish if it leaves the field" is
+ * honored). A Tribute (`asMaterial: 'tribute'`) while Tributing is forbidden (Mask of Restrict) is refused: outside a Chain
+ * resolution (a cost, a Tribute Summon) the whole action is illegal; during a resolution the card simply stays ('none').
+ */
+export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'extra' | 'banished' | 'none' {
+  const c = card(s, uid);
   const wasOnField = isOnField(c);
+  if ((opts.asMaterial === 'tribute' || opts.asMaterial === 'ritual') && (c.loc.zone === 'hand' || wasOnField) && tributeForbidden(s, opts.byPlayer ?? c.controller)) {
+    if (s.resolvingLink == null) throw new EngineError('Neither player can Tribute cards (Mask of Restrict)');
+    log(s, `${currentName(s, uid)} cannot be Tributed (Mask of Restrict)`);
+    return 'none';
+  }
   if (wasOnField && c.banishIfLeavesField) { banish(s, uid, { ...opts, noProtect: true }); return 'banished'; }
   if (wasOnField && vanishToken(s, uid)) return 'banished';
-  if (wasOnField && d.isPendulum && c.faceUp && !c.trapMonster) {
+  if (pendulumToExtra(s, uid)) {
     const from = removeFromZone(s, uid);
     detachAll(s, uid);
     clearFieldState(c);

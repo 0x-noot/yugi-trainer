@@ -11,13 +11,16 @@ export default defineConfig({
       manifest: {
         name: 'Duel Flight School',
         short_name: 'Flight School',
-        description: 'Primite Odion Yu-Gi-Oh! training simulator',
+        description: 'Primite Traps Yu-Gi-Oh! training simulator',
         theme_color: '#090c12',
         background_color: '#090c12',
         display: 'standalone',
         icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml' }],
       },
       workbox: {
+        // The card data (≈470 cards: the deck, the meta decks and the player's whole collection) makes the app bundle
+        // larger than Workbox's 2 MiB default: keep precaching it.
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         // The app shell is precached; fonts and card images are cached the first time they are seen so the app keeps
         // its look offline (Google Fonts CSS + files, and public/cards + public/art).
         runtimeCaching: [

@@ -14,7 +14,7 @@ import { toDeck } from '../engine/state';
 import { continuousOf } from '../engine/continuous';
 import { apply, canActivate } from '../engine/commands';
 import type { GameState } from '../engine/types';
-import { buildBoard, cardIdOf, type BuildOptions } from './board';
+import { buildBoard, cardIdOf, boardMissingCards, missingCards, type BuildOptions } from './board';
 import { A, inherentSummon, moveStep, oppUid, step, superPolyAction } from './oppActions';
 import {
   declared, has, lp, namesIn, used, usedNothing, won, count, replay,
@@ -216,7 +216,7 @@ export const GOTCHA_ENGINE: Record<string, Eng> = {
   'gg-verdict-04': {
     // "Neither player can activate cards or effects in response" = the engine's `noResponses` Chain Link flag.
     opts: { opp: { hand: ['super-polymerization'], extra: ['titaniklad-the-ash-dragon'] } },
-    script: [step('superpoly', superPolyAction('Fallen of Albaz', 'Divine Serpent Apophis', 'Titaniklad the Ash Dragon'))],
+    script: [step('superpoly', superPolyAction('Fallen of Albaz', 'Odd-Eyes Arc Pendulum Dragon', 'Titaniklad the Ash Dragon'))],
     match: { c: (h) => usedNothing(h) && res(0)(h) },
     solution: [{ pass: true }],
     illegalCards: ['a', 'b'],
@@ -610,6 +610,9 @@ export function gotchaDrill(g: GotchaSpec, e: Eng): EngineDrill {
 export const DROPPED_SPECS: Record<string, string> = {};
 export const GOTCHA_PUZZLES: Puzzle[] = GOTCHA_SPECS.flatMap((g): Puzzle[] => {
   if (ALWAYS_DROPPED.includes(g.id)) { DROPPED_SPECS[g.id] = DROP_REASON[g.id]; return []; }
+  // Written for the removed Odion deck: kept out of the Gym until the Stage 2 rewrite (docs/STAGE1_HANDOFF.md §8).
+  const missing = [...boardMissingCards(g.board), ...missingCards(g.options.flatMap((o) => o.cards ?? []))];
+  if (missing.length) { DROPPED_SPECS[g.id] = `Pending rewrite: uses cards no longer in the card pool (${[...new Set(missing)].join(', ')})`; return []; }
   const gate = GOTCHA_ENGINE[g.id]?.gate?.() ?? DECISIONS[g.id]?.gate?.() ?? null;
   if (gate) { DROPPED_SPECS[g.id] = gate; return []; }
   const e = GOTCHA_ENGINE[g.id];

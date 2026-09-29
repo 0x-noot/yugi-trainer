@@ -2,7 +2,7 @@ import './effects';
 export * from './types';
 export {
   apply, isOpen, actingPlayer, canActivate, beginSummon, completeSummon, negateSummon, specialSummon, summonSelfAsTrapMonster, payLP, negateLink,
-  summonAfterResolution, resolvingAsChainLink1, isMonsterEffect, isReplayAttacker,
+  summonAfterResolution, resolvingAsChainLink1, isMonsterEffect, isReplayAttacker, summonResponse, attackDeclaration,
 } from './commands';
 export { legalMoves, activationMoves, type LegalMove } from './legal';
 export { scenario, findUid, fieldUid, type ScenarioSpec, type SideSpec } from './scenario';
@@ -11,7 +11,8 @@ export { baselineAI, runAI, answerCmd, defaultAnswer, isMultiPrompt, validAnswer
 export {
   createGame, card, data, nameOf, currentName, fieldMonsters, faceUpMonsters, fieldSpellTraps, spellTrapsControlled, currentAtk, currentDef, originalAtk,
   other, isOnField, pointedZones, freeMainZones, usableExtraZones, summonableZones, levelOf, attributeOf, raceOf, isNormalMonsterNow, controlsNamed,
-  monsterCardTypesOnField, columnOf, printedLevelOf, addLevelMod, shieldNextDamage, damageTaken, banish,
+  monsterCardTypesOnField, columnOf, printedLevelOf, addLevelMod, shieldNextDamage, damageTaken, banish, faceUpExtraCount, pendulumToExtra,
+  cannotTribute, isTrapNow,
 } from './state';
 export { effectsOf, getEffect, registerHidden, isHiddenEffect, type EffectDef, cardSupport, registerDelayed } from './effects';
 export {
@@ -20,7 +21,7 @@ export {
   unregisterProcedure, type SummonProcedure,
 } from './summon';
 export {
-  registerContinuous, registerSummonCondition, continuousOf, registerRestriction, addRestriction, hasRestriction, activeRestrictions,
+  registerContinuous, registerSummonCondition, continuousOf, registerRestriction, addRestriction, hasRestriction, activeRestrictions, tributeForbidden, registerStateHook, addTimedMod, type TimedMod,
   type ContinuousDef, type SourceInfo, type RestrictionDef,
 } from './continuous';
 export { cloneState } from './clone';

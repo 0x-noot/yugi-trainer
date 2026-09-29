@@ -1,14 +1,15 @@
 /**
  * Continuous effects ("static abilities"): effects that are not activated but apply while their card is face-up in a
  * location — name changes, ATK modifiers, destruction/targeting protection, activation or Summon restrictions,
- * permissions ("you can activate 1 Trap Card the turn it was Set"), bookkeeping hooks (Inspector Boarder counts).
+ * permissions ("you can activate 1 Trap Card the turn it was Set"), bookkeeping hooks (activation counters), Tribute bans
+ * (Mask of Restrict) and rule hooks that run whether or not a card is on the field (Call of the Haunted's links).
  *
  * Card modules register them with `registerContinuous([...])`; the engine queries them through the functions below.
  * Negation: a continuous effect stops applying while its card's effects are negated (card.negated), unless
  * `unnegatable` is set; Spell/Trap continuous effects are also switched off by Infinite Impermanence's column rider.
  */
 import { getCard } from '../cards';
-import type { CardInstance, ChainLink, GameState, PlayerId, PlayerRestriction, SummonKind } from './types';
+import type { CardInstance, ChainLink, GameState, PlayerId, PlayerRestriction, SummonKind, ZoneKind } from './types';
 import type { EffectDef } from './effects/types';
 
 /** Who/what is trying to affect a card. */
@@ -32,7 +33,7 @@ export interface ContinuousDef {
   where?: 'field' | 'gy' | 'hand' | 'banished' | 'monsterZone' | 'spellTrapZone' | 'fieldZone';
   /** Applies even while the card is face-down (rare). */
   faceDownToo?: boolean;
-  /** Additional condition ("While you control "Temple of the Kings""). */
+  /** Additional condition ("While you control …"). */
   active?: (s: GameState, self: CardInstance) => boolean;
   /** "This effect cannot be negated." */
   unnegatable?: boolean;
@@ -60,7 +61,7 @@ export interface ContinuousDef {
   forbidActivation?: (s: GameState, self: CardInstance, player: PlayerId, card: CardInstance, eff: EffectDef) => string | null;
   /** Return a reason string to forbid `player` from Summoning `cardId` this way. */
   forbidSummon?: (s: GameState, self: CardInstance, player: PlayerId, cardId: string, kind: SummonKind) => string | null;
-  /** Temple of the Kings: "You can activate 1 Trap Card the turn it was Set." Return true if it grants permission now. */
+  /** "You can activate 1 Trap Card the turn it was Set." Return true if it grants permission now. */
   allowSetTurnActivation?: (s: GameState, self: CardInstance, player: PlayerId, trap: CardInstance) => boolean;
   /** Called when the permission above is used. */
   consumeSetTurnActivation?: (s: GameState, self: CardInstance, player: PlayerId) => void;
@@ -72,6 +73,8 @@ export interface ContinuousDef {
   noBattleDestruction?: (s: GameState, self: CardInstance, attacker: CardInstance, target: CardInstance) => boolean;
   /** State-based effect applied after every action (Bagooska: change all face-up monsters to Defense Position). */
   stateEffect?: (s: GameState, self: CardInstance) => void;
+  /** "Neither player can Tribute cards" (Mask of Restrict): return true to forbid `player` from Tributing (costs, Tribute Summons, Ritual Tributes, effects). */
+  forbidTribute?: (s: GameState, self: CardInstance, player: PlayerId) => boolean;
 }
 
 export const continuousRegistry = new Map<string, ContinuousDef[]>();
@@ -172,21 +175,41 @@ export function continuousNameOf(s: GameState, c: CardInstance): string | undefi
   return undefined;
 }
 function isFaceUpMonster(c: CardInstance): boolean { return (c.loc.zone === 'mmz' || c.loc.zone === 'emz') && c.loc.index !== -1 && c.faceUp; }
+/**
+ * Per-card timed modifiers applied by resolved effects ("until the end of your opponent's turn, it gains 1000 ATK/DEF and
+ * cannot be destroyed by card effects" — Eldlich; "cannot be destroyed by battle until the end of your opponent's turn" —
+ * Primite Roar). Stored on the card (`mem.timed`), so they end when it leaves the field or is flipped face-down.
+ */
+export interface TimedMod { atk?: number; def?: number; noEffectDestroy?: boolean; noBattleDestroy?: boolean; untilTurn: number; by?: string }
+export function addTimedMod(s: GameState, target: CardInstance, mod: TimedMod) {
+  const list = ((target.mem?.timed as TimedMod[] | undefined) ?? []).slice();
+  list.push(mod);
+  target.mem = { ...(target.mem ?? {}), timed: list };
+  void s;
+}
+function timedMods(s: GameState, target: CardInstance): TimedMod[] {
+  const list = target.mem?.timed as TimedMod[] | undefined;
+  if (!list) return [];
+  return list.filter((m) => m.untilTurn >= s.turn);
+}
 export function continuousAtkMod(s: GameState, target: CardInstance): number {
   if (!isFaceUpMonster(target)) return 0;
   let n = 0;
+  for (const m of timedMods(s, target)) n += m.atk ?? 0;
   for (const { def, card } of activeContinuous(s)) if (def.atkMod) n += def.atkMod(s, card, target);
   return n;
 }
 export function continuousDefMod(s: GameState, target: CardInstance): number {
   if (!isFaceUpMonster(target)) return 0;
   let n = 0;
+  for (const m of timedMods(s, target)) n += m.def ?? 0;
   for (const { def, card } of activeContinuous(s)) if (def.defMod) n += def.defMod(s, card, target);
   return n;
 }
 export function cannotBeDestroyed(s: GameState, target: CardInstance, by: 'battle' | 'effect', src?: SourceInfo): boolean {
   if (by === 'effect' && target.protectedThisTurn) return true;
   if (by === 'effect' && target.mem?.immuneToOppDestroy && src && src.player !== target.controller) return true;
+  if (target.mem?.timed && isFaceUpMonster(target) && timedMods(s, target).some((m) => (by === 'effect' ? m.noEffectDestroy : m.noBattleDestroy))) return true;
   for (const { def, card } of activeContinuous(s)) if (def.cannotBeDestroyed && def.cannotBeDestroyed(s, card, target, by, src)) return true;
   return false;
 }
@@ -231,10 +254,12 @@ export interface RestrictionDef {
   id: string;
   /** Default text (log / explain panels). */
   label?: string;
-  /** Return a reason to forbid `player` from Summoning `cardId` this way. */
-  forbidSummon?: (s: GameState, player: PlayerId, cardId: string, kind: SummonKind, r: PlayerRestriction) => string | null;
+  /** Return a reason to forbid `player` from Summoning `cardId` this way (`from`: where it comes from, when known). */
+  forbidSummon?: (s: GameState, player: PlayerId, cardId: string, kind: SummonKind, r: PlayerRestriction, from?: ZoneKind) => string | null;
   /** Return a reason to forbid `player` from activating `eff` of `card`. */
   forbidActivation?: (s: GameState, player: PlayerId, card: CardInstance, eff: EffectDef, r: PlayerRestriction) => string | null;
+  /** Return a reason to forbid `player`'s `attacker` from attacking `target` (null = directly). */
+  forbidAttack?: (s: GameState, player: PlayerId, attacker: CardInstance, target: CardInstance | null, r: PlayerRestriction) => string | null;
 }
 export const restrictionRegistry = new Map<string, RestrictionDef>();
 /** Register the rule of a player restriction once (module level). Apply it to a player with `addRestriction`. */
@@ -273,14 +298,14 @@ export function activationForbidden(s: GameState, player: PlayerId, c: CardInsta
   }
   return null;
 }
-export function summonForbidden(s: GameState, player: PlayerId, cardId: string, kind: SummonKind, byEffect: boolean): string | null {
+export function summonForbidden(s: GameState, player: PlayerId, cardId: string, kind: SummonKind, byEffect: boolean, from?: ZoneKind): string | null {
   const own = summonConditions.get(cardId);
   if (own) { const why = own(s, player, cardId, kind, byEffect); if (why) return why; }
   const f = s.players[player].flags;
   if (f.noSummonTurn === s.turn) return 'You cannot Summon monsters for the rest of this turn';
   for (const r of activeRestrictions(s, player)) {
     const def = restrictionRegistry.get(r.id);
-    const why = def?.forbidSummon?.(s, player, cardId, kind, r);
+    const why = def?.forbidSummon?.(s, player, cardId, kind, r, from);
     if (why) return why;
   }
   for (const { def, card } of activeContinuous(s)) {
@@ -302,6 +327,10 @@ export function negatedAtResolution(s: GameState, link: ChainLink): string | nul
   return null;
 }
 export function attackForbidden(s: GameState, attacker: CardInstance, target: CardInstance | null): string | null {
+  for (const r of activeRestrictions(s, attacker.controller)) {
+    const why = restrictionRegistry.get(r.id)?.forbidAttack?.(s, attacker.controller, attacker, target, r);
+    if (why) return why;
+  }
   for (const { def, card } of activeContinuous(s)) {
     if (!def.forbidAttack) continue;
     const why = def.forbidAttack(s, card, attacker, target);
@@ -313,6 +342,19 @@ export function noBattleDestruction(s: GameState, attacker: CardInstance, target
   for (const { def, card } of activeContinuous(s)) if (def.noBattleDestruction && def.noBattleDestruction(s, card, attacker, target)) return true;
   return false;
 }
+/**
+ * Rule hooks run after every action and after each Chain Link resolves, whether or not a card is on the field ("When this
+ * card leaves the field, destroy that monster. When that monster is destroyed, destroy this card." — Call of the Haunted).
+ */
+const stateHooks = new Map<string, (s: GameState) => void>();
+export function registerStateHook(id: string, fn: (s: GameState) => void) { stateHooks.set(id, fn); }
+export function runStateHooks(s: GameState) { for (const fn of stateHooks.values()) fn(s); }
+/** Can `player` not Tribute cards right now (Mask of Restrict)? */
+export function tributeForbidden(s: GameState, player: PlayerId): boolean {
+  for (const { def, card } of activeContinuous(s)) if (def.forbidTribute && def.forbidTribute(s, card, player)) return true;
+  return false;
+}
 export function applyStateEffects(s: GameState) {
+  runStateHooks(s);
   for (const { def, card } of activeContinuous(s)) if (def.stateEffect) def.stateEffect(s, card);
 }

@@ -12,7 +12,7 @@ import type { TableScenario } from '../content/types';
 import { continuousOf } from '../engine/continuous';
 import type { GameState } from '../engine/types';
 import { toDeck } from '../engine/state';
-import { buildBoard, cardIdOf, type BuildOptions } from '../puzzles/board';
+import { buildBoard, cardIdOf, boardMissingCards, missingCards, type BuildOptions } from '../puzzles/board';
 import {
   declared, has, lp, setCards, used, usedNothing, won, namesIn, replay,
   type EngineDrill, type History, type Outcome, type ScriptStep, type SolutionStep,
@@ -281,9 +281,17 @@ export const ALL_TABLES: { owner: string; scenario: TableScenario }[] = [
   ...ODION_ACADEMY.flatMap((st) => st.scenarios.map((sc) => ({ owner: st.id, scenario: sc }))),
 ];
 
+/** Table scenarios written for the removed Odion deck (cards no longer in the pool): no drill until the Stage 2 rewrite. */
+export const TABLE_PENDING: Record<string, string> = {};
+function pendingReason(sc: TableScenario): string | null {
+  const missing = [...boardMissingCards(sc.board), ...missingCards([sc.trigger?.card, ...sc.expected.map((x) => x.card)])];
+  return missing.length ? `Pending rewrite: uses cards no longer in the card pool (${[...new Set(missing)].join(', ')})` : null;
+}
 export function tableDrill(sc: TableScenario, ignoreSupport = false): EngineDrill | null {
   const e = TABLE_ENGINE[sc.id];
   if (!e) return null;
+  const pending = pendingReason(sc);
+  if (pending) { TABLE_PENDING[sc.id] = pending; return null; }
   const turnPlayer = sc.board.turnPlayer;
   return {
     id: sc.id, title: sc.title,

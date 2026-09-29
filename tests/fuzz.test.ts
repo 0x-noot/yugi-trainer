@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import '../src/engine';
 import { createGame } from '../src/engine/state';
-import { ODION_DECK, META_DECKS, expandDeck } from '../src/cards/decks';
+import { PRIMITE_TRAPS_DECK, META_DECKS, expandDeck } from '../src/cards/decks';
 import { baselineAI, type AI, answerCmd } from '../src/engine/ai';
 import { apply } from '../src/engine/commands';
 import { legalMoves } from '../src/engine/legal';
@@ -31,12 +31,12 @@ function invariants(s: GameState): string | null {
   for (const c of Object.values(s.cards)) for (const m of c.materials) { const e = note(m, `mat of ${c.uid}`); if (e) return e; }
   return null;
 }
-it('random-play fuzz: Odion vs every deck keeps the board invariants (no card in two places, no exceptions)', () => {
+it('random-play fuzz: Primite Traps vs every deck keeps the board invariants (no card in two places, no exceptions)', () => {
   let games = 0, turns = 0, illegal = 0, acts = 0, sums = 0, negs = 0;
-  const decks = [{ id: 'odion', deck: ODION_DECK }, ...META_DECKS.map((m) => ({ id: m.id, deck: m.deck }))];
+  const decks = [{ id: 'primite', deck: PRIMITE_TRAPS_DECK }, ...META_DECKS.map((m) => ({ id: m.id, deck: m.deck }))];
   for (const d of decks) for (let g = 0; g < 3; g++) {
     const seed = { v: 1234 + g * 77 + d.id.length * 13 };
-    let s = createGame({ seed: seed.v, decks: [{ main: expandDeck(ODION_DECK.main), extra: expandDeck(ODION_DECK.extra) }, { main: expandDeck(d.deck.main), extra: expandDeck(d.deck.extra) }] });
+    let s = createGame({ seed: seed.v, decks: [{ main: expandDeck(PRIMITE_TRAPS_DECK.main), extra: expandDeck(PRIMITE_TRAPS_DECK.extra) }, { main: expandDeck(d.deck.main), extra: expandDeck(d.deck.extra) }] });
     games++;
     const ais = [randomAI(seed), g % 3 === 2 ? baselineAI : randomAI(seed)];
     for (let i = 0; i < 3000 && !s.result && s.turn < 14; i++) {

@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest';
 import '../engine';
 import { legalMoves } from '../engine/legal';
 import { replay, gradeDrill, startDrill } from '../puzzles/drill';
-import { ALL_TABLES, TABLE_DRILLS, tableEngine } from './tableDrills';
+import { ALL_TABLES, TABLE_DRILLS, TABLE_PENDING, tableEngine } from './tableDrills';
 
 describe('Ground School / Academy table scenarios on the engine', () => {
   it('every table scenario has an engine drill', () => {
-    for (const { scenario } of ALL_TABLES) expect(TABLE_DRILLS[scenario.id], scenario.id).toBeTruthy();
+    // Stage 1 (Primite Traps): Odion-era tables are "pending rewrite" (no drill) until the Stage 2 curriculum rewrite.
+    for (const { scenario } of ALL_TABLES) expect(TABLE_DRILLS[scenario.id] ?? TABLE_PENDING[scenario.id], scenario.id).toBeTruthy();
     expect(ALL_TABLES.length).toBe(15);
   });
   for (const { owner, scenario } of ALL_TABLES) {

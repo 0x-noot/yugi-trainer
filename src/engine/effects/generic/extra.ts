@@ -1,17 +1,16 @@
-/** Generic Extra Deck monsters (Odion's toolbox and common meta staples). */
+/** Generic Extra Deck monsters (the Primite Traps toolbox and common meta staples). */
 import { getCard } from '../../../cards';
 import { register, setSupport, IllegalChoice, type EffectDef, type Ctx } from '../types';
-import { registerContinuous, registerSummonCondition } from '../../continuous';
-import { registerDelayed } from '../registry';
-import { targetFrom, opts, listCards, canAffect, hasTarget, negateCardEffects, destroyBy, setFromDeck, addFromDeck } from '../helpers';
+import { registerContinuous, registerSummonCondition, isUnaffected } from '../../continuous';
+import { targetFrom, opts, listCards, canAffect, hasTarget } from '../helpers';
 import { rememberTarget, sameTarget } from './handtraps';
 import {
   data, toGY, toHand, banish, log, other, fieldMonsters, faceUpMonsters, isOnField, draw, currentAtk, currentName, inMonsterZone,
-  pointedZones, zoneOccupant, allFieldCards, spellTrapsControlled, toDeck, destroy, controlsNamed,
+  pointedZones, zoneOccupant, allFieldCards, toDeck, destroy,
 } from '../../state';
 import { specialSummon, sourceOf, isMonsterEffect, summonAfterResolution } from '../../commands';
 import { detach, detachCost, attachMaterials, performLink, validateLink, linkZones, linkReq, subsets, registerProcedure, registerMaterialHook, registerXyz, registerTributeRule } from '../../summon';
-import type { GameState, Location, PlayerId } from '../../types';
+import type { Location, PlayerId } from '../../types';
 import { zoneLabel } from '../../ctx';
 
 // ---------------------------------------------------------------- S:P Little Knight
@@ -90,56 +89,6 @@ const masquerena: EffectDef = {
 };
 registerMaterialHook('ip-masquerena', (s, host, kind) => { if (kind === 'link') { const c = s.cards[host]; c.mem = { ...(c.mem ?? {}), immuneToOppDestroy: true }; } });
 
-// ---------------------------------------------------------------- Link Spider
-const linkSpider: EffectDef = {
-  id: 'link-spider-ss', cardId: 'link-spider', label: 'Special Summon 1 Level 4 or lower Normal Monster from your hand to your zone this card points to', kind: 'ignition', from: ['field'], opt: 'soft', tags: ['specialSummon'], speed: 1,
-  condition: (s, c, p) => freePointed(s, c.uid, p).length > 0 && s.players[p].hand.some((u) => { const d = data(s, u); return d.cardType === 'monster' && d.monsterKind === 'normal' && (d.level ?? 99) <= 4; }),
-  resolve: (ctx) => {
-    const zones = freePointed(ctx.s, ctx.card.uid, ctx.player);
-    const cands = listCards(ctx.s, ctx.player, 'hand', (d) => d.cardType === 'monster' && d.monsterKind === 'normal' && (d.level ?? 99) <= 4);
-    if (!zones.length || !cands.length) return;
-    const u = ctx.choose<string>('Special Summon 1 Level 4 or lower Normal Monster from your hand', opts(ctx.s, cands));
-    const zone = zones.length === 1 ? zones[0] : ctx.choose<Location>('Choose a zone this card points to', zones.map((z) => ({ label: zoneLabel(z), value: z })));
-    specialSummon(ctx, u, { zone, choosePosition: true });
-  },
-};
-function freePointed(s: GameState, uid: string, p: PlayerId): Location[] {
-  return pointedZones(s, uid).filter((z) => z.zone === 'mmz' && zoneOccupant(s, p, z) === null);
-}
-
-// ---------------------------------------------------------------- PSY-Framelord Lambda
-const lambda: EffectDef = {
-  id: 'lambda-search', cardId: 'psy-framelord-lambda', label: 'A face-up Psychic monster you control is banished face-up: during the End Phase, add 1 "PSY-Frame" card from your Deck', kind: 'trigger', from: ['field'], opt: 'hard', tags: [], speed: 1,
-  trigger: (ev, c, s) => ev.t === 'banished' && !ev.faceDown && (ev.from === 'mmz' || ev.from === 'emz') && s.cards[ev.uid] && getCard(s.cards[ev.uid].cardId).monsterType === 'Psychic' && s.cards[ev.uid].owner === c.controller,
-  resolve: (ctx) => { ctx.s.delayed.push({ kind: 'endPhase', action: 'lambda-add', uid: ctx.card.uid, player: ctx.player, turn: ctx.s.turn }); log(ctx.s, 'PSY-Framelord Lambda: a PSY-Frame card will be added during the End Phase'); },
-};
-registerDelayed('lambda-add', (s, d) => {
-  const p = d.player!;
-  if (s.players[p].flags.noAddFromDeck) return;
-  const u = s.players[p].deck.find((x) => getCard(s.cards[x].cardId).name.startsWith('PSY-Frame'));
-  if (u) { toHand(s, u); log(s, `PSY-Framelord Lambda adds ${data(s, u).name}`); }
-});
-
-// ---------------------------------------------------------------- Silhouhatte Rabbit
-const rabbit: EffectDef[] = [
-  {
-    id: 'rabbit-set', cardId: 'silhouhatte-rabbit', label: 'Link Summoned: Set 1 Continuous Trap that Special Summons itself as a monster from your Deck', kind: 'trigger', from: ['field'], opt: 'hard', tags: ['setFromDeck'], speed: 1,
-    trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind === 'link',
-    resolve: (ctx) => {
-      setFromDeck(ctx, (d) => d.cardType === 'trap' && d.trapKind === 'continuous' && !!d.trapMonster, 'Set 1 Continuous Trap that Special Summons itself as a monster');
-      ctx.card.mem = { ...(ctx.card.mem ?? {}), 'no-link-material-turn': ctx.s.turn };
-    },
-  },
-  {
-    id: 'rabbit-destroy', cardId: 'silhouhatte-rabbit', label: 'A card in the Spell & Trap Zone is Special Summoned to the Monster Zone: destroy 1 Spell/Trap your opponent controls', kind: 'trigger', from: ['field'], opt: 'hard', tags: ['destroy'], speed: 1,
-    trigger: (ev) => ev.t === 'summon' && ev.from === 'stz',
-    condition: (s, c, p) => hasTarget(s, p, c.uid, spellTrapsControlled(s, other(p)).map((x) => x.uid)),
-    activate: (ctx) => { const t = targetFrom(ctx, spellTrapsControlled(ctx.s, other(ctx.player)).map((x) => x.uid), 'Target 1 Spell/Trap your opponent controls'); rememberTarget(ctx, t); ctx.data.target = t; },
-    resolve: (ctx) => { const t = ctx.data.target as string; if (sameTarget(ctx, t)) destroyBy(ctx, t); },
-  },
-];
-registerContinuous([{ id: 'rabbit-battle', cardId: 'silhouhatte-rabbit', where: 'monsterZone', label: 'If this card battles a monster, neither can be destroyed by that battle', noBattleDestruction: (_s, self, a, t) => a.uid === self.uid || t.uid === self.uid }]);
-
 // ---------------------------------------------------------------- Number 41: Bagooska
 const bagooska: EffectDef = {
   id: 'bagooska-standby', cardId: 'number-41-bagooska-the-terribly-tired-tapir', label: 'Your Standby Phase: detach 1 material, or destroy this card', kind: 'trigger', from: ['field'], opt: 'soft', tags: [], speed: 1, mandatory: true,
@@ -152,21 +101,10 @@ registerContinuous([
     cannotBeTargeted: (_s, self, t, src) => t.uid === self.uid && self.position === 'attack' && src.player !== self.controller },
   { id: 'bagooska-def-lock', cardId: 'number-41-bagooska-the-terribly-tired-tapir', where: 'monsterZone', label: 'In face-up Defense Position: all face-up monsters are changed to Defense Position; activated effects of monsters that were in Defense Position are negated',
     active: (_s, self) => self.position === 'defense',
-    stateEffect: (s) => { for (const p of [0, 1] as PlayerId[]) for (const m of faceUpMonsters(s, p)) if (m.position === 'attack' && getCard(m.cardId).monsterKind !== 'link') m.position = 'defense'; },
+    // A continuous monster effect: monsters unaffected by monster effects (Paleozoic Olenoides) keep their position.
+    stateEffect: (s, self) => { for (const p of [0, 1] as PlayerId[]) for (const m of faceUpMonsters(s, p)) if (m.position === 'attack' && getCard(m.cardId).monsterKind !== 'link' && !isUnaffected(s, m, { player: self.controller, uid: self.uid, cardId: self.cardId, activated: false, targets: false, cardType: 'monster', monsterEffect: true })) m.position = 'defense'; },
     negateAtResolution: (_s, _self, link) => link.monsterEffect && link.positionAtActivation === 'defense' },
 ]);
-
-// ---------------------------------------------------------------- Evolzar Lars
-const larsCost = (s: GameState, c: { materials: string[] }) => (c.materials.length > 0 && c.materials.every((m) => { const d = getCard(s.cards[m].cardId); return d.cardType === 'monster' && (d.monsterType === 'Reptile' || d.monsterType === 'Dinosaur'); }) ? 1 : 2);
-const lars: EffectDef = {
-  id: 'lars-negate', cardId: 'evolzar-lars', label: 'When your opponent activates a card or effect: detach 2 (or 1 if all materials are Reptile/Dinosaur); negate the effects of 1 face-up card they control', kind: 'quick', from: ['field'], opt: 'none', tags: ['negate'], speed: 2,
-  condition: (s, c, p) => { const l = s.chain[s.chain.length - 1]; return !!l && l.controller !== p && c.materials.length >= larsCost(s, c) && hasTarget(s, p, c.uid, allFieldCards(s, other(p)).filter((x) => x.faceUp).map((x) => x.uid)); },
-  rule: 'No once per turn: it can negate again while it has materials. Judge call used here: a Trap Monster attached as material is a Trap Card, not a Reptile, so it costs 2 unless every material is a Reptile/Dinosaur monster card (e.g. 2 Divine Serpent Apophis).',
-  activate: (ctx) => { detachCost(ctx, larsCost(ctx.s, ctx.card)); const t = targetFrom(ctx, allFieldCards(ctx.s, other(ctx.player)).filter((x) => x.faceUp).map((x) => x.uid), 'Target 1 face-up card your opponent controls'); rememberTarget(ctx, t); ctx.data.target = t; },
-  resolve: (ctx) => { const t = ctx.data.target as string; if (sameTarget(ctx, t) && ctx.s.cards[t].faceUp) negateCardEffects(ctx, t, 'turn'); },
-};
-registerContinuous([{ id: 'lars-untargetable', cardId: 'evolzar-lars', where: 'monsterZone', label: 'While it has material, your opponent cannot target it with monster effects',
-  cannotBeTargeted: (_s, self, t, src) => t.uid === self.uid && self.materials.length > 0 && src.player !== self.controller && !!src.monsterEffect }]);
 
 // ---------------------------------------------------------------- Super Starslayer TY-PHON - Sky Crisis
 const TYPHON = 'super-starslayer-ty-phon-sky-crisis';
@@ -240,17 +178,6 @@ const redoer: EffectDef[] = [
   },
 ];
 
-// ---------------------------------------------------------------- Ancient Fairy Life Dragon
-const afld: EffectDef = {
-  id: 'afld-draw', cardId: 'ancient-fairy-life-dragon', label: 'Synchro Summoned: draw 1 card (or, with "World of Spirits" on the field, add a LIGHT Beast/Plant/Fairy or "Eternal Sunshine")', kind: 'trigger', from: ['field'], opt: 'hard', tags: (ctx) => (ctx.data.spirits ? ['search'] : ['draw']), speed: 1,
-  trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind === 'synchro',
-  activate: (ctx) => { ctx.data.spirits = controlsNamed(ctx.s, 0, 'World of Spirits') || controlsNamed(ctx.s, 1, 'World of Spirits'); },
-  resolve: (ctx) => {
-    if (ctx.data.spirits) { addFromDeck(ctx, (d) => (d.cardType === 'monster' && d.attribute === 'LIGHT' && ['Beast', 'Plant', 'Fairy'].includes(d.monsterType ?? '')) || d.name === 'Eternal Sunshine', 'Add 1 LIGHT Beast/Plant/Fairy monster or "Eternal Sunshine"'); return; }
-    if (!ctx.s.players[ctx.player].flags.noEffectDraw) draw(ctx.s, ctx.player, 1);
-  },
-};
-
 // ---------------------------------------------------------------- Cross-Sheep
 const crossSheep: EffectDef = {
   id: 'cross-sheep-trigger', cardId: 'cross-sheep', label: 'A monster is Special Summoned to a zone this points to: apply effects by the card types it points to', kind: 'trigger', from: ['field'], opt: 'hard', tags: [], speed: 1,
@@ -279,17 +206,12 @@ const dugares: EffectDef = {
   },
 };
 
-register([...sp, masquerena, linkSpider, lambda, ...rabbit, bagooska, lars, typhonBounce, ...redoer, afld, crossSheep, dugares]);
+register([...sp, masquerena, bagooska, typhonBounce, ...redoer, crossSheep, dugares]);
 setSupport('sp-little-knight', 'full');
 setSupport('ip-masquerena', 'full', 'The Link Summon happens right after the effect resolves: negatable by Summon negation when the effect was Chain Link 1 (RULES_SCOPE §4).');
-setSupport('link-spider', 'full');
-setSupport('psy-framelord-lambda', 'partial', 'The End Phase search picks the first "PSY-Frame" card in the Deck.');
-setSupport('silhouhatte-rabbit', 'full');
 setSupport('number-41-bagooska-the-terribly-tired-tapir', 'full');
-setSupport('evolzar-lars', 'full', 'Judge call: Trap Monsters attached as material count as Trap Cards, not Reptiles.');
 setSupport(TYPHON, 'full', 'Alternative Xyz procedure, 3000+ ATK lock, bounce. The "your choice if tied" choice is offered.');
 setSupport('time-thief-redoer', 'full');
-setSupport('ancient-fairy-life-dragon', 'partial', 'The "Ancient Fairy Dragon can attack in Defense Position" clause is not simulated (no such card in the lists).');
 setSupport('cross-sheep', 'full');
 setSupport('number-60-dugares-the-timeless', 'partial', 'The skipped phase is not enforced.');
 

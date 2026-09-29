@@ -15,7 +15,7 @@ export interface FieldSpec {
   materials?: string[];
   negated?: boolean;
   emz?: 0 | 1;
-  /** A Trap Card on the field as a Trap Monster (Apophis). */
+  /** A Trap Card on the field as a Trap Monster (it Special Summoned itself). */
   asTrapMonster?: boolean;
   /** Summoned this turn (cannot change position; counts for "the turn it was Summoned"). */
   summonedThisTurn?: boolean;
@@ -34,7 +34,7 @@ export interface SpellSpec {
 export interface SideSpec {
   hand?: string[];
   deckTop?: string[];
-  /** Fill the rest of the Deck: true = the default (Odion) list (default for player 0), a DeckList, or explicit ids. */
+  /** Fill the rest of the Deck: true = the default (Primite Traps) list (default for player 0), a DeckList, or explicit ids. */
   fillDeck?: boolean | DeckList | { main: string[]; extra?: string[] };
   extra?: string[] | 'default' | 'none';
   gy?: string[];

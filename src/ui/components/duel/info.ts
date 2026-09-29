@@ -12,7 +12,6 @@ export function restrictionsOf(s: GameState, p: PlayerId): Restriction[] {
   const f = s.players[p].flags;
   const out: Restriction[] = [];
   if (f.lockedAttributes?.length) out.push({ key: 'attr', label: `No ${f.lockedAttributes.join('/')} effects`, detail: `Dominus drawback: ${p === 0 ? 'you' : 'they'} cannot activate the effects of ${f.lockedAttributes.join(', ')} monsters for the rest of the Duel.`, tone: 'lock' });
-  if (f.handGYBanishedLockUntilTurn !== undefined && f.handGYBanishedLockUntilTurn >= s.turn) out.push({ key: 'songs', label: 'No hand/GY monster effects', detail: `Songs of the Dominators from the hand: no effects of monsters in the hand, GY or banishment until the end of turn ${f.handGYBanishedLockUntilTurn} (hand traps included).`, tone: 'lock' });
   if (f.noSpecialSummonedFieldEffectsTurn === s.turn) out.push({ key: 'lode', label: 'No Special Summoned effects', detail: 'Primite Lordly Lode: no effects of Special Summoned monsters on the field this turn.', tone: 'lock' });
   if (f.noSummonTurn === s.turn) out.push({ key: 'nosummon', label: 'Cannot Summon', detail: 'Cannot Normal or Special Summon for the rest of this turn.', tone: 'lock' });
   if (f.noAddFromDeck) out.push({ key: 'droll', label: 'No adding from Deck', detail: 'Cards cannot be added from the Main Deck to the hand this turn (Droll & Lock Bird).', tone: 'lock' });

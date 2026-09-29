@@ -2,7 +2,7 @@
  * Building blocks for card effects. Effects call these inside `activate` (costs/targets) or `resolve` (effect).
  * Every helper that moves cards logs what happened so the replay log reads like a judge's narration.
  */
-import { getCard, inArchetype, mentions as mentionsName } from '../../cards';
+import { getCard, inArchetype, mentions as mentionsName, allCards } from '../../cards';
 import type { CardData } from '../../cards/types';
 import type { GameState, Location, PlayerId, PromptOption } from '../types';
 import type { Ctx } from './types';
@@ -215,3 +215,50 @@ export function specialSummonToken(ctx: Ctx, tokenId: string, o: { toOpponent?: 
 }
 export function playerName(p: PlayerId): string { return p === 0 ? 'You' : 'Opponent'; }
 export { inMonsterZone };
+
+/**
+ * "Change it to face-down Defense Position" (Book of Moon, Castel). A face-down monster is treated as a new card for the
+ * effects applied to it: negation, ATK/DEF changes and timed protections end, and it cannot be Flip Summoned this turn
+ * (engine reading: RULES_SCOPE §4). Link Monsters cannot be face-down. Returns false if nothing changed.
+ */
+export function changeToFaceDown(ctx: Ctx, uid: string): boolean {
+  const s = ctx.s;
+  const c = s.cards[uid];
+  if (!c || !inMonsterZone(c) || !c.faceUp) return false;
+  if (data(s, uid).monsterKind === 'link') { log(s, `${currentName(s, uid)} is a Link Monster: it cannot be changed to face-down`); return false; }
+  if (!canAffect(ctx, uid)) { log(s, `${currentName(s, uid)} is unaffected`); return false; }
+  c.faceUp = false; c.position = 'defense';
+  c.negated = undefined; c.negatedUntilTurn = undefined; c.atkMod = 0; c.defMod = undefined; c.permAtkMod = undefined; c.levelMods = undefined;
+  c.softOpt = []; c.treatedAsName = undefined;
+  c.mem = { positionChangedTurn: s.turn };
+  log(s, `${getCard(c.cardId).name} is changed to face-down Defense Position`);
+  return true;
+}
+/** Can this monster be changed to face-down Defense Position (face-up, in a Monster Zone, not a Link Monster)? */
+export function canBeFaceDown(s: GameState, uid: string): boolean {
+  const c = s.cards[uid];
+  return !!c && inMonsterZone(c) && c.faceUp && data(s, uid).monsterKind !== 'link';
+}
+/** Index of the first event of the current turn (its Draw Phase). */
+export function turnStart(s: GameState): number {
+  for (let i = s.events.length - 1; i >= 0; i--) { const e = s.events[i]; if (e.t === 'phase' && e.turn !== s.turn) return i + 1; }
+  return 0;
+}
+/** Every Normal Monster Card name in the card pool (declare-a-name choices). */
+export function allNormalMonsterNames(): string[] {
+  return [...new Set(allCards().filter((d) => d.cardType === 'monster' && d.monsterKind === 'normal').map((d) => d.name))].sort();
+}
+/** Every Monster Card name in the card pool (declare-a-name choices). */
+export function allMonsterNames(): string[] {
+  return [...new Set(allCards().filter((d) => d.cardType === 'monster' && d.monsterKind !== 'token').map((d) => d.name))].sort();
+}
+/**
+ * Declare a card name: the names that make sense come first (`preferred`, e.g. Normal Monsters you can actually Summon),
+ * then every other legal name of the pool (`all`), so any legal name can be declared.
+ */
+export function declareName(ctx: Ctx, title: string, preferred: string[], all: string[], groups: [string, string] = ['useful now', 'any other name']): string {
+  const pref = [...new Set(preferred)];
+  const rest = all.filter((n) => !pref.includes(n));
+  const options: PromptOption[] = [...pref.map((n) => ({ label: n, value: n, group: groups[0] })), ...rest.map((n) => ({ label: n, value: n, group: groups[1] }))];
+  return ctx.choose<string>(title, options);
+}

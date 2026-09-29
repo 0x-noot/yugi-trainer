@@ -1,5 +1,5 @@
 /**
- * Card registry helpers shared by every deck module (src/engine/effects/odion, generic, opp/<deck>).
+ * Card registry helpers shared by every deck module (src/engine/effects/primite, generic, opp/<deck>).
  *
  * A module registers everything about its cards itself — no shared switch statement:
  *   register([...EffectDef])            activated effects (effects/types.ts)

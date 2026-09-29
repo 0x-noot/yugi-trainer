@@ -1,6 +1,6 @@
 /**
  * Matchup Lab "practice their turn": the opponent's AI (a Full opponent module, src/opponents/<deck>/) plays its line
- * from a hand built around the line's starters, on a board where you hold a chosen Odion setup and must interrupt.
+ * from a hand built around the line's starters, on a board where you hold a chosen Primite Traps setup and must interrupt.
  * Degrades gracefully when the module is missing (Stage 2 opponent agents) or throws.
  */
 import '../engine';
@@ -10,18 +10,21 @@ import { policyFromAI, settle, step, answer, type OpponentPolicy } from '../engi
 import type { GameState, PlayerId } from '../engine/types';
 import { metaDeck, type MetaDeckId } from '../cards/decks';
 import { findCardByName, getCard } from '../cards';
-import { MATCHUPS, templeBoard } from '../content';
+import { MATCHUPS } from '../content';
 import type { MatchupId, OppLine } from '../content/types';
-import { boardToScenario } from '../puzzles/board';
 import { defaultAnswer } from '../engine/ai';
 
-export interface PracticeSetup { id: 'temple' | 'second' | 'boarder'; title: string; desc: string; me: () => SideSpec }
+export interface PracticeSetup { id: 'traps' | 'second' | 'bagooska'; title: string; desc: string; me: () => SideSpec }
+// Stage 1 placeholders (Primite Traps boards); the Stage 2 matchup rewrite may refine them.
 export const SETUPS: PracticeSetup[] = [
-  { id: 'temple', title: 'Your Temple board', desc: 'Treasures of the Kings, The Man with the Mark, Apophis the Serpent, Verdict, Solemn Warning, Dominus Purge and Impulse Set; Ash Blossom in hand.', me: () => boardToScenario(templeBoard({ lp: 8000 })).me },
-  { id: 'second', title: 'Going second: hand traps', desc: 'You control nothing. Hand: Ash Blossom, Infinite Impermanence, Dominus Purge, Songs of the Dominators, Treasures of the Kings.', me: () => ({ hand: ['ash-blossom-and-joyous-spring', 'infinite-impermanence', 'dominus-purge', 'songs-of-the-dominators', 'treasures-of-the-kings'], fillDeck: true }) },
   {
-    id: 'boarder', title: 'Inspector Boarder lock', desc: 'Inspector Boarder, Treasures of the Kings, and Apophis the Serpent, Solemn Warning, Dominus Impulse Set.',
-    me: () => ({ field: [{ id: 'inspector-boarder', zone: 2, position: 'attack' }], spells: [{ id: 'treasures-of-the-kings' }, { id: 'apophis-the-serpent', faceUp: false }, { id: 'solemn-warning', faceUp: false }, { id: 'dominus-impulse', faceUp: false }], hand: ['ash-blossom-and-joyous-spring'], fillDeck: true }),
+    id: 'traps', title: 'Your Set Traps', desc: 'Gil Garth and Primite Lordly Lode face-up; Torrential Tribute, Bottomless Trap Hole, Storming Mirror Force and Infinite Impermanence Set; Ash Blossom in hand.',
+    me: () => ({ field: [{ id: 'gil-garth', zone: 2, position: 'defense' }], spells: [{ id: 'primite-lordly-lode' }, { id: 'torrential-tribute', faceUp: false }, { id: 'bottomless-trap-hole', faceUp: false }, { id: 'storming-mirror-force', faceUp: false }, { id: 'infinite-impermanence', faceUp: false }], hand: ['ash-blossom-and-joyous-spring'], fillDeck: true }),
+  },
+  { id: 'second', title: 'Going second: hand traps', desc: 'You control nothing. Hand: Ash Blossom, Infinite Impermanence, Droll & Lock Bird, Nibiru, Primite Lordly Lode.', me: () => ({ hand: ['ash-blossom-and-joyous-spring', 'infinite-impermanence', 'droll-and-lock-bird', 'nibiru-the-primal-being', 'primite-lordly-lode'], fillDeck: true }) },
+  {
+    id: 'bagooska', title: 'Bagooska Defense lock', desc: 'Number 41: Bagooska in Defense Position (1 material), Primite Lordly Lode; Bottomless Trap Hole and Magic Cylinder Set.',
+    me: () => ({ field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', zone: 2, position: 'defense', materials: ['gil-garth'] }], spells: [{ id: 'primite-lordly-lode' }, { id: 'bottomless-trap-hole', faceUp: false }, { id: 'magic-cylinder', faceUp: false }], hand: ['ash-blossom-and-joyous-spring'], fillDeck: true }),
   },
 ];
 

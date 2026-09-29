@@ -16,7 +16,7 @@ import {
   usableExtraZones, summonableZones, zoneOccupant, sameLoc, levelOf, hasLevel, isTunerNow, attributeOf, raceOf, isEffectMonsterNow,
   isNormalMonsterNow, isTokenCard, detachAll, pointedZones, inMonsterZone, log, shuffleDeck,
 } from './state';
-import { summonForbidden, effectsNegated } from './continuous';
+import { summonForbidden, effectsNegated, tributeForbidden } from './continuous';
 import { cardOption } from './ctx';
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -133,7 +133,7 @@ export function subsets<T>(arr: T[], min: number, max: number): T[][] {
 function extraSummonCheck(s: GameState, player: PlayerId, uid: string, kind: SummonKind): string | null {
   const c = card(s, uid);
   if (c.loc.zone !== 'extra' || c.owner !== player || c.faceUp) return 'That monster is not face-down in your Extra Deck';
-  return summonForbidden(s, player, c.cardId, kind, false);
+  return summonForbidden(s, player, c.cardId, kind, false, 'extra');
 }
 function ownFaceUp(s: GameState, player: PlayerId, uids: string[]): string | null {
   const mine = faceUpMonsters(s, player).map((m) => m.uid);
@@ -254,14 +254,14 @@ export function attachMaterials(s: GameState, xyzUid: string, materials: string[
   }
   emit(s, { t: 'attach', uid: xyzUid, materials: materials.slice() });
 }
-export function performXyz(s: GameState, player: PlayerId, xyzUid: string, materials: string[], zone: Location) {
+export function performXyz(s: GameState, player: PlayerId, xyzUid: string, materials: string[], zone: Location, position: 'attack' | 'defense' = 'attack') {
   const err = validateXyz(s, player, xyzUid, materials);
   if (err) throw new EngineError(err);
   const c = card(s, xyzUid);
   c.summonMaterials = materials.map((m) => s.cards[m].cardId);
   attachMaterials(s, xyzUid, materials);
   c.controller = player;
-  placeMonster(s, xyzUid, zone, 'attack');
+  placeMonster(s, xyzUid, zone, position);
   runMaterialHooks(s, xyzUid, c.summonMaterials, 'xyz');
 }
 export function detach(s: GameState, xyzUid: string, n: number, pick?: string[]): string[] {
@@ -468,6 +468,7 @@ export function tributesNeeded(d: CardData): number {
   return lv >= 7 ? 2 : lv >= 5 ? 1 : 0;
 }
 export function tributeCandidates(s: GameState, player: PlayerId, cardId: string): string[] {
+  if (tributeForbidden(s, player)) return [];
   const r = TRIBUTE_RULES[cardId];
   const from = r?.from ?? 'self';
   const out: string[] = [];
@@ -517,7 +518,7 @@ export function fusionCandidates(s: GameState, player: PlayerId, opts: FusionOpt
     if (opts.filter && !opts.filter(d)) continue;
     const req = FUSION_REQS[d.id];
     if (!req) continue;
-    if (summonForbidden(s, player, d.id, 'fusion', true)) continue;
+    if (summonForbidden(s, player, d.id, 'fusion', true, 'extra')) continue;
     let found: MaterialCandidate[] | null = null;
     for (let k = req.min; k <= req.max && !found; k++) for (const combo of combos(pool, k)) {
       if (!req.check(s, combo.map((m) => m.uid), player)) continue;
@@ -578,7 +579,8 @@ export interface RitualOptions {
 export function ritualMaterialPool(s: GameState, player: PlayerId, o: RitualOptions, exclude: string): { uid: string; from: 'hand' | 'field' | 'gy' }[] {
   const p = s.players[player];
   const out: { uid: string; from: 'hand' | 'field' | 'gy' }[] = [];
-  const t = o.tribute ?? { hand: true, field: true };
+  // Mask of Restrict: no Tributes at all; banishing from the GY "instead" is not a Tribute (judge call, RULES_SCOPE §4).
+  const t: { hand?: boolean; field?: boolean } = tributeForbidden(s, player) ? {} : o.tribute ?? { hand: true, field: true };
   if (t.hand) for (const u of p.hand) if (u !== exclude && data(s, u).cardType === 'monster') out.push({ uid: u, from: 'hand' });
   if (t.field) for (const m of fieldMonsters(s, player)) out.push({ uid: m.uid, from: 'field' });
   if (o.gyBanish) for (const u of p.gy) if (u !== exclude && data(s, u).cardType === 'monster' && hasLevel(s, u)) out.push({ uid: u, from: 'gy' });
@@ -599,7 +601,7 @@ export function ritualCandidates(s: GameState, player: PlayerId, o: RitualOption
   for (const list of lists) for (const u of list) {
     const d = data(s, u);
     if (d.monsterKind !== 'ritual' || !o.ritual(d)) continue;
-    if (summonForbidden(s, player, d.id, 'ritual', true)) continue;
+    if (summonForbidden(s, player, d.id, 'ritual', true, s.cards[u].loc.zone)) continue;
     const pool = ritualMaterialPool(s, player, o, u);
     const ok = subsets(pool.map((m) => m.uid), 1, Math.min(pool.length, 6)).some((combo) => ritualLevelOk(s, combo, d.level ?? 0, o, u) && (freeMainZones(s, player).length > 0 || combo.some((c) => inMonsterZone(s.cards[c]))));
     if (ok && !out.some((x) => s.cards[x].cardId === d.id && s.cards[x].loc.zone === s.cards[u].loc.zone)) out.push(u);
