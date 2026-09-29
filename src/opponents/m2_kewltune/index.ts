@@ -12,7 +12,7 @@ export interface KewlTuneOpponent extends OpponentModule {
   /** The map's main lines as the AI plays them (Matchup Lab). */
   lines: KewlTuneLine[];
   goingSecondPlan: string[];
-  /** Games 2–3: what they side in/out against `vsDeck` ('odion' for you), and the sided list. */
+  /** Games 2–3: what they side in/out against `vsDeck` (anything but a meta deck id = your Primite Traps), and the sided list. */
   sidePlan: (vsDeck: string, opts?: { goingFirst?: boolean }) => SidePlan;
 }
 

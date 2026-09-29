@@ -14,10 +14,10 @@ export default function RulesDashboard() {
     <div className="space-y-5">
       <PageHeader eyebrow="Developer" title="Rules Test Dashboard" subtitle="The same deterministic regression scenarios that run in Vitest, executed in your browser against the live engine."
         actions={<><span className={`chip tabular-nums ${failed ? '!text-rose-200' : passed ? '!text-emerald-200' : ''}`}>{passed}/{CHECKS.length} passed</span><button className="btn-primary" onClick={run} disabled={running}>{running ? <><Spinner size={16} />Running…</> : <><Icon name="play" size={14} />Run all checks</>}</button></>} />
-      {Object.keys(results).length > 0 && <Track value={Object.keys(results).length / CHECKS.length} tone={failed ? 'lapis' : 'good'} label="Checks run" />}
+      {Object.keys(results).length > 0 && <Track value={Object.keys(results).length / CHECKS.length} tone={failed ? 'arcane' : 'good'} label="Checks run" />}
       {groups.map((g) => (
         <section key={g} className="panel p-2 sm:p-3" aria-label={g}>
-          <h2 className="px-2 pb-1 pt-1 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-sand-400">{g}</h2>
+          <h2 className="px-2 pb-1 pt-1 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-crystal-400">{g}</h2>
           <ul className="divide-y divide-white/[0.06]">
             {CHECKS.filter((c) => c.group === g).map((c) => { const r = results[c.id]; return (
               <li key={c.id} className="flex items-start gap-2.5 px-2 py-2.5 text-sm">

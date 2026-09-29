@@ -2,22 +2,23 @@
  * Gotcha Gym: the content's GOTCHA_SPECS (src/content/gotchaSpecs.ts) turned into engine drills.
  *
  * Each spec keeps its text (title, prompt, graded options, explanation, sources); this file adds the engine side:
- * the board adjustments, the opponent's scripted action(s) (actions.ts), and for every option that can happen on the
- * table, the engine-state predicate that recognises it. Options the engine forbids (graded "illegal" in the spec) are
- * never offered on the table; they appear in the debrief. The tests replay every solution and check every "illegal"
- * claim against the engine's legal moves.
+ * the board adjustments, the opponent's action(s) (a real legal move of the M1–M8 card, or a scripted action from
+ * oppActions.ts), and for every option that can happen on the table, the engine-state predicate that recognises it.
+ * Options the engine forbids (graded "illegal" in the spec) are never offered on the table; they appear in the debrief.
+ * The tests replay every solution and every alternative line and check every "illegal" claim against the engine's
+ * legal moves (src/puzzles/gotcha.test.ts).
  */
 import '../engine';
 import { GOTCHA_SPECS } from '../content';
 import type { BoardSpec, GotchaSkill, GotchaSpec } from '../content/types';
-import { toDeck } from '../engine/state';
-import { continuousOf } from '../engine/continuous';
-import { apply, canActivate } from '../engine/commands';
+import { PRIMITE_TRAPS_DECK } from '../cards/decks';
+import { cardSupport } from '../engine/effects/registry';
 import type { GameState } from '../engine/types';
-import { buildBoard, cardIdOf, type BuildOptions } from './board';
-import { A, inherentSummon, moveStep, oppUid, step, superPolyAction } from './oppActions';
+import { buildBoard, cardIdOf, boardMissingCards, missingCards, type BuildOptions } from './board';
+import { A, moveStep, oppUid, step } from './oppActions';
+import { action, addNamed } from './actions';
 import {
-  declared, has, lp, namesIn, used, usedNothing, won, count, replay,
+  declared, has, lp, namesIn, setCards, used, usedNothing, won, count,
   type EngineDrill, type History, type Outcome, type ScriptStep, type SolutionStep,
 } from './drill';
 import type { BookSection, ChoicePuzzle, DrillPuzzle, Grade, Puzzle, PuzzleCategory } from './types';
@@ -44,545 +45,448 @@ interface Eng {
   /** Reason the drill cannot run yet (an opponent module is missing a card's effect); null when it can. */
   gate?: () => string | null;
 }
-const hasUnaffected = (id: string) => continuousOf(id).some((c) => !!c.unaffected);
-const hasProtect = (id: string) => continuousOf(id).some((c) => !!c.cannotBeDestroyed);
 
 const ASH = 'Ash Blossom & Joyous Spring';
+const IMPERM = 'Infinite Impermanence';
 const BLS = 'Black Luster Soldier - Soldier of Light and Darkness';
+const MODC = 'Magician of Dark Chaos - Black Chaos';
+const BAGOOSKA = 'Number 41: Bagooska the Terribly Tired Tapir';
+const ARC = 'Odd-Eyes Arc Pendulum Dragon';
+/** The n-th SCRIPTED opponent action was negated / resolved. */
 const neg = (n = 0) => (h: History) => declared(h, n) === 'negated';
 const res = (n = 0) => (h: History) => declared(h, n) === 'resolved';
+/** The opponent's real (non-scripted) activation of `name` was negated / resolved. */
+function realOutcome(h: History, name: string): 'negated' | 'resolved' | 'none' {
+  const act = h.theirs.filter((x) => !x.scripted && x.name === name);
+  if (!act.length) return 'none';
+  const r = h.resolved.get(act[act.length - 1].linkId);
+  return r === undefined ? 'none' : r ? 'negated' : 'resolved';
+}
+const oppMonsters = (h: History) => namesIn(h.s, 1, 'monsters');
+const handOf = (h: History) => namesIn(h.s, 0, 'hand');
+const positionOf = (s: GameState, p: 0 | 1, name: string) => {
+  const u = [...s.players[p].mmz, ...s.emz].find((x) => x && s.cards[x].controller === p && s.cards[x].cardId === cardIdOf(name));
+  return u ? s.cards[u].position : null;
+};
+
+/** Kewl Tune Mix's search, scripted: "If this card is Normal or Special Summoned: add 1 Kewl Tune monster (Kewl Tune Reco)". */
+const mixSearch = action({
+  id: 'mix-search', card: 'Kewl Tune Mix', kind: 'ignition', from: ['field'], tags: ['search'],
+  label: 'Normal/Special Summoned: add 1 "Kewl Tune" monster from your Deck (Kewl Tune Reco)', resolve: addNamed('Kewl Tune Reco'),
+});
 
 export const GOTCHA_ENGINE: Record<string, Eng> = {
-  // ------------------------------------------------------------------------------------------ Purge the first search
-  'gg-purge-01': {
+  // ------------------------------------------------------------------------------------------ Hand traps
+  'gg-ht-01': {
     script: [step('ms', A.mindShuffleSearch), step('skull', A.skullGY, (s) => !!oppUid(s, 'Skull Archfiend of Chaos', 'gy'))],
     match: {
-      a: (h) => neg(0)(h) && used(h, ASH) && !used(h, 'Dominus Purge'),
-      b: (h) => neg(0)(h) && used(h, 'Dominus Purge', { fromHand: true }),
-      c: (h) => res(0)(h) && neg(1)(h),
+      a: (h) => neg(0)(h) && used(h, ASH),
+      c: (h) => res(0)(h) && neg(1)(h) && used(h, ASH),
       d: (h) => res(0)(h) && !neg(1)(h),
     },
-    solution: [{ move: 'Ash Blossom & Joyous Spring:' }],
-    alts: [{ steps: [{ move: 'Dominus Purge (from hand)' }], grade: 'reasonable' }, { steps: [{ pass: true }, { move: 'Ash Blossom & Joyous Spring:' }], grade: 'reasonable' }, { steps: [{ pass: true }, { pass: true }], grade: 'wrong' }],
+    solution: [{ move: `${ASH}:` }],
+    illegalCards: ['b'],
+    alts: [{ steps: [{ pass: true }, { move: `${ASH}:` }], grade: 'reasonable' }, { steps: [{ pass: true }, { pass: true }], grade: 'wrong' }],
   },
-  'gg-purge-02': {
+  'gg-ht-02': {
     script: [step('griffoh', A.griffohSet)],
     match: { d: (h) => usedNothing(h) && res(0)(h) },
     solution: [{ pass: true }],
     illegalCards: ['a', 'b', 'c'],
   },
-  'gg-purge-03': {
-    opts: { opp: { deck: ['kewl-tune-mix'] } },
-    script: [step('reco', A.recoSearch)],
-    match: {
-      a: (h) => used(h, 'Dominus Purge') && neg(0)(h) && has(h.s, 1, 'gy', 'Kewl Tune Reco'),
-      b: (h) => used(h, 'Songs of the Dominators') && neg(0)(h),
-    },
-    solution: [{ move: 'Dominus Purge (Set)' }],
-    illegalCards: ['c'],
-    alts: [{ steps: [{ move: 'Songs of the Dominators (Set)', picks: [/Dominus/] }], grade: 'reasonable' }],
-  },
-  'gg-purge-04': {
-    board: (b) => ({ ...b, opp: { ...b.opp, banished: [], monsters: [{ card: 'Aiwass, Divine Spirit of the Law', zone: 'M3', position: 'atk', summonedBy: 'special', summonedThisTurn: true }] } }),
-    opts: { opp: { deck: ['aleister-the-reminiscent'] } },
-    task: 'Aiwass banishes itself as the cost, then its search waits on the Chain. Respond on the table (or pass).',
-    script: [step('aiwass', A.aiwassSearch)],
-    match: { a: (h) => used(h, ASH) && neg(0)(h), c: (h) => usedNothing(h) && res(0)(h) },
-    solution: [{ move: 'Ash Blossom & Joyous Spring:' }],
-    illegalCards: ['b'],
-    alts: [{ steps: [{ pass: true }], grade: 'suboptimal' }],
-  },
-  'gg-purge-05': {
-    opts: { opp: { deck: ['whisker-blitzclique'] } },
-    script: [step('coulomb', A.coulomb), step('surge', A.surgeSearch, (s) => !!oppUid(s, 'Emi Blitzclique', 'hand'))],
-    match: {
-      a: (h) => used(h, 'Dominus Purge', { fromHand: true }) && neg(0)(h),
-      b: (h) => res(0)(h) && used(h, 'Songs of the Dominators') && neg(1)(h),
-      c: (h) => res(0)(h) && !neg(1)(h),
-    },
-    solution: [{ move: 'Dominus Purge (from hand)' }],
-    alts: [{ steps: [{ pass: true }, { move: 'Songs of the Dominators (from hand)' }], grade: 'reasonable' }, { steps: [{ pass: true }, { pass: true }], grade: 'wrong' }],
-  },
-  'gg-purge-06': {
-    opts: { opp: { deck: ['branded-fusion', 'fallen-of-albaz'], extra: ['albion-the-branded-dragon'] } },
-    script: [step('aluber', A.aluberSearch), step('branded', A.brandedFusion, (s) => !!oppUid(s, 'Branded Fusion', 'hand'))],
-    match: {
-      a: (h) => used(h, 'Dominus Purge') && neg(0)(h),
-      b: (h) => res(0)(h) && used(h, 'Verdict of Anubis') && neg(1)(h),
-    },
-    solution: [{ move: 'Dominus Purge (Set)' }],
-    illegalCards: ['c'],
-    alts: [{ steps: [{ pass: true }, { move: 'Verdict of Anubis (Set)', picks: [/^Yes/] }], grade: 'reasonable' }],
-  },
-  // ------------------------------------------------------------------------------------------ Impulse vs Warning
-  'gg-iw-01': {
-    opts: { opp: { deck: ['kewl-tune-reco'] } },
+  'gg-ht-03': {
     script: [step('cue', A.cueSummon)],
     match: {
-      a: (h) => used(h, 'Solemn Warning') && neg(0)(h) && has(h.s, 1, 'gy', 'Kewl Tune Cue'),
-      b: (h) => used(h, 'Dominus Impulse') && neg(0)(h),
+      a: (h) => used(h, IMPERM) && neg(0)(h),
+      b: (h) => used(h, ASH) && neg(0)(h),
       c: (h) => res(0)(h),
     },
-    solution: [{ move: 'Solemn Warning (Set)' }],
-    alts: [{ steps: [{ move: 'Dominus Impulse (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
+    solution: [{ move: `${IMPERM} (from hand)`, picks: ['Kewl Tune Cue'] }],
+    alts: [{ steps: [{ move: `${ASH}:` }], grade: 'optimal' }, { steps: [{ pass: true }], grade: 'wrong' }],
   },
-  'gg-iw-02': {
-    opts: { opp: { deck: ['kewl-tune-reco'] } },
-    script: [step('cue', A.cueSummon)],
+  'gg-ht-04': {
+    script: [step('reco', A.recoSearch), step('mix', mixSearch)],
+    task: 'Answer the searches on the table (Droll & Lock Bird can only be used once a card has been added).',
     match: {
-      a: (h) => used(h, 'Dominus Impulse') && neg(0)(h) && has(h.s, 1, 'gy', 'Kewl Tune Cue'),
-      b: (h) => used(h, 'Solemn Warning') && neg(0)(h),
+      a: (h) => used(h, 'Droll & Lock Bird') && !has(h.s, 1, 'hand', 'Kewl Tune Reco'),
+      b: (h) => used(h, ASH) && neg(0)(h),
+      d: (h) => usedNothing(h) && has(h.s, 1, 'hand', 'Kewl Tune Reco'),
     },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Cue\'s Deck summon is Kewl Tune\'s biggest choke point.', match: res(0) }],
-    solution: [{ move: 'Dominus Impulse (Set)' }],
-    alts: [{ steps: [{ move: 'Solemn Warning (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
+    solution: [{ pass: true, hold: true }, { move: 'Droll & Lock Bird:' }, { pass: true }],
+    illegalCards: ['c'],
+    alts: [{ steps: [{ move: `${ASH}:` }, { pass: true }], grade: 'reasonable' }, { steps: [{ pass: true }, { pass: true }], grade: 'wrong' }],
   },
-  'gg-iw-03': {
-    setup: (s) => inherentSummon(s, 'Black Chaos', (st) => { const u = oppUid(st, BLS, 'hand'); if (u) toDeck(st, u); }, 'black-chaos-procedure', 'Opponent: Special Summon Black Chaos by its own procedure (shuffling Black Luster Soldier from the hand into the Deck). No Chain is started.'),
-    task: 'Black Chaos "would be Summoned". Answer the Summon on the table (or let it happen).',
+  'gg-ht-05': {
+    script: [step('ladr', A.ladr), moveStep('bls', new RegExp(`^${BLS}: Special Summoned`))],
+    task: 'Let the Ritual Spell resolve, then answer Black Luster Soldier\'s trigger on the table (or pass).',
     match: {
-      a: (h) => used(h, 'Solemn Warning') && h.summonNegated.includes('Black Chaos'),
-      c: (h) => has(h.s, 1, 'monsters', 'Black Chaos'),
+      a: (h) => used(h, IMPERM) && realOutcome(h, BLS) === 'negated',
+      b: (h) => used(h, 'Torrential Tribute') && has(h.s, 1, 'monsters', BLS),
+      c: (h) => used(h, 'Bottomless Trap Hole') && has(h.s, 1, 'monsters', BLS),
+      d: (h) => usedNothing(h) && realOutcome(h, BLS) === 'resolved',
     },
-    solution: [{ move: 'Solemn Warning (Set)' }],
+    solution: [{ pass: true }, { move: `${IMPERM} (Set)`, picks: [BLS] }],
+    alts: [
+      { steps: [{ pass: true }, { move: 'Torrential Tribute (Set)' }], grade: 'wrong' },
+      { steps: [{ pass: true }, { move: 'Bottomless Trap Hole (Set)' }], grade: 'wrong' },
+      { steps: [{ pass: true }, { pass: true }], grade: 'wrong' },
+    ],
+  },
+  'gg-ht-06': {
+    opts: { opp: { deck: ['aleister-the-reminiscent'] } },
+    script: [step('aiwass', A.aiwassSearch)],
+    task: 'Aiwass banishes itself as the cost, then its search waits on the Chain. Respond on the table (or pass).',
+    match: { a: (h) => used(h, ASH) && neg(0)(h), c: (h) => usedNothing(h) && res(0)(h) },
+    solution: [{ move: `${ASH}:` }],
+    illegalCards: ['b'],
+    alts: [{ steps: [{ pass: true }], grade: 'suboptimal' }],
+  },
+  'gg-ht-07': {
+    script: [step('aluber', A.aluberSearch), step('branded', A.brandedFusion, (s) => !!oppUid(s, 'Branded Fusion', 'hand'))],
+    match: {
+      a: (h) => used(h, ASH) && neg(0)(h),
+      b: (h) => res(0)(h) && used(h, ASH) && neg(1)(h),
+      c: (h) => usedNothing(h),
+    },
+    solution: [{ move: `${ASH}:` }],
+    alts: [{ steps: [{ pass: true }, { move: `${ASH}:` }], grade: 'reasonable' }, { steps: [{ pass: true }, { pass: true }], grade: 'wrong' }],
+  },
+  // ------------------------------------------------------------------------------------------ Summon traps
+  'gg-st-01': {
+    script: [moveStep('bc', /: Black Chaos$/)],
+    task: 'Black Chaos was Special Summoned by its own procedure. Answer it on the table (or pass).',
+    match: {
+      a: (h) => used(h, 'Bottomless Trap Hole') && has(h.s, 1, 'banished', 'Black Chaos') && has(h.s, 0, 'monsters', 'Gil Garth'),
+      b: (h) => used(h, 'Torrential Tribute') && !has(h.s, 1, 'monsters', 'Black Chaos'),
+      c: (h) => usedNothing(h) && has(h.s, 1, 'monsters', 'Black Chaos'),
+    },
+    solution: [{ move: 'Bottomless Trap Hole (Set)' }],
+    alts: [{ steps: [{ move: 'Torrential Tribute (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
+  },
+  'gg-st-02': {
+    script: [moveStep('bc', /: Black Chaos$/)],
+    task: 'Black Chaos was Special Summoned by its own procedure. Answer it on the table (or pass).',
+    match: {
+      a: (h) => usedNothing(h) && has(h.s, 1, 'monsters', 'Black Chaos'),
+      b: (h) => used(h, 'Bottomless Trap Hole') && has(h.s, 1, 'monsters', 'Black Chaos'),
+      c: (h) => used(h, 'Torrential Tribute') && has(h.s, 1, 'monsters', 'Black Chaos'),
+    },
+    solution: [{ pass: true }],
+    alts: [{ steps: [{ move: 'Bottomless Trap Hole (Set)' }], grade: 'wrong' }, { steps: [{ move: 'Torrential Tribute (Set)' }], grade: 'wrong' }],
+  },
+  'gg-st-03': {
+    script: [moveStep('ns', 'Normal Summon Kewl Tune Cue')],
+    task: 'Kewl Tune Cue was Normal Summoned. Answer it on the table (or pass).',
+    match: {
+      a: (h) => used(h, 'Torrential Tribute') && oppMonsters(h).length === 0,
+      c: (h) => usedNothing(h),
+    },
+    solution: [{ move: 'Torrential Tribute (Set)' }],
     illegalCards: ['b'],
     alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
   },
-  'gg-iw-04': {
-    opts: { opp: { extra: ['sky-striker-ace-zero'] } },
-    script: [step('raye', A.rayeZero)],
+  'gg-st-04': {
     match: {
-      a: (h) => used(h, 'Dominus Impulse') && neg(0)(h),
-      b: (h) => used(h, 'Solemn Warning') && neg(0)(h),
+      a: (h) => used(h, 'Torrential Tribute') && oppMonsters(h).length === 0,
+      b: (h) => used(h, 'Primite Drillbeam') && !used(h, 'Torrential Tribute'),
     },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Zero arrives: their board is built around it.', match: res(0) }],
-    solution: [{ move: 'Dominus Impulse (Set)' }],
+    fallback: { grade: 'suboptimal', why: 'Normal Summon a monster first: your own Summon lets you activate Torrential Tribute, which destroys both of their monsters.' },
+    solution: [{ move: 'Normal Summon Gil Garth' }, { move: 'Torrential Tribute (Set)' }, { finish: true }],
     illegalCards: ['c'],
-    alts: [{ steps: [{ move: 'Solemn Warning (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
+    alts: [{ steps: [{ move: 'Primite Drillbeam:', picks: ['Gil Garth', 'Kewl Tune B2B'] }, { finish: true }], grade: 'reasonable' }],
   },
-  'gg-iw-05': {
-    // Magical Meltdown (M8 Lite module) protects the activation of their Fusion-Summon cards (`protectActivation`).
-    opts: { opp: { hand: ['invocation-sword'], extra: ['invoked-sorath'] } },
-    script: [step('sword', A.swordSorath)],
+  'gg-st-05': {
+    script: [moveStep('dia', /: Diabellstar the Black Witch$/)],
+    task: 'Diabellstar was Special Summoned by its own procedure. Answer it on the table (or pass).',
     match: {
-      a: (h) => used(h, 'Dominus Impulse') && neg(0)(h) && !has(h.s, 1, 'monsters', 'Invoked Sorath'),
-      b: (h) => used(h, 'Verdict of Anubis') && res(0)(h),
-      c: (h) => used(h, 'Solemn Warning') && res(0)(h),
-    },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Invoked Sorath arrives (and its Quick Effect revives a monster every turn).', match: (h) => usedNothing(h) && res(0)(h) }],
-    solution: [{ move: 'Dominus Impulse (Set)' }],
-    alts: [{ steps: [{ move: 'Verdict of Anubis (Set)' }], grade: 'wrong' }, { steps: [{ move: 'Solemn Warning (Set)' }], grade: 'wrong' }, { steps: [{ pass: true }], grade: 'wrong' }],
-    gate: () => (continuousOf('magical-meltdown').some((c) => !!c.protectActivation) ? null : 'Needs Magical Meltdown\'s "cannot be negated" (M8 Lite module).'),
-  },
-  'gg-iw-06': {
-    opts: { opp: { deck: ['elfnote-power-patron'] } },
-    script: [step('welcome', A.welcomeHome)],
-    match: { a: (h) => used(h, 'Dominus Impulse') && neg(0)(h), b: (h) => used(h, ASH) && neg(0)(h) },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Power Patron arrives and levels up their center monster.', match: res(0) }],
-    solution: [{ move: 'Dominus Impulse (Set)' }],
-    illegalCards: ['c', 'd'],
-    alts: [{ steps: [{ move: 'Ash Blossom & Joyous Spring:' }], grade: 'optimal' }, { steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  // ------------------------------------------------------------------------------------------ Verdict of Anubis
-  'gg-verdict-01': {
-    script: [step('ladr', A.ladr)],
-    match: {
-      a: (h) => used(h, 'Verdict of Anubis') && neg(0)(h) && lp(h.s, 1) === 8000 - 2200,
-      b: (h) => used(h, 'Solemn Warning') && neg(0)(h),
-      c: (h) => used(h, 'Dominus Impulse') && neg(0)(h),
-    },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Black Luster Soldier arrives and banishes one of your cards on summon.', match: res(0) }],
-    solution: [{ move: 'Verdict of Anubis (Set)', picks: [/^Yes/] }],
-    alts: [{ steps: [{ move: 'Solemn Warning (Set)' }], grade: 'reasonable' }, { steps: [{ move: 'Dominus Impulse (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  'gg-verdict-02': {
-    opts: { opp: { hand: ['branded-fusion'], deck: ['fallen-of-albaz'], extra: ['albion-the-branded-dragon'] } },
-    script: [step('branded', A.brandedFusion)],
-    match: { b: (h) => used(h, 'Solemn Warning') && neg(0)(h) },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Branded Fusion was your window: their Fusion boss arrives.', match: res(0) }],
-    solution: [{ move: 'Solemn Warning (Set)' }],
-    illegalCards: ['a'],
-    alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  'gg-verdict-03': {
-    opts: { opp: { deck: ['skull-archfiend-of-chaos'] } },
-    script: [step('ms', A.mindShuffleSearch)],
-    match: { b: (h) => used(h, 'Dominus Purge') && neg(0)(h), c: (h) => used(h, ASH) && neg(0)(h) },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Skull Archfiend reaches their hand: choke point 2 of the M1 map is gone.', match: res(0) }],
-    solution: [{ move: 'Dominus Purge (Set)' }],
-    illegalCards: ['a'],
-    alts: [{ steps: [{ move: 'Ash Blossom & Joyous Spring:' }], grade: 'optimal' }, { steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  'gg-verdict-04': {
-    // "Neither player can activate cards or effects in response" = the engine's `noResponses` Chain Link flag.
-    opts: { opp: { hand: ['super-polymerization'], extra: ['titaniklad-the-ash-dragon'] } },
-    script: [step('superpoly', superPolyAction('Fallen of Albaz', 'Divine Serpent Apophis', 'Titaniklad the Ash Dragon'))],
-    match: { c: (h) => usedNothing(h) && res(0)(h) },
-    solution: [{ pass: true }],
-    illegalCards: ['a', 'b'],
-  },
-  'gg-verdict-05': {
-    opts: { opp: { hand: ['magical-meltdown'], deck: ['aleister-the-invoker'] } },
-    script: [step('meltdown', A.meltdown)],
-    match: {
-      a: (h) => used(h, 'Dominus Purge') && neg(0)(h) && has(h.s, 1, 'gy', 'Magical Meltdown'),
-      b: (h) => used(h, 'Verdict of Anubis') && neg(0)(h),
-      c: (h) => usedNothing(h) && res(0)(h),
-    },
-    solution: [{ move: 'Dominus Purge (Set)' }],
-    alts: [{ steps: [{ move: 'Verdict of Anubis (Set)' }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'suboptimal' }],
-  },
-  // ------------------------------------------------------------------------------------------ Drillbeam
-  'gg-drill-01': {
-    task: 'Activate Primite Drillbeam (reveal Primite Dragon Ether Beryl) on the best target, then press Finish.',
-    match: {
-      a: (h) => has(h.s, 1, 'banished', BLS),
-      b: (h) => has(h.s, 1, 'banished', 'Mind Shuffle'),
-      c: (h) => !used(h, 'Primite Drillbeam'),
-    },
-    solution: [{ move: 'Primite Drillbeam: Reveal', picks: ['Primite Dragon Ether Beryl', BLS] }, { finish: true }],
-    alts: [{ steps: [{ move: 'Primite Drillbeam: Reveal', picks: ['Primite Dragon Ether Beryl', 'Mind Shuffle'] }, { finish: true }], grade: 'reasonable' }, { steps: [{ finish: true }], grade: 'wrong' }],
-  },
-  'gg-drill-03': {
-    task: 'Remove Elfnote June Pride, then press Finish.',
-    match: {
-      a: (h) => has(h.s, 1, 'banished', 'Elfnote June Pride'),
-      b: (h) => has(h.s, 1, 'banished', 'Elfnotes: Welcome Home') && has(h.s, 1, 'monsters', 'Elfnote June Pride'),
-    },
-    solution: [{ move: 'Primite Drillbeam: Reveal', picks: ['Primite Dragon Ether Beryl', 'Elfnote June Pride'] }, { finish: true }],
-    alts: [{ steps: [{ move: 'Primite Drillbeam: Reveal', picks: ['Primite Dragon Ether Beryl', 'Elfnotes: Welcome Home'] }, { finish: true }], grade: 'suboptimal' }],
-  },
-  'gg-drill-04': {
-    script: [step('bls', A.blsBanish)],
-    match: {
-      b: (h) => used(h, 'Infinite Impermanence') && neg(0)(h),
-      c: (h) => used(h, 'Songs of the Dominators') && neg(0)(h),
-    },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'Your Verdict of Anubis is banished.', match: res(0) }],
-    solution: [{ move: 'Infinite Impermanence (Set)', picks: [BLS] }],
-    illegalCards: ['a', 'd'],
-    alts: [{ steps: [{ move: 'Songs of the Dominators (Set)' }], grade: 'optimal' }, { steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  'gg-drill-05': {
-    task: 'If you can, Drillbeam Magician of Dark Chaos this turn. Press Finish when you are done (or if you think it is impossible).',
-    match: {
-      a: (h) => used(h, 'Apophis the Serpent') && has(h.s, 1, 'banished', 'Magician of Dark Chaos - Black Chaos'),
-      c: (h) => !has(h.s, 1, 'banished', 'Magician of Dark Chaos - Black Chaos'),
-    },
-    solution: [
-      { move: 'Apophis the Serpent (Set)', picks: ['Main Monster Zone 1', /Defense/, 'Apophis the Swamp Deity'] },
-      { move: 'Primite Drillbeam: Reveal', picks: ['Magician of Dark Chaos - Black Chaos'] },
-      { finish: true },
-    ],
-    alts: [{ steps: [{ finish: true }], grade: 'wrong' }],
-  },
-  // ------------------------------------------------------------------------------------------ gated on opponent modules
-  'gg-drill-02': {
-    gate: () => (hasUnaffected('black-chaos') ? null : DROP_REASON['gg-drill-02']),
-    task: 'Activate Primite Drillbeam (reveal Primite Lordly Lode) on the target it can actually reach, then press Finish.',
-    match: {
-      a: (h) => has(h.s, 1, 'banished', 'Mind Shuffle'),
-      b: (h) => used(h, 'Primite Drillbeam') && has(h.s, 1, 'monsters', 'Black Chaos') && !has(h.s, 1, 'banished', 'Mind Shuffle'),
-    },
-    solution: [{ move: 'Primite Drillbeam: Reveal', picks: ['Primite Lordly Lode', 'Mind Shuffle'] }, { finish: true }],
-    alts: [{ steps: [{ move: 'Primite Drillbeam: Reveal', picks: ['Primite Lordly Lode', 'Black Chaos'] }, { finish: true }], grade: 'wrong' }],
-  },
-  'gg-serpent-01': {
-    gate: () => (hasUnaffected('black-chaos') && hasProtect('magician-of-dark-chaos-black-chaos') ? null : DROP_REASON['gg-serpent-01']),
-    opts: { opp: { deck: ['skull-archfiend-of-chaos'] } },
-    script: [step('ms', A.mindShuffleSearch)],
-    task: 'Answer Mind Shuffle\'s search with your Set Dominus Purge: it is a Trap Card activation, so Divine Serpent Apophis\'s destroy triggers. Pick its target.',
-    match: {
-      a: (h) => used(h, 'Divine Serpent Apophis') && has(h.s, 1, 'gy', 'Magician of Dark Chaos - Black Chaos'),
-      b: (h) => used(h, 'Divine Serpent Apophis') && has(h.s, 1, 'monsters', 'Magician of Dark Chaos - Black Chaos'),
-    },
-    fallback: { grade: 'wrong', why: 'Activate your Set Dominus Purge on the search, then aim Divine Serpent Apophis\'s destroy at Magician of Dark Chaos: it targets, so MoDC is affected, and MoDC is what protects their Spells/Traps.' },
-    solution: [{ move: 'Dominus Purge (Set)', hold: true }, { move: 'Divine Serpent Apophis: A Trap Card', picks: ['Magician of Dark Chaos - Black Chaos'] }],
-    alts: [
-      { steps: [{ move: 'Dominus Purge (Set)', hold: true }, { move: 'Divine Serpent Apophis: A Trap Card', picks: ['Black Chaos'] }], grade: 'wrong' },
-      { steps: [{ move: 'Dominus Purge (Set)', hold: true }, { move: 'Divine Serpent Apophis: A Trap Card', picks: ['Mind Shuffle'] }], grade: 'wrong' },
-    ],
-  },
-  'gg-lethal-04': {
-    gate: () => (hasUnaffected('black-chaos') ? null : DROP_REASON['gg-lethal-04']),
-    opts: { opp: { hand: ['wanted-seeker-of-sinful-spoils'], deck: ['diabellstar-the-black-witch'] } },
-    script: [step('wanted', A.wantedSearch)],
-    match: { a: (h) => won(h.s), b: (h) => used(h, 'Dominus Purge') && !won(h.s) },
-    solution: [{ move: 'Verdict of Anubis (Set)', picks: [/^Yes/] }],
-    alts: [{ steps: [{ move: 'Dominus Purge (Set)' }], grade: 'reasonable' }],
-  },
-  // ------------------------------------------------------------------------------------------ Divine Serpent
-  'gg-serpent-02': {
-    script: [moveStep('attack', /Kewl Tune B2B attacks Divine Serpent Apophis/)],
-    task: 'Kewl Tune B2B attacks Divine Serpent Apophis. Respond in the Battle Step (or pass).',
-    match: {
-      a: (h) => used(h, 'Apophis the Serpent') && has(h.s, 1, 'gy', 'Kewl Tune B2B'),
+      a: (h) => used(h, 'Bottomless Trap Hole') && has(h.s, 1, 'banished', 'Diabellstar the Black Witch'),
       c: (h) => usedNothing(h),
     },
-    solution: [
-      { move: 'Apophis the Serpent (Set)', hold: true },
-      { move: 'Divine Serpent Apophis: A Trap Card', picks: ['Kewl Tune B2B', 'Main Monster Zone 1', /Defense/, 'Apophis the Swamp Deity'] },
-    ],
-    alts: [{ steps: [{ pass: true }], grade: 'suboptimal' }],
-  },
-  'gg-serpent-03': {
-    script: [step('evenly', A.evenlyMatched)],
-    match: {
-      a: (h) => used(h, 'Verdict of Anubis') && neg(0)(h),
-      b: (h) => res(0)(h),
-    },
-    solution: [{ move: 'Verdict of Anubis (Set)', picks: [/^Yes/] }],
-    illegalCards: ['c'],
-    alts: [{ steps: [{ pass: true, picks: [['Divine Serpent Apophis']] }], grade: 'wrong' }],
-  },
-  // ------------------------------------------------------------------------------------------ Inspector Boarder
-  'gg-boarder-03': {
-    task: 'Normal Summon Inspector Boarder if it is legal. Press Finish when done (or if you think you cannot).',
-    match: { a: (h) => has(h.s, 0, 'monsters', 'Inspector Boarder'), b: (h) => !has(h.s, 0, 'monsters', 'Inspector Boarder') },
-    solution: [{ move: 'Normal Summon Inspector Boarder' }, { finish: true }],
-    alts: [{ steps: [{ finish: true }], grade: 'wrong' }],
-  },
-  'gg-boarder-04': {
-    opts: { opp: { deck: ['elfnote-regina'] } },
-    script: [step('lucina', A.lucinaSearch)],
-    match: { a: (h) => used(h, ASH) && neg(0)(h), b: (h) => usedNothing(h) },
-    solution: [{ move: 'Ash Blossom & Joyous Spring:' }],
+    solution: [{ move: 'Bottomless Trap Hole (Set)' }],
+    illegalCards: ['b'],
     alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
   },
-  // ------------------------------------------------------------------------------------------ What to Set
-  'gg-set-01': {
-    task: 'Play your turn: Treasures → The Man with the Mark → Verdict, Set what fits, keep one card. Press Finish (or end your turn).',
+  'gg-st-06': {
+    script: [moveStep('lucina', /: Elfnote Lucina$/), moveStep('search', 'Elfnote Lucina: Add 1')],
+    task: 'Elfnote Lucina was Special Summoned to the center zone; its search comes next. Answer on the table (or pass).',
     match: {
-      a: (h) => kept(h, 'Songs of the Dominators'),
-      b: (h) => kept(h, 'Dominus Purge'),
-      c: (h) => kept(h, 'Dominus Impulse'),
-      d: (h) => kept(h, 'Infinite Impermanence'),
+      a: (h) => used(h, 'Bottomless Trap Hole') && has(h.s, 1, 'banished', 'Elfnote Lucina'),
+      b: (h) => used(h, ASH) && realOutcome(h, 'Elfnote Lucina') === 'negated',
+      c: (h) => usedNothing(h),
     },
-    fallback: { grade: 'suboptimal', why: 'Fill all five Spell & Trap Zones with the Traps that are expensive or impossible to use from the hand, and keep exactly one card.' },
+    solution: [{ move: 'Bottomless Trap Hole (Set)' }],
+    alts: [{ steps: [{ pass: true }, { move: `${ASH}:` }], grade: 'reasonable' }, { steps: [{ pass: true }, { pass: true }], grade: 'wrong' }],
+  },
+  'gg-hold-01': {
+    script: [step('welcome', A.welcomeHome)],
+    match: {
+      a: (h) => used(h, ASH) && neg(0)(h),
+      b: (h) => used(h, 'Torrential Tribute'),
+      c: (h) => usedNothing(h) && res(0)(h),
+    },
+    solution: [{ move: `${ASH}:` }],
+    alts: [{ steps: [{ pass: true, hold: true }, { move: 'Torrential Tribute (Set)' }], grade: 'suboptimal' }, { steps: [{ pass: true }], grade: 'wrong' }],
+  },
+  // ------------------------------------------------------------------------------------------ Attack traps
+  'gg-at-01': {
+    script: [moveStep('attack', `${BLS} attacks directly`)],
+    match: {
+      a: (h) => used(h, 'Magic Cylinder') && lp(h.s, 1) === 8000 - 3000,
+      b: (h) => used(h, 'Storming Mirror Force') && has(h.s, 1, 'monsters', BLS) && has(h.s, 1, 'monsters', 'Black Chaos') && lp(h.s, 0) === 5000,
+      c: (h) => usedNothing(h),
+    },
+    solution: [{ move: 'Magic Cylinder (Set)', picks: [BLS] }],
+    alts: [{ steps: [{ move: 'Storming Mirror Force (Set)' }], grade: 'wrong' }, { steps: [{ pass: true }], grade: 'wrong' }],
+  },
+  'gg-at-02': {
+    script: [moveStep('attack', 'Kewl Tune B2B attacks directly')],
+    match: {
+      a: (h) => used(h, 'Storming Mirror Force') && oppMonsters(h).length === 0,
+      b: (h) => used(h, 'Magic Cylinder'),
+      c: (h) => usedNothing(h),
+    },
+    solution: [{ move: 'Storming Mirror Force (Set)' }],
+    alts: [{ steps: [{ move: 'Magic Cylinder (Set)', picks: ['Kewl Tune B2B'] }], grade: 'reasonable' }, { steps: [{ pass: true }], grade: 'wrong' }],
+  },
+  'gg-at-03': {
+    script: [moveStep('attack', 'Diabellstar the Black Witch attacks directly')],
+    match: {
+      a: (h) => used(h, 'Magic Cylinder') && lp(h.s, 1) === 100 && !h.s.result,
+      b: (h) => used(h, 'Ring of Destruction') && h.s.result?.winner === 1,
+      c: (h) => usedNothing(h),
+    },
+    solution: [{ move: 'Magic Cylinder (Set)', picks: ['Diabellstar the Black Witch'] }],
+    alts: [{ steps: [{ move: 'Ring of Destruction (Set)', picks: ['Diabellstar the Black Witch'] }], grade: 'wrong' }, { steps: [{ pass: true }], grade: 'wrong' }],
+  },
+  // ------------------------------------------------------------------------------------------ Targeted removal
+  'gg-dr-01': {
+    match: {
+      a: (h) => has(h.s, 1, 'banished', BLS),
+      b: (h) => used(h, 'Dark Hole') && has(h.s, 1, 'monsters', BLS),
+      c: (h) => used(h, 'Book of Moon') && !has(h.s, 1, 'banished', BLS),
+    },
+    solution: [{ move: 'Primite Drillbeam:', picks: [BLS] }, { finish: true }],
+    alts: [{ steps: [{ move: 'Dark Hole:' }, { finish: true }], grade: 'wrong' }, { steps: [{ move: 'Book of Moon:', picks: [BLS] }, { finish: true }], grade: 'suboptimal' }],
+  },
+  'gg-dr-02': {
+    match: {
+      a: (h) => has(h.s, 1, 'banished', MODC),
+      b: (h) => used(h, 'Primite Drillbeam') && has(h.s, 1, 'st', 'Mind Shuffle'),
+    },
+    solution: [{ move: 'Primite Drillbeam:', picks: [MODC] }, { finish: true }],
+    alts: [{ steps: [{ move: 'Primite Drillbeam:', picks: ['Mind Shuffle'] }, { finish: true }], grade: 'suboptimal' }],
+  },
+  'gg-dr-03': {
+    match: {
+      a: (h) => has(h.s, 1, 'gy', 'Black Chaos') && !used(h, 'Primite Drillbeam') && !used(h, 'Book of Moon'),
+      b: (h) => used(h, 'Primite Drillbeam') && has(h.s, 1, 'monsters', 'Black Chaos'),
+      c: (h) => used(h, 'Book of Moon') && has(h.s, 1, 'monsters', 'Black Chaos'),
+    },
+    fallback: { grade: 'wrong', why: 'Attack Black Chaos with Odd-Eyes Arc Pendulum Dragon: Lordly Lode makes it 3300.' },
+    solution: [{ move: 'Go to Battle Phase' }, { move: `${ARC} attacks Black Chaos` }, { finish: true }],
+    alts: [{ steps: [{ move: 'Primite Drillbeam:', picks: ['Black Chaos'] }, { finish: true }], grade: 'wrong' }],
+  },
+  'gg-dr-04': {
+    match: {
+      a: (h) => used(h, 'Eldlich the Golden Lord') && has(h.s, 1, 'gy', 'Elfnote Lucina'),
+      b: (h) => used(h, 'Dark Hole') && has(h.s, 1, 'monsters', 'Elfnote Lucina'),
+      c: (h) => used(h, 'Eldlich the Golden Lord') && has(h.s, 1, 'gy', 'Elfnotes: Welcome Home') && has(h.s, 1, 'monsters', 'Elfnote Lucina'),
+    },
+    solution: [{ move: 'Eldlich the Golden Lord: Send this card', picks: ['Torrential Tribute', 'Elfnote Lucina'] }, { finish: true }],
+    alts: [
+      { steps: [{ move: 'Dark Hole:' }, { finish: true }], grade: 'wrong' },
+      { steps: [{ move: 'Eldlich the Golden Lord: Send this card', picks: ['Dark Hole', 'Elfnotes: Welcome Home'] }, { finish: true }], grade: 'suboptimal' },
+    ],
+  },
+  'gg-dr-05': {
+    match: {
+      a: (h) => has(h.s, 0, 'monsters', 'Divine Arsenal AA-ZEUS - Sky Thunder') && namesIn(h.s, 1, 'field').length === 0,
+      c: (h) => used(h, 'Castel, the Skyblaster Musketeer') && !has(h.s, 0, 'monsters', 'Divine Arsenal AA-ZEUS - Sky Thunder'),
+    },
+    fallback: { grade: 'suboptimal', why: 'Battle with Castel first; in Main Phase 2 Xyz Summon AA-ZEUS on it and detach 2 to send every other card to the GY.' },
     solution: [
-      { move: 'Treasures of the Kings: Activate', picks: ['Apophis the Serpent'] },
-      { move: 'Set Dominus Impulse' },
-      { move: 'Temple of the Kings: You have 2+', picks: ['The Man with the Mark'] },
-      { move: 'Normal Summon The Man with the Mark' },
-      { move: 'The Man with the Mark: Normal/Special Summoned', picks: ['Verdict of Anubis', 'Add it to your hand'] },
-      { move: 'Set Verdict of Anubis' },
-      { move: 'Set Dominus Purge' },
-      { move: 'Set Infinite Impermanence' },
+      { move: 'Go to Battle Phase' },
+      { move: 'Castel, the Skyblaster Musketeer attacks Elfnote Power Patron' },
+      { move: 'Go to Main Phase 2' },
+      { move: /: Divine Arsenal AA-ZEUS - Sky Thunder$/ },
+      { move: 'Divine Arsenal AA-ZEUS - Sky Thunder: (Quick Effect) Detach 2', picks: [['Gil Garth', 'Opticlops']] },
       { finish: true },
+    ],
+    illegalCards: ['b'],
+    alts: [{ steps: [{ move: 'Castel, the Skyblaster Musketeer: Detach 2', picks: ['Elfnote Lucina'] }, { finish: true }], grade: 'suboptimal' }],
+  },
+  // ------------------------------------------------------------------------------------------ The Bagooska lock
+  'gg-bg-01': {
+    match: {
+      a: (h) => positionOf(h.s, 0, BAGOOSKA) === 'defense',
+      b: (h) => positionOf(h.s, 0, BAGOOSKA) === 'attack',
+      c: (h) => has(h.s, 0, 'monsters', 'Castel, the Skyblaster Musketeer'),
+    },
+    fallback: { grade: 'suboptimal', why: 'Lode (search) → declare Gil Garth → Normal Summon Gemini Elf → Xyz Summon Bagooska in Defense Position.' },
+    solution: [
+      { move: 'Primite Lordly Lode: Activate', picks: ['Primite Roar'] },
+      { move: 'Primite Lordly Lode: Declare', picks: ['Gil Garth', /Main Monster Zone 1/] },
+      { move: 'Normal Summon Gemini Elf' },
+      { move: new RegExp(`Xyz Summon ${BAGOOSKA} .*in Defense Position`), picks: [/Main Monster Zone/] },
+      { move: 'Set Torrential Tribute' },
+      { move: `Set ${IMPERM}` },
+      { finish: true },
+    ],
+    alts: [{
+      steps: [
+        { move: 'Primite Lordly Lode: Activate', picks: ['Primite Roar'] },
+        { move: 'Primite Lordly Lode: Declare', picks: ['Gil Garth', /Main Monster Zone 1/] },
+        { move: 'Normal Summon Gemini Elf' },
+        { move: /Xyz Summon Castel, the Skyblaster Musketeer \(/, picks: [/Main Monster Zone/] },
+        { finish: true },
+      ],
+      grade: 'suboptimal',
+    }],
+  },
+  'gg-bg-02': {
+    script: [moveStep('ns', 'Normal Summon Kewl Tune Reco'), moveStep('reco', 'Kewl Tune Reco:')],
+    task: 'Reco\'s search is on the Chain. Respond on the table (or pass).',
+    match: {
+      a: (h) => usedNothing(h) && !has(h.s, 1, 'hand', 'Kewl Tune Mix'),
+      b: (h) => used(h, ASH) && !has(h.s, 1, 'hand', 'Kewl Tune Mix'),
+      c: (h) => used(h, IMPERM) && !has(h.s, 1, 'hand', 'Kewl Tune Mix'),
+    },
+    solution: [{ pass: true }],
+    alts: [{ steps: [{ move: `${ASH}:` }], grade: 'suboptimal' }, { steps: [{ move: `${IMPERM} (Set)`, picks: ['Kewl Tune Reco'] }], grade: 'suboptimal' }],
+  },
+  'gg-bg-03': {
+    script: [moveStep('bc', 'Black Chaos: Once per turn')],
+    task: 'Black Chaos\'s banish is on the Chain. Respond on the table (or pass).',
+    match: {
+      a: (h) => usedNothing(h) && setCards(h.s, 0).length === 2,
+      b: (h) => used(h, IMPERM) && setCards(h.s, 0).length === 1,
+    },
+    solution: [{ pass: true }],
+    alts: [{ steps: [{ move: `${IMPERM} (Set)`, picks: ['Black Chaos'] }], grade: 'wrong' }],
+  },
+  // ------------------------------------------------------------------------------------------ What do you Set?
+  'gg-set-01': {
+    match: {
+      a: (h) => handOf(h).length === 1 && handOf(h)[0] === ASH && setCards(h.s, 0).length === 4,
+      b: (h) => handOf(h).includes(IMPERM),
+      c: (h) => handOf(h).includes('Book of Moon'),
+      d: (h) => setCards(h.s, 0).length === 0,
+    },
+    fallback: { grade: 'suboptimal', why: 'Set every Trap and the Quick-Play Spell; keep only the hand trap.' },
+    solution: [{ move: 'Set Torrential Tribute' }, { move: `Set ${IMPERM}` }, { move: 'Set Magic Cylinder' }, { move: 'Set Book of Moon' }, { finish: true }],
+    alts: [
+      { steps: [{ move: 'Set Torrential Tribute' }, { move: 'Set Magic Cylinder' }, { move: 'Set Book of Moon' }, { finish: true }], grade: 'wrong' },
+      { steps: [{ finish: true }], grade: 'wrong' },
     ],
   },
   'gg-set-02': {
-    task: 'Start your turn with the two searches in the order you want. Press Finish when Treasures of the Kings is on the field.',
     match: {
-      a: (h) => order(h, 'Terraforming', 'Treasures of the Kings'),
-      b: (h) => order(h, 'Treasures of the Kings', 'Terraforming'),
-      c: (h) => used(h, 'Treasures of the Kings') && !used(h, 'Terraforming'),
+      c: (h) => handOf(h).includes('Book of Moon'),
+      b: (h) => setCards(h.s, 0).includes('Primite Drillbeam'),
+      a: (h) => setCards(h.s, 0).includes('Book of Moon') && setCards(h.s, 0).includes('Bottomless Trap Hole') && handOf(h).includes('Primite Drillbeam'),
     },
-    solution: [{ move: 'Terraforming:', picks: ['Treasures of the Kings'] }, { move: 'Treasures of the Kings: Activate', picks: ['Apophis the Serpent'] }, { finish: true }],
-    alts: [{ steps: [{ move: 'Treasures of the Kings: Activate', picks: ['Apophis the Serpent'] }, { move: 'Terraforming:', picks: ['Treasures of the Kings'] }, { finish: true }], grade: 'suboptimal' }, { steps: [{ move: 'Treasures of the Kings: Activate', picks: ['Apophis the Serpent'] }, { finish: true }], grade: 'reasonable' }],
-  },
-  'gg-set-03': {
-    task: 'Play your turn and choose your Normal Summon. Press Finish when your board is set.',
-    match: {
-      a: (h) => has(h.s, 0, 'monsters', 'The Man with the Mark') && (has(h.s, 0, 'hand', 'Verdict of Anubis') || has(h.s, 0, 'st', 'Verdict of Anubis')),
-      b: (h) => has(h.s, 0, 'monsters', 'Inspector Boarder'),
-    },
-    solution: [
-      { move: 'Treasures of the Kings: Activate', picks: ['Apophis the Serpent'] },
-      { move: 'Set Solemn Warning' },
-      { move: 'Temple of the Kings: You have 2+', picks: ['The Man with the Mark'] },
-      { move: 'Normal Summon The Man with the Mark' },
-      { move: 'The Man with the Mark: Normal/Special Summoned', picks: ['Verdict of Anubis', 'Add it to your hand'] },
-      { move: 'Set Verdict of Anubis' },
-      { finish: true },
+    fallback: { grade: 'suboptimal', why: 'Set Bottomless Trap Hole and Book of Moon; keep Drillbeam (a Normal Spell) for your own Main Phase.' },
+    solution: [{ move: 'Set Bottomless Trap Hole' }, { move: 'Set Book of Moon' }, { finish: true }],
+    alts: [
+      { steps: [{ move: 'Set Bottomless Trap Hole' }, { move: 'Set Book of Moon' }, { move: 'Set Primite Drillbeam' }, { finish: true }], grade: 'reasonable' },
+      { steps: [{ move: 'Set Bottomless Trap Hole' }, { finish: true }], grade: 'wrong' },
     ],
-    alts: [{ steps: [{ move: 'Normal Summon Inspector Boarder' }, { finish: true }], grade: 'reasonable' }],
-  },
-  'gg-set-04': {
-    task: 'Take the first action of your Main Phase 1. Press Finish afterwards.',
-    match: { a: (h) => used(h, 'Pot of Extravagance'), c: (h) => !used(h, 'Pot of Extravagance') },
-    solution: [{ move: 'Pot of Extravagance:', picks: ['3 (draw 1)'] }, { finish: true }],
-    alts: [{ steps: [{ move: 'Normal Summon Primite Dragon Ether Beryl' }, { finish: true }], grade: 'suboptimal' }],
   },
   // ------------------------------------------------------------------------------------------ Lethal
-  'gg-lethal-01': {
-    opts: { opp: { hand: ['harpies-feather-duster'] } },
-    script: [moveStep('harpies', "Harpie's Feather Duster:")],
-    match: { a: (h) => won(h.s), b: (h) => !won(h.s) },
-    solution: [{ move: 'Verdict of Anubis (Set)', picks: [/^Yes/] }],
-    alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  'gg-lethal-02': {
+  'gg-le-01': {
     complete: 'result',
     task: 'Find lethal on the table. Press Finish if you think there is none.',
     match: { a: (h) => won(h.s) },
-    fallback: { grade: 'wrong', why: 'No lethal: Drillbeam Black Luster Soldier (you control Normal Monsters, so no reveal), switch both Apophis monsters to Attack Position and attack directly: 1900 + 2300 = 4200.' },
-    solution: [
-      { move: 'Primite Drillbeam: Reveal', picks: [BLS] },
-      { move: /Change Apophis the Serpent/ },
-      { move: /Change Apophis the Swamp Deity/ },
-      { move: 'Go to Battle Phase' },
-      { move: 'Apophis the Serpent attacks directly' },
-      { move: 'Apophis the Swamp Deity attacks directly' },
-    ],
-    alts: [{ steps: [{ finish: true }], grade: 'wrong' }],
+    fallback: { grade: 'wrong', why: 'Book of Moon Black Chaos: face-down Defense Position (DEF 2500). Arc Pendulum (2700) destroys it, then Gil Garth attacks directly for 1800.' },
+    solution: [{ move: 'Book of Moon:', picks: ['Black Chaos'] }, { move: 'Go to Battle Phase' }, { move: `${ARC} attacks a face-down monster` }, { move: 'Gil Garth attacks directly' }],
+    alts: [{ steps: [{ move: 'Go to Battle Phase' }, { move: `${ARC} attacks Black Chaos` }, { finish: true }], grade: 'wrong' }],
   },
-  'gg-lethal-03': {
-    complete: 'result',
-    task: 'Find lethal on the table. Press Finish if you think there is none.',
-    match: { a: (h) => won(h.s), b: (h) => used(h, 'Pot of Prosperity') },
-    fallback: { grade: 'wrong', why: 'Go straight to battle: 2800 + 1600 = 4400 direct damage.' },
-    solution: [{ move: 'Go to Battle Phase' }, { move: 'Divine Serpent Apophis attacks directly' }, { move: 'Apophis the Serpent attacks directly' }],
-    alts: [{ steps: [{ move: 'Pot of Prosperity:', picks: ['3', ['Divine Serpent Apophis', 'Evolzar Lars', 'Link Spider'], /./] }, { move: 'Go to Battle Phase' }, { move: 'Divine Serpent Apophis attacks directly' }, { move: 'Apophis the Serpent attacks directly' }, { finish: true }], grade: 'wrong' }],
-  },
-  'gg-lethal-05': {
+  'gg-le-02': {
     complete: 'result',
     task: 'Find lethal on the table. Press Finish if you think there is none.',
     match: { a: (h) => won(h.s) },
-    fallback: { grade: 'wrong', why: 'Flip Apophis the Swamp Deity in Main Phase 1: Divine Serpent\'s trigger (a Trap Card was activated) targets and destroys Black Luster Soldier, then attack directly for 2800.' },
+    fallback: { grade: 'wrong', why: 'Castel (detach 2) shuffles Black Luster Soldier into the Deck BEFORE Lordly Lode\'s Summon effect; activate Lode for its +900; attack directly for 3600 + 2000.' },
     solution: [
-      { move: 'Apophis the Swamp Deity (Set)', hold: true },
-      { move: 'Divine Serpent Apophis: A Trap Card', picks: [BLS, 'Main Monster Zone 1', /Attack/] },
+      { move: 'Castel, the Skyblaster Musketeer: Detach 2', picks: [BLS] },
+      { move: 'Primite Lordly Lode: Activate', picks: ['Primite Roar'] },
       { move: 'Go to Battle Phase' },
-      { move: 'Divine Serpent Apophis attacks directly' },
+      { move: `${ARC} attacks directly` },
+      { move: 'Castel, the Skyblaster Musketeer attacks directly' },
     ],
-    alts: [{ steps: [{ finish: true }], grade: 'wrong' }],
+    alts: [{
+      steps: [
+        { move: 'Primite Lordly Lode: Activate', picks: ['Primite Roar'] },
+        { move: 'Primite Lordly Lode: Declare', picks: ['Dark Magician'], hold: true },
+        { pass: true, picks: [/Main Monster Zone 1/] },
+        { finish: true },
+      ],
+      grade: 'wrong',
+    }],
   },
-  // ------------------------------------------------------------------------------------------ Hold your fire / Songs / protection
-  'gg-hold-01': {
-    setup: (s) => { s.players[1].flags.extraDeckSummonsByTurn = { ...s.players[1].flags.extraDeckSummonsByTurn, [s.turn - 1]: 4 }; },
-    task: 'Play your turn in the best order. Press Finish when your board is done. (Kewl Tune B2B\'s response to your monster effects is described, not simulated.)',
-    match: {
-      a: (h) => has(h.s, 0, 'monsters', 'Super Starslayer TY-PHON - Sky Crisis') && monsterEffectsBefore(h, 'Super Starslayer TY-PHON - Sky Crisis') === 0,
-      b: (h) => has(h.s, 0, 'monsters', 'Super Starslayer TY-PHON - Sky Crisis') && monsterEffectsBefore(h, 'Super Starslayer TY-PHON - Sky Crisis') > 0,
-      c: (h) => !has(h.s, 0, 'monsters', 'Super Starslayer TY-PHON - Sky Crisis'),
-    },
-    solution: [{ move: 'Normal Summon The Man with the Mark' }, { pass: true }, { move: /Xyz Summon using your highest-ATK monster/ }, { finish: true }],
-    alts: [{ steps: [{ move: 'Normal Summon The Man with the Mark' }, { move: 'The Man with the Mark: Normal/Special Summoned', picks: ['Verdict of Anubis', 'Add it to your hand'] }, { move: /Xyz Summon using your highest-ATK monster/ }, { finish: true }], grade: 'suboptimal' }, { steps: [{ finish: true }], grade: 'reasonable' }],
+  'gg-le-03': {
+    complete: 'result',
+    task: 'Find lethal on the table. Press Finish if you think there is none.',
+    match: { a: (h) => won(h.s), b: (h) => used(h, 'Dark Ruler No More') },
+    fallback: { grade: 'wrong', why: 'Drillbeam Black Luster Soldier (it targets), then attack directly for 2700.' },
+    solution: [{ move: 'Primite Drillbeam:', picks: [BLS] }, { move: 'Go to Battle Phase' }, { move: `${ARC} attacks directly` }],
+    alts: [{ steps: [{ move: 'Dark Ruler No More:' }, { move: 'Go to Battle Phase' }, { move: `${ARC} attacks ${BLS}` }, { finish: true }], grade: 'wrong' }],
   },
-  'gg-songs-01': {
-    opts: { opp: { extra: ['elfnote-june-pride'] } },
-    script: [step('epp', A.eppLevelUp)],
-    match: { a: (h) => used(h, 'Songs of the Dominators') && neg(0)(h) },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'June Pride arrives in the center zone.', match: res(0) }],
-    solution: [{ move: 'Songs of the Dominators (Set)', picks: [/Dominus/] }],
-    illegalCards: ['b', 'c'],
-    alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
+  'gg-le-04': {
+    script: [moveStep('attack', 'Diabellstar the Black Witch attacks directly')],
+    match: { a: (h) => won(h.s), b: (h) => used(h, 'Storming Mirror Force') },
+    solution: [{ move: 'Magic Cylinder (Set)', picks: ['Diabellstar the Black Witch'] }],
+    alts: [{ steps: [{ move: 'Storming Mirror Force (Set)' }], grade: 'reasonable' }],
   },
-  'gg-songs-02': {
-    opts: { opp: { deck: ['elfnote-tinia'] } },
-    script: [step('june', A.junePride)],
-    match: { b: (h) => used(h, 'Dominus Impulse') && neg(0)(h) },
-    extra: [{ id: 'pass', grade: 'wrong', text: 'Let it resolve.', why: 'They reload the board with fresh Elfnotes.', match: res(0) }],
-    solution: [{ move: 'Dominus Impulse (Set)' }],
-    illegalCards: ['a'],
-    alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
-  },
-  'gg-protect-01': {
-    script: [step('bc', A.blackChaosBanish)],
-    match: {
-      a: (h) => used(h, 'Artifact Lancea') && h.s.players[0].banished.length === 0,
-      b: (h) => usedNothing(h) && h.s.players[0].banished.length > 0,
-    },
-    solution: [{ move: 'Artifact Lancea' }],
-    illegalCards: ['c'],
-    alts: [{ steps: [{ pass: true }], grade: 'wrong' }],
+  'gg-le-05': {
+    script: [moveStep('bp', 'Go to Battle Phase')],
+    task: 'You hold priority at the start of their Battle Phase. Act on the table (or pass).',
+    match: { a: (h) => won(h.s) },
+    fallback: { grade: 'suboptimal', why: 'Ring of Destruction on Diabellstar: you take 2500, then they take 2500, which ends the Duel in your favor.' },
+    solution: [{ move: 'Ring of Destruction (Set)', picks: ['Diabellstar the Black Witch'] }],
   },
 };
-
-function kept(h: History, name: string): boolean {
-  const hand = namesIn(h.s, 0, 'hand');
-  const candidates = ['Songs of the Dominators', 'Dominus Purge', 'Dominus Impulse', 'Infinite Impermanence'].filter((n) => hand.includes(n));
-  return candidates.length === 1 && candidates[0] === name && h.s.players[0].stz.every(Boolean);
-}
-function order(h: History, first: string, second: string): boolean {
-  const i = h.mine.findIndex((x) => x.name === first); const j = h.mine.findIndex((x) => x.name === second);
-  return i >= 0 && j >= 0 && i < j;
-}
-/** Monster effects you activated before `name` was Summoned. */
-function monsterEffectsBefore(h: History, name: string): number {
-  const s = h.s;
-  let n = 0;
-  for (const e of s.events) {
-    if (e.t === 'summon' && e.player === 0 && s.cards[e.uid]?.cardId === cardIdOf(name)) return n;
-    if (e.t === 'activate' && e.player === 0 && e.cardType === 'monster' && !e.cardActivation) n++;
-  }
-  return n;
-}
 
 // =================================================================================================== decisions (no table)
-/** Specs that are decisions rather than table positions: between-games siding, and engine-verified counts. */
+/** A Side Deck swap puzzle: the cards graded "optimal" must be real Side Deck cards the engine implements. */
+function sideVerify(id: string): () => string | null {
+  return () => {
+    const g = SPEC.get(id);
+    if (!g) return `no spec ${id}`;
+    for (const o of g.options.filter((x) => x.grade === 'optimal')) {
+      for (const name of o.cards ?? []) {
+        const cid = cardIdOf(name);
+        if (!PRIMITE_TRAPS_DECK.side[cid]) return `${name} is not in the Primite Traps Side Deck`;
+        const sup = cardSupport(cid);
+        if (sup.level === 'data-only') return `${name} is not implemented`;
+      }
+    }
+    return null;
+  };
+}
 const DECISIONS: Record<string, { verify?: () => string | null; board?: () => GameState; gate?: () => string | null }> = {
-  'gg-side-01': {}, 'gg-side-02': {}, 'gg-side-03': {},
-  'gg-verdict-06': {
-    gate: () => (hasProtect('kewl-tune-loudness-war') ? null : DROP_REASON['gg-verdict-06']),
-    board: () => verdict06().build(),
-    verify: () => {
-      const d = verdict06();
-      const { s } = replay(d, [{ move: 'Verdict of Anubis (Set)', picks: [/^Yes/] }]);
-      const gy = namesIn(s, 1, 'gy');
-      if (!gy.includes("Harpie's Feather Duster")) return "Harpie's Feather Duster should be negated and destroyed";
-      if (!gy.includes('Kewl Tune Loudness War')) return 'Loudness War should be destroyed';
-      if (!has(s, 1, 'monsters', 'Kewl Tune B2B') || !has(s, 1, 'monsters', 'Kewl Tune Remix')) return 'B2B and Remix should survive (Loudness War protects the other Tuners)';
-      if (lp(s, 1) !== 5000) return `no burn expected (LP ${lp(s, 1)})`;
-      return null;
-    },
-  },
-  'gg-boarder-02': {
-    board: () => boarder02(),
-    verify: () => {
-      // The answer key says "1 more": prove it — the first monster effect is legal, the second is not.
-      let s = boarder02();
-      const remix = s.players[1].mmz.find((u) => u && s.cards[u].cardId === 'kewl-tune-remix')!;
-      if (canActivate(s, remix, A.remixEffect, 1) !== null) return 'the first monster effect should be legal';
-      s = apply(s, { type: 'activate', uid: remix, effectId: A.remixEffect.id });
-      s = apply(s, { type: 'pass' }); s = apply(s, { type: 'pass' });
-      const crackle = s.players[1].mmz.find((u) => u && s.cards[u].cardId === 'kewl-tune-crackle')!;
-      const why = canActivate(s, crackle, { ...A.remixEffect, cardId: 'kewl-tune-crackle' }, 1);
-      return why && /Inspector Boarder/.test(why) ? null : `the second monster effect should be blocked by Inspector Boarder (got: ${why})`;
-    },
-  },
+  'gg-side-01': { verify: sideVerify('gg-side-01') },
+  'gg-side-02': { verify: sideVerify('gg-side-02') },
+  'gg-side-03': { verify: sideVerify('gg-side-03') },
 };
-function verdict06(): EngineDrill {
-  const g = SPEC.get('gg-verdict-06')!;
-  return gotchaDrill(g, { opts: { opp: { hand: ['harpies-feather-duster'] } }, script: [moveStep('harpies', "Harpie's Feather Duster:")], match: {}, solution: [] });
-}
-function boarder02(): GameState {
-  const spec = SPEC.get('gg-boarder-02')!;
-  const s = buildBoard(spec.board);
-  const boarder = s.players[0].mmz.find((u) => u && s.cards[u].cardId === 'inspector-boarder')!;
-  s.cards[boarder].counters = { p1: 1 };
-  return s;
-}
-
-/** Why a spec cannot run on the engine (yet). Gated specs turn on by themselves once the card support lands. */
-const DROP_REASON: Record<string, string> = {
-  'gg-verdict-06': 'Needs Kewl Tune Loudness War\'s continuous protection of other Tuners (M2 opponent module).',
-  'gg-drill-02': 'Needs Black Chaos\'s "unaffected while a Ritual Spell is in your GY" (M1 opponent module).',
-  'gg-serpent-01': 'Needs Black Chaos\'s immunity and Magician of Dark Chaos\'s Spell/Trap protection (M1 opponent module).',
-  'gg-serpent-04': 'Needs Titaniklad the Ash Dragon\'s timing-limited immunity (M7, a Lite deck).',
-  'gg-serpent-05': 'Chaos Angel\'s protection depends on the Attributes of its Synchro Materials, which a prepared board cannot reproduce faithfully (M3 opponent module state).',
-  'gg-boarder-01': 'A "which of these can they do?" question about their Synchro procedure through Kewl Tune Cue\'s hand-material clause: a question about the opponent\'s options, not a position you play.',
-  'gg-lethal-04': 'Needs Black Chaos\'s immunity so that Verdict only destroys Diabellstar (M1 opponent module).',
-};
-const ALWAYS_DROPPED = ['gg-serpent-04', 'gg-serpent-05', 'gg-boarder-01'];
 
 // =================================================================================================== puzzles
 const SPEC = new Map(GOTCHA_SPECS.map((g) => [g.id, g]));
 const BOOK: Record<GotchaSkill, BookSection> = {
-  'purge-first-search': 'Dominus', songs: 'Dominus', 'impulse-vs-warning': 'Summon Negation', verdict: 'Verdict of Anubis', drillbeam: 'Drillbeam',
-  'divine-serpent': 'Divine Serpent', 'boarder-count': 'Inspector Boarder', 'turn1-set': 'Opening Hands', lethal: 'Lethal', siding: 'Side Decking',
-  'apophis-timing': 'Chains', 'hold-your-fire': 'Hold Your Fire', protection: 'Hold Your Fire',
+  'hand-trap': 'Hand Traps', 'summon-trap': 'Summon Traps', 'attack-trap': 'Attack Traps', drillbeam: 'Targeted Removal', bagooska: 'Bagooska Lock',
+  'turn1-set': 'Opening Hands', lethal: 'Lethal', siding: 'Side Decking', 'hold-your-fire': 'Hold Your Fire',
 };
 const CATEGORY: Record<GotchaSkill, PuzzleCategory> = {
-  'purge-first-search': 'search', songs: 'chain', 'impulse-vs-warning': 'summon-negation', verdict: 'chain', drillbeam: 'board-breaking', 'divine-serpent': 'board-breaking',
-  'boarder-count': 'counting', 'turn1-set': 'opening-hand', lethal: 'lethal', siding: 'side-deck', 'apophis-timing': 'chain', 'hold-your-fire': 'bait-negate', protection: 'interruption-recovery',
+  'hand-trap': 'hand-trap-timing', 'summon-trap': 'chain', 'attack-trap': 'chain', drillbeam: 'board-breaking', bagooska: 'interruption-recovery',
+  'turn1-set': 'opening-hand', lethal: 'lethal', siding: 'side-deck', 'hold-your-fire': 'bait-negate',
 };
-const EXTRA_SKILLS: Partial<Record<GotchaSkill, SkillId[]>> = { verdict: ['chain-resolution'], 'impulse-vs-warning': ['chain-resolution'], 'purge-first-search': ['hand-trap-timing'], songs: ['chain-resolution'], 'turn1-set': ['going-first'], drillbeam: ['going-second'], siding: ['matchup-knowledge'] };
+const EXTRA_SKILLS: Partial<Record<GotchaSkill, SkillId[]>> = {
+  'hand-trap': ['hand-trap-timing'], 'summon-trap': ['chain-resolution'], 'attack-trap': ['chain-resolution'], 'turn1-set': ['going-first'], bagooska: ['going-first'],
+  drillbeam: ['going-second'], siding: ['matchup-knowledge'], 'hold-your-fire': ['hand-trap-timing'],
+};
 
 function base(g: GotchaSpec) {
   return {
-    id: g.id, title: g.title, category: CATEGORY[g.skill], book: BOOK[g.skill], stars: (g.difficulty + 1) as 2 | 3 | 4, rating: 600 + g.difficulty * 250,
+    id: g.id, title: g.title, category: g.id.startsWith('gg-le-03') ? 'false-lethal' as PuzzleCategory : CATEGORY[g.skill], book: BOOK[g.skill], stars: (g.difficulty + 1) as 2 | 3 | 4, rating: 600 + g.difficulty * 250,
     skills: [g.skill as SkillId, ...(EXTRA_SKILLS[g.skill] ?? [])], tags: [...(g.matchup ? [g.matchup] : []), g.skill, ...(g.judgeCall ? ['judge call'] : [])],
     seconds: g.board.turnPlayer === 'you' ? 120 : 60, explanation: g.explanation, bestLine: g.solution, mistakeTag: `gotcha-${g.skill}`,
   };
@@ -606,10 +510,11 @@ export function gotchaDrill(g: GotchaSpec, e: Eng): EngineDrill {
   };
 }
 
-/** Specs not in the Gym, with the reason (always-dropped ones, and gated ones whose card support is missing). */
+/** Specs not in the Gym, with the reason (a card the pool no longer knows, or a gated card support). Empty today. */
 export const DROPPED_SPECS: Record<string, string> = {};
 export const GOTCHA_PUZZLES: Puzzle[] = GOTCHA_SPECS.flatMap((g): Puzzle[] => {
-  if (ALWAYS_DROPPED.includes(g.id)) { DROPPED_SPECS[g.id] = DROP_REASON[g.id]; return []; }
+  const missing = [...boardMissingCards(g.board), ...missingCards(g.options.flatMap((o) => o.cards ?? []))];
+  if (missing.length) { DROPPED_SPECS[g.id] = `Uses cards the card pool does not know (${[...new Set(missing)].join(', ')})`; return []; }
   const gate = GOTCHA_ENGINE[g.id]?.gate?.() ?? DECISIONS[g.id]?.gate?.() ?? null;
   if (gate) { DROPPED_SPECS[g.id] = gate; return []; }
   const e = GOTCHA_ENGINE[g.id];
@@ -624,6 +529,7 @@ export const GOTCHA_PUZZLES: Puzzle[] = GOTCHA_SPECS.flatMap((g): Puzzle[] => {
     };
     return [p];
   }
+  DROPPED_SPECS[g.id] = 'No engine drill or decision is defined for this spec.';
   return [];
 });
 export const gotchaEngine = (id: string): Eng | undefined => GOTCHA_ENGINE[id];

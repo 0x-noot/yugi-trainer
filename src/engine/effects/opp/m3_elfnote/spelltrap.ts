@@ -4,7 +4,7 @@
  */
 import { getCard } from '../../../../cards';
 import { register, setSupport, IllegalChoice, type EffectDef } from '../../types';
-import { registerContinuous } from '../../../continuous';
+import { registerContinuous, tributeForbidden } from '../../../continuous';
 import { registerDelayed } from '../../registry';
 import { listCards, opts, uniqueByCard, canAffect, targetFrom, negateCardEffects, addFromDeck, destroyBy } from '../../helpers';
 import { rememberTarget, sameTarget } from '../../generic/handtraps';
@@ -30,12 +30,12 @@ const welcomeTargets = (s: GameState, p: PlayerId, attr: string | undefined) =>
 const welcome: EffectDef[] = [
   {
     id: 'm3-welcome-activate', cardId: ID.welcome, label: 'Activate (Continuous Spell)', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: [], speed: 1,
-    rule: 'Activating it from the hand is a Spell Card activation (Verdict of Anubis, Solemn Judgment can negate it). Tinia PLACES it instead, which cannot be answered that way.',
+    rule: 'Activating it from the hand is a Spell Card activation (Mystical Space Typhoon can destroy it in response). Tinia PLACES it instead, which gives you no activation to respond to.',
     resolve: (ctx) => { log(ctx.s, 'Elfnotes: Welcome Home is active: your center monster cannot be destroyed by card effects'); },
   },
   {
     id: 'm3-welcome-summon', cardId: ID.welcome, label: 'Send 1 monster from your hand or field to the GY; Special Summon 1 "Elfnote" monster with a different original Attribute from your Deck in Defense Position (Synchro-only lock)', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['specialSummon', 'ssFromDeck'], speed: 1,
-    rule: 'An effect of a face-up Continuous Spell (not a card activation): Solemn Warning and Verdict of Anubis cannot answer it; Ash and Dominus Impulse can. The cost must be a MONSTER with a different original Attribute than the Summoned one.',
+    rule: 'An effect of a face-up Continuous Spell (not a card activation): anything that answers a card activation cannot answer it; Ash Blossom can. The cost must be a MONSTER with a different original Attribute than the Summoned one.',
     condition: (s, _c, p) => {
       if (s.players[p].mmz.every((z) => z !== null) && !monstersHandField(s, p).some((u) => s.cards[u].loc.zone === 'mmz')) return false;
       return monstersHandField(s, p).some((u) => welcomeTargets(s, p, origAttr(s, u)).length > 0);
@@ -116,7 +116,7 @@ const terminusSend = (s: GameState, p: PlayerId) => [
 const terminus: EffectDef[] = [
   {
     id: 'm3-terminus', cardId: ID.terminus, label: 'Send 1 "Power Patron" monster from your Deck/Extra Deck to the GY, then you can add 1 DARK Fairy monster from your Deck (only "Power Patron" monsters can attack this turn)', kind: 'spell', from: ['hand', 'set'], opt: 'hard', optKey: 'm3-terminus', tags: ['sendDeckToGY', 'search'], speed: 1,
-    rule: 'A Normal Spell activation (Verdict of Anubis, Solemn Judgment). It includes sending from the Deck and adding from the Deck (Ash, Dominus Purge).',
+    rule: 'A Normal Spell activation. It includes sending from the Deck and adding from the Deck (Ash Blossom).',
     condition: (s, _c, p) => terminusSend(s, p).length > 0,
     resolve: (ctx) => {
       const s = ctx.s; const p = ctx.player;
@@ -195,7 +195,7 @@ registerDelayed('m3-santa-draw', (s, d) => {
 const santa: EffectDef = {
   id: 'm3-santa-claws', cardId: ID.santa, label: "Tribute 1 monster your opponent controls: Special Summon this card from your hand to your opponent's field in Defense Position", kind: 'ignition', from: ['hand'], opt: 'none', tags: ['specialSummon'], speed: 1,
   rule: 'Approximation: the real card Summons itself by its own procedure (no Chain); the engine cannot place a procedure Summon on the opponent\'s field yet, so it is an activated effect here. Tributing ignores "cannot be destroyed/targeted". Its controller (your opponent) draws 1 in the End Phase.',
-  condition: (s, _c, p) => fieldMonsters(s, other(p)).length > 0,
+  condition: (s, _c, p) => fieldMonsters(s, other(p)).length > 0 && !tributeForbidden(s, p),
   activate: (ctx) => {
     const s = ctx.s; const opp = other(ctx.player);
     const cands = fieldMonsters(s, opp).map((m) => m.uid);
@@ -217,4 +217,4 @@ setSupport(ID.welcome, 'full', 'Its "Synchro Monsters only" Extra Deck lock is e
 setSupport(ID.rhapsodia, 'partial', 'Revive + negate implemented. "Your opponent\'s monsters cannot attack, except the center monster" is not enforced yet (engine attack-restriction hook requested).');
 setSupport(ID.terminus, 'full', '"Only Power Patron monsters can attack" is enforced with cannotAttack flags.');
 setSupport(ID.illusionGate, 'full');
-setSupport(ID.santa, 'partial', 'Modelled as an activated effect (the engine cannot place a procedure Summon on the opponent\'s field): Solemn Warning answers its activation instead of the Summon.');
+setSupport(ID.santa, 'partial', 'Modelled as an activated effect (the engine cannot place a procedure Summon on the opponent\'s field): your responses answer its activation instead of the Summon.');

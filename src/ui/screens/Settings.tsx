@@ -10,7 +10,7 @@ import { CardTile } from '../components/CardTile';
 function Group(props: { title: string; icon: IconName; children: ReactNode; description?: string }) {
   return (
     <section className="panel p-5 sm:p-6">
-      <h2 className="flex items-center gap-2 font-display text-xl text-ink-100"><Icon name={props.icon} size={19} className="text-sand-400" />{props.title}</h2>
+      <h2 className="flex items-center gap-2 font-display text-xl text-ink-100"><Icon name={props.icon} size={19} className="text-crystal-400" />{props.title}</h2>
       {props.description && <p className="mt-1 text-sm text-ink-400">{props.description}</p>}
       <div className="mt-4 space-y-4">{props.children}</div>
     </section>
@@ -38,7 +38,7 @@ export default function Settings() {
     <div className="mx-auto max-w-2xl space-y-5">
       <PageHeader eyebrow="Settings" title="Cockpit" />
       <Group title="Appearance" icon="sun">
-        <Row label="Theme" description="Temple at night, or temple by day.">
+        <Row label="Theme" description="Cavern at night, or quarry by day.">
           <Segmented<ThemePref> label="Theme" value={settings.theme ?? 'system'} onChange={(v) => set({ theme: v })} options={[{ value: 'system', label: <><Icon name="monitor" size={15} />System</> }, { value: 'light', label: <><Icon name="sun" size={15} />Light</> }, { value: 'dark', label: <><Icon name="moon" size={15} />Dark</> }]} />
         </Row>
         <Row label="Animations" description="Duel effects and transitions. Your system's reduced-motion setting is always respected.">
@@ -55,7 +55,7 @@ export default function Settings() {
         <Row label="Volume">
           <div className="flex items-center gap-3">
             <Icon name="mute" size={16} className="text-ink-400" />
-            <input type="range" aria-label="Volume" min={0} max={1} step={0.05} value={settings.volume} disabled={!settings.sound} onChange={(e) => set({ volume: Number(e.target.value) })} onMouseUp={() => play('summon')} onTouchEnd={() => play('summon')} className="w-40 accent-[rgb(var(--lapis-500))]" />
+            <input type="range" aria-label="Volume" min={0} max={1} step={0.05} value={settings.volume} disabled={!settings.sound} onChange={(e) => set({ volume: Number(e.target.value) })} onMouseUp={() => play('summon')} onTouchEnd={() => play('summon')} className="w-40 accent-[rgb(var(--arcane-500))]" />
             <Icon name="volume" size={16} className="text-ink-400" />
             <button className="btn-ghost btn-sm" disabled={!settings.sound} onClick={() => play('summon-extra')}>Test</button>
           </div>
@@ -69,7 +69,7 @@ export default function Settings() {
         <ul className="space-y-2">{profiles.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5 shadow-[0_0_0_1px_var(--hairline)]">
             <CardTile cardId={p.avatar} size="xs" static />
-            <span className="min-w-0 flex-1"><span className="block font-medium text-ink-100">{p.name}</span>{p.id === prof?.id && <span className="text-xs text-lapis-300">Active pilot</span>}</span>
+            <span className="min-w-0 flex-1"><span className="block font-medium text-ink-100">{p.name}</span>{p.id === prof?.id && <span className="text-xs text-arcane-300">Active pilot</span>}</span>
             <span className="flex gap-1.5">
               {p.id !== prof?.id && <button className="btn-ghost btn-sm" onClick={() => switchProfile(p.id)}>Switch</button>}
               <button className="btn-quiet btn-sm" onClick={() => { setRenaming(p); setNewName(p.name); }}><Icon name="pencil" size={14} />Rename</button>

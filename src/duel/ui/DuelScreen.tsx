@@ -54,18 +54,18 @@ function Setup(props: { onStart: (cfg: { opponent: MetaDeckId; first: PlayerId; 
   return (
     <div className="space-y-6">
       {props.bo3
-        ? <PageHeader eyebrow="Duel Mode · best-of-3" title="A match, locals-style" art="divine-serpent-apophis" subtitle="Game 1 by coin flip, then the loser chooses; you side between games (the play guide's plan is prefilled). Their AI sides against you too." />
-        : <PageHeader eyebrow="Duel Mode" title="Duel the meta" art="divine-serpent-apophis" subtitle="Full duels with your deck against any of the eight decks of the current meta. Their AI plays its real lines; you get response prompts on their turn, optional coach hints and a post-game review." />}
+        ? <PageHeader eyebrow="Duel Mode · best-of-3" title="A match, locals-style" art="storming-mirror-force" subtitle="Game 1 by coin flip, then the loser chooses; you side between games (the play guide's plan is prefilled). Their AI sides against you too." />
+        : <PageHeader eyebrow="Duel Mode" title="Duel the meta" art="storming-mirror-force" subtitle="Full duels with your deck against any of the eight decks of the current meta. Their AI plays its real lines; you get response prompts on their turn, optional coach hints and a post-game review. Primite Traps is a casual deck: expect to lose often to the top decks, and to learn from every game." />}
       <Section title="Opponent" eyebrow="Step 1">
         <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" role="group" aria-label="Opponent">
           {opps.map((o, i) => (
             <ArtTile key={o.id} i={i} art={oppArt(o.id)} title={o.name} ariaLabel={`${o.name} (${o.fidelity === 'lite' ? 'Lite' : 'Full'})`} minH="min-h-[6.5rem] sm:min-h-[8rem]"
               sub={`${Math.round(o.weight * 100)}% of the field${rec(o.id) ? ` · you ${rec(o.id)}` : ''}`}
-              badge={<span className={`chip chip-sm ${o.fidelity === 'lite' ? 'chip-warn' : 'chip-lapis'}`} title={o.fidelity === 'lite' ? 'Lite: real card data, simplified effects and a scripted AI' : 'Full: real card effects and a line-script AI'}>{o.fidelity === 'lite' ? 'Lite' : 'Full'}</span>}
+              badge={<span className={`chip chip-sm ${o.fidelity === 'lite' ? 'chip-warn' : 'chip-arcane'}`} title={o.fidelity === 'lite' ? 'Lite: real card data, simplified effects and a scripted AI' : 'Full: real card effects and a line-script AI'}>{o.fidelity === 'lite' ? 'Lite' : 'Full'}</span>}
               selected={sel === o.id} onClick={() => setPrefs({ opponent: o.id })} />
           ))}
         </div>
-        <p className="mt-2 text-sm text-ink-400">Lite decks use real card data with simplified effects (correctly tagged, so your Dominus, Solemn and Verdict answers work by the rules) and a scripted AI that builds their typical board.</p>
+        <p className="mt-2 text-sm text-ink-400">Lite decks use real card data with simplified effects (correctly tagged, so your hand traps, Summon Traps and attack Traps work by the rules) and a scripted AI that builds their typical board.</p>
       </Section>
       <Section title="Table settings" eyebrow="Step 2">
         <div className="panel grid gap-4 p-4 md:grid-cols-2">
@@ -79,7 +79,7 @@ function Setup(props: { onStart: (cfg: { opponent: MetaDeckId; first: PlayerId; 
             <p className="mt-1 text-xs text-ink-400">Smart skips the windows where none of your cards answers what they are doing.</p>
           </div>
           <div className="space-y-1">
-            <Toggle checked={prefs.coach} onChange={(v) => setPrefs({ coach: v })} label="Coach hints" description="“Dominus Purge could negate that search” — and a note when you miss one." />
+            <Toggle checked={prefs.coach} onChange={(v) => setPrefs({ coach: v })} label="Coach hints" description="“Bottomless Trap Hole could destroy and banish their boss” — and a note when you miss one." />
             {!props.bo3 && <Toggle checked={prefs.practice} onChange={(v) => setPrefs({ practice: v })} label="Practice mode" description="Undo your moves (single duels only)." />}
           </div>
         </div>
@@ -168,7 +168,7 @@ function CheckrideMatch() {
   if (!match) return <LoadingState label="Setting up the Checkride…" />;
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl bg-gold-400/10 px-4 py-3 text-sm text-ink-100 ring-1 ring-gold-400/40">Checkride · best-of-3 against the most played deck, with side decking. Coach hints are off: this is the exam.</div>
+      <div className="rounded-2xl bg-ore-400/10 px-4 py-3 text-sm text-ink-100 ring-1 ring-ore-400/40">Checkride · best-of-3 against the most played deck, with side decking. Coach hints are off: this is the exam.</div>
       <MatchView match={match} title="Checkride Bo3" onChange={setMatch}
         onDone={(m) => { if (!reported) { setReported(m); reportCheckride({ won: m.winner === 0, score: score(m) }); } }}
         doneActions={<>

@@ -1,13 +1,15 @@
 /**
- * M2 Kewl Tune — AI checks. The Kewl Tune AI (src/opponents/m2_kewltune) plays player 1; you (player 0, Odion) are
- * passive or answer one choke point with Dominus Purge / Dominus Impulse / Solemn Warning / Verdict of Anubis.
+ * M2 Kewl Tune — AI checks. The Kewl Tune AI (src/opponents/m2_kewltune) plays player 1; you (player 0, Primite Traps)
+ * are passive or answer one choke point with Ash Blossom / Bottomless Trap Hole / Torrential Tribute.
  */
 import '../../effects';
 import { scenario, type ScenarioSpec } from '../../scenario';
-import { policyFromAI } from '../../driver';
-import { createGame, originalAtk } from '../../state';
+import { policyFromAI, step, answer } from '../../driver';
+import { legalMoves } from '../../legal';
+import { isMultiPrompt } from '../../ai';
+import { createGame } from '../../state';
 import { runAI, baselineAI } from '../../ai';
-import { metaDeck, ODION_DECK, expandDeck } from '../../../cards/decks';
+import { metaDeck, PRIMITE_TRAPS_DECK, expandDeck } from '../../../cards/decks';
 import { kewlTuneAI } from '../../../opponents/m2_kewltune/ai';
 import { sidePlan } from '../../../opponents/m2_kewltune/lines';
 import type { Check } from '../index';
@@ -31,10 +33,22 @@ function passUntil(p: Player, pred: (s: GameState) => boolean, what: string, max
   throw new CheckError(`${what}: never happened`);
 }
 const topEffect = (s: GameState) => s.chain[s.chain.length - 1]?.effectId;
+/** Play a move and answer each of your prompts with its first option(s) (the AI keeps playing in between). */
+function playFirst(p: Player, label: string | RegExp): Player {
+  const m = legalMoves(p.s, 0).find((x) => (typeof label === 'string' ? x.label.includes(label) : label.test(x.label)));
+  if (!m) throw new CheckError(`No legal move matching ${label}: ${legalMoves(p.s, 0).map((x) => x.label).join(' | ')}`);
+  let s = step(p.s, m.cmd, p.policy);
+  for (let i = 0; i < 20 && s.pending && s.pending.prompt.player === 0; i++) {
+    const pr = s.pending.prompt;
+    s = answer(s, isMultiPrompt(pr) ? pr.options.slice(0, pr.min).map((o) => o.value) : pr.options[0].value, p.policy);
+  }
+  if (!s.pending && s.window?.player === 0 && s.window.kind !== 'trigger') s = step(s, { type: 'pass' }, p.policy);
+  return { s, policy: p.policy };
+}
 const b2bOnly = (s: GameState) => fieldNames(s, 1);
 
 export const checks: Check[] = [
-  // ------------------------------------------------------------------ main lines vs a passive Odion
+  // ------------------------------------------------------------------ main lines vs a passive player
   { id: 'm2-ai-line-a', group: G, name: 'Line A (Cue + JJ): the AI ends on B2B + JJ + Set Kewl Tune Synchro, keeping its hand traps', run: () => {
     const p = aiStart({ turn: 1, turnPlayer: 1, me: {}, opp: { hand: ['kewl-tune-cue', 'jj-kewl-tune', ...HT], fillDeck: M2 } });
     expectEq(p.s.turn, 2, 'the AI ended its turn');
@@ -62,49 +76,40 @@ export const checks: Check[] = [
     const p = aiStart({ turn: 1, turnPlayer: 1, me: {}, opp: { hand: ['synchro-overtake', ...HT, 'droll-and-lock-bird'], fillDeck: M2 } });
     expectContains(fieldNames(p.s, 1), 'Kewl Tune B2B');
   } },
-  // ------------------------------------------------------------------ Odion interrupts a choke point
-  { id: 'm2-ai-purge-first-search', group: G, name: 'Dominus Purge on the first search (Reco adds Mix) with a Trap in your GY: the add is negated and Reco destroyed; the AI plays on without B2B', run: () => {
-    let p = aiStart({ turn: 1, turnPlayer: 1, me: { spells: [{ id: 'dominus-purge', faceUp: false }], gy: ['solemn-warning'] }, opp: { hand: ['kewl-tune-cue', 'jj-kewl-tune', ...HT], fillDeck: M2 } });
+  // ------------------------------------------------------------------ Primite Traps interrupts a choke point
+  { id: 'm2-ai-ash-first-search', group: G, name: 'Ash Blossom on the first search (Reco adds Mix): the add is negated; the AI plays on', run: () => {
+    let p = aiStart({ turn: 1, turnPlayer: 1, me: { hand: ['ash-blossom-and-joyous-spring'] }, opp: { hand: ['kewl-tune-cue', 'jj-kewl-tune', ...HT], fillDeck: M2 } });
     p = passUntil(p, (s) => topEffect(s) === 'm2-reco-add', 'Reco\'s search');
-    p = play(p, 'Dominus Purge (Set)');
-    expectTrue(p.s.events.some((e) => e.t === 'negate' && e.by === 'Dominus Purge'), 'negated');
-    expectContains(gyNames(p.s, 1), 'Kewl Tune Reco');
+    p = play(p, 'Ash Blossom & Joyous Spring:');
+    expectTrue(p.s.events.some((e) => e.t === 'negate' && e.by === 'Ash Blossom & Joyous Spring'), 'negated');
     p = passUntil(p, (s) => s.turn === 2, 'end of the AI turn');
-    expectNotContains(fieldNames(p.s, 1), 'Kewl Tune B2B');
     expectEq(p.s.players[1].flags.monsterEffectsActivated >= 0, true, 'played on');
   } },
-  { id: 'm2-ai-impulse-cue', group: G, name: 'Dominus Impulse on Cue\'s Deck summon (choke point 1): negated, the one-card hand collapses (no B2B, no Remix)', run: () => {
-    let p = aiStart({ turn: 1, turnPlayer: 1, me: { spells: [{ id: 'dominus-impulse', faceUp: false }] }, opp: { hand: ['kewl-tune-cue', 'ash-blossom-and-joyous-spring', 'infinite-impermanence', 'droll-and-lock-bird', 'ghost-belle-and-haunted-mansion'], fillDeck: M2 } });
+  { id: 'm2-ai-ash-cue', group: G, name: 'Ash Blossom on Cue\'s Deck summon (choke point 1): negated, the one-card hand collapses (no B2B, no Remix)', run: () => {
+    let p = aiStart({ turn: 1, turnPlayer: 1, me: { hand: ['ash-blossom-and-joyous-spring'] }, opp: { hand: ['kewl-tune-cue', 'ash-blossom-and-joyous-spring', 'infinite-impermanence', 'droll-and-lock-bird', 'ghost-belle-and-haunted-mansion'], fillDeck: M2 } });
     p = passUntil(p, (s) => topEffect(s) === 'm2-cue-ss', 'Cue\'s trigger');
-    p = play(p, 'Dominus Impulse (Set)');
-    expectTrue(p.s.events.some((e) => e.t === 'negate' && e.by === 'Dominus Impulse'), 'negated');
-    expectFalse(p.s.events.some((e) => e.t === 'destroy' && p.s.cards[e.uid].cardId === 'kewl-tune-cue'), 'no Trap in your GY: Cue is not destroyed');
+    p = play(p, 'Ash Blossom & Joyous Spring:');
+    expectTrue(p.s.events.some((e) => e.t === 'negate' && e.by === 'Ash Blossom & Joyous Spring'), 'negated');
     p = passUntil(p, (s) => s.turn === 2, 'end of the AI turn');
     expectNotContains(fieldNames(p.s, 1), 'Kewl Tune B2B');
     expectNotContains(fieldNames(p.s, 1), 'Kewl Tune Remix');
     expectEq(p.s.players[1].deck.length, expandDeck(M2.main).length - 5, 'nothing was Special Summoned from the Deck');
   } },
-  { id: 'm2-ai-warning-track-maker', group: G, name: 'Solemn Warning on Line A\'s Track Maker Synchro Summon (hand-material procedure): negated and destroyed; Mix and Clip stay in the GY, Clip\'s material trigger still banishes', run: () => {
-    let p = aiStart({ turn: 1, turnPlayer: 1, me: { spells: [{ id: 'solemn-warning', faceUp: false }], fillDeck: true }, opp: { hand: ['kewl-tune-cue', 'jj-kewl-tune', ...HT], fillDeck: M2 } });
-    p = passUntil(p, (s) => s.window?.kind === 'summon' && !!s.summoning && s.summoning.uids.some((u) => s.cards[u].cardId === 'kewl-tune-track-maker'), 'the Track Maker Summon');
-    p = play(p, 'Solemn Warning (Set)');
+  { id: 'm2-ai-torrential-track-maker', group: G, name: 'Torrential Tribute right after Line A\'s Track Maker Synchro Summon (hand material): their board is destroyed; Mix and Clip stay in the GY (Track Maker has 0 ATK: Bottomless cannot)', run: () => {
+    let p = aiStart({ turn: 1, turnPlayer: 1, me: { spells: [{ id: 'torrential-tribute', faceUp: false }, { id: 'bottomless-trap-hole', faceUp: false }], fillDeck: true }, opp: { hand: ['kewl-tune-cue', 'jj-kewl-tune', ...HT], fillDeck: M2 } });
+    p = passUntil(p, (s) => s.players[1].mmz.concat(s.emz).some((u) => !!u && s.cards[u].cardId === 'kewl-tune-track-maker') && legalMoves(s, 0).some((m) => m.label.startsWith('Torrential Tribute (Set)')), 'the Track Maker Summon');
+    expectFalse(legalMoves(p.s, 0).some((m) => m.label.startsWith('Bottomless Trap Hole (Set)') && p.s.summonMoment?.uids.every((u) => p.s.cards[u].cardId === 'kewl-tune-track-maker')), 'Bottomless: Track Maker has 0 ATK');
+    p = play(p, 'Torrential Tribute (Set)');
     expectContains(gyNames(p.s, 1), 'Kewl Tune Track Maker');
     expectContains(gyNames(p.s, 1), 'Kewl Tune Mix');
     expectContains(gyNames(p.s, 1), 'Kewl Tune Clip');
-    expectEq(p.s.players[0].lp, 6000, 'paid 2000 LP');
-    p = passUntil(p, (s) => s.turn === 2, 'end of the AI turn');
-    expectNotContains(fieldNames(p.s, 1), 'Kewl Tune B2B');
-    expectTrue(p.s.players[0].banished.length >= 1, 'Clip\'s material trigger banished a card from your Extra Deck');
   } },
-  { id: 'm2-ai-verdict-kts', group: G, name: 'Verdict of Anubis on Kewl Tune Synchro (a Spell Card) with Temple of the Kings: negated, destroyed, their monsters wiped, half their original ATK burned', run: () => {
-    let p = aiStart({ turn: 3, turnPlayer: 1, me: { spells: [{ id: 'treasures-of-the-kings' }, { id: 'verdict-of-anubis', faceUp: false }, { id: 'terraforming', faceUp: false }, { id: 'pot-of-extravagance', faceUp: false }, { id: 'primite-lordly-lode', faceUp: false }] },
+  { id: 'm2-ai-torrential-kts', group: G, name: 'Torrential Tribute after Kewl Tune Synchro\'s Synchro Summon (once the Chain has resolved): their board is wiped', run: () => {
+    let p = aiStart({ turn: 3, turnPlayer: 1, me: { spells: [{ id: 'torrential-tribute', faceUp: false }] },
       opp: { hand: ['kewl-tune-synchro', 'ash-blossom-and-joyous-spring', 'effect-veiler'], field: [{ id: 'kewl-tune-cue' }], normalSummonUsed: true, fillDeck: M2 } });
-    expectEq(topEffect(p.s), 'm2-kts', 'the AI activates Kewl Tune Synchro');
-    const atk = p.s.players[1].mmz.filter((u): u is string => !!u).reduce((a, u) => a + originalAtk(p.s, u), 0);
-    p = play(p, 'Verdict of Anubis (Set)', /Yes/);
-    expectContains(gyNames(p.s, 1), 'Kewl Tune Synchro');
-    expectEq(fieldNames(p.s, 1), [], 'board wiped');
-    expectEq(p.s.players[1].lp, 8000 - Math.floor(atk / 2), 'burn');
+    p = passUntil(p, (s) => s.events.some((e) => e.t === 'summon' && e.kind === 'synchro') && legalMoves(s, 0).some((m) => m.label.startsWith('Torrential Tribute (Set)')), 'the Synchro Summon');
+    p = play(p, 'Torrential Tribute (Set)');
+    expectTrue(p.s.events.some((e) => e.t === 'destroy' && e.player === 1), 'their monsters were destroyed');
   } },
   { id: 'm2-ai-ash-kts', group: G, name: 'Ash Blossom on Kewl Tune Synchro (choke point 3): the search AND its Synchro Summon are both negated; the Tuner-only lock does not apply', run: () => {
     let p = aiStart({ turn: 1, turnPlayer: 1, me: { hand: ['ash-blossom-and-joyous-spring'] }, opp: { hand: ['kewl-tune-cue', 'kewl-tune-synchro', ...HT], fillDeck: M2 } });
@@ -128,54 +133,44 @@ export const checks: Check[] = [
     expectEq(p.s.players[1].flags.turnMem['m2:tunerOnly'], undefined, 'no Tuner-only lock (the effect never resolved)');
   } },
   // ------------------------------------------------------------------ interaction on your turn and going second
-  { id: 'm2-ai-ash-droll', group: G, name: 'On your turn the AI Ashes your first search (Terraforming) and uses Droll after your next add', run: () => {
-    let p = start(scenario({ turn: 2, turnPlayer: 0, me: { hand: ['terraforming', 'pot-of-prosperity', 'the-man-with-the-mark'], fillDeck: true }, opp: { hand: ['ash-blossom-and-joyous-spring', 'droll-and-lock-bird', 'kewl-tune-cue'], fillDeck: M2 } }), AI());
-    p = play(p, 'Terraforming:');
+  { id: 'm2-ai-ash-droll', group: G, name: 'On your turn the AI Ashes your first search (Lordly Lode) and uses Droll after your next add (Pot of Prosperity)', run: () => {
+    let p = start(scenario({ turn: 2, turnPlayer: 0, me: { hand: ['primite-lordly-lode', 'pot-of-prosperity'], fillDeck: true }, opp: { hand: ['ash-blossom-and-joyous-spring', 'droll-and-lock-bird', 'kewl-tune-cue'], fillDeck: M2 } }), AI());
+    p = play(p, 'Primite Lordly Lode: Activate');
     expectContains(gyNames(p.s, 1), 'Ash Blossom & Joyous Spring');
-    expectEq(handNames(p.s).includes('Treasures of the Kings'), false, 'search negated');
-    p = play(p, 'Normal Summon The Man with the Mark');
-    p = play(p, 'The Man with the Mark: Normal/Special Summoned', /Temple|Verdict|Treasures/, 'Add it to your hand');
+    expectEq(handNames(p.s).some((n) => n.startsWith('Primite')), false, 'search negated');
+    p = playFirst(p, 'Pot of Prosperity:');
     expectContains(gyNames(p.s, 1), 'Droll & Lock Bird');
     expectTrue(p.s.players[0].flags.noAddFromDeck === true, 'no more adds from the Deck this turn');
   } },
-  { id: 'm2-ai-veiler-man', group: G, name: 'Without Ash, the AI Effect Veilers The Man with the Mark on its trigger (the most valuable on-field effect): no search, and no protection this turn', run: () => {
-    let p = start(scenario({ turn: 2, turnPlayer: 0, me: { hand: ['the-man-with-the-mark'], spells: [{ id: 'treasures-of-the-kings' }], fillDeck: true }, opp: { hand: ['effect-veiler', 'kewl-tune-cue'], fillDeck: M2 } }), AI());
-    p = play(p, 'Normal Summon The Man with the Mark');
-    p = play(p, 'The Man with the Mark: Normal/Special Summoned');
+  { id: 'm2-ai-veiler-castel', group: G, name: 'Without Ash, the AI Effect Veilers your Castel on its effect: nothing is flipped face-down', run: () => {
+    let p = start(scenario({ turn: 2, turnPlayer: 0, me: { field: [{ id: 'castel-the-skyblaster-musketeer', materials: ['gil-garth', 'opticlops'] }], fillDeck: true }, opp: { hand: ['effect-veiler', 'kewl-tune-cue'], field: [{ id: 'kewl-tune-reco' }], fillDeck: M2 } }), AI());
+    p = play(p, 'Castel, the Skyblaster Musketeer: Detach 1', 'Gil Garth', 'Kewl Tune Reco');
     expectContains(gyNames(p.s, 1), 'Effect Veiler');
-    expectFalse(p.s.events.some((e) => e.t === 'toHand' && e.player === 0 && e.from === 'deck'), 'no card added');
+    expectTrue(p.s.players[1].mmz.some((u) => !!u && p.s.cards[u].cardId === 'kewl-tune-reco' && p.s.cards[u].faceUp), 'Reco stays face-up');
   } },
-  { id: 'm2-ai-b2b-response', group: G, name: 'On your turn B2B answers The Man with the Mark\'s trigger: it revives Mix and Synchro Summons; Mix\'s material trigger destroys your monster', run: () => {
-    let p = start(scenario({ turn: 2, turnPlayer: 0, me: { hand: ['the-man-with-the-mark'], field: [{ id: 'angel-trumpeter' }], fillDeck: true }, opp: { hand: ['kewl-tune-reco'], field: [{ id: 'kewl-tune-b2b' }], gy: ['kewl-tune-mix', 'kewl-tune-cue'], fillDeck: M2 } }), AI());
-    p = play(p, 'Normal Summon The Man with the Mark');
-    p = play(p, 'The Man with the Mark: Normal/Special Summoned', /Verdict|Treasures/, 'Add it to your hand');
+  { id: 'm2-ai-b2b-response', group: G, name: 'On your turn B2B answers your Castel\'s effect: it revives Mix and Synchro Summons; Mix\'s material trigger destroys your monster', run: () => {
+    let p = start(scenario({ turn: 2, turnPlayer: 0, me: { field: [{ id: 'castel-the-skyblaster-musketeer', materials: ['gil-garth', 'opticlops'] }, { id: 'gemini-elf' }], fillDeck: true }, opp: { hand: ['kewl-tune-reco'], field: [{ id: 'kewl-tune-b2b' }], gy: ['kewl-tune-mix', 'kewl-tune-cue'], fillDeck: M2 } }), AI());
+    p = playFirst(p, 'Castel, the Skyblaster Musketeer: Detach 1');
     expectTrue(p.s.events.some((e) => e.t === 'activate' && e.effectId === 'm2-b2b-revive'), 'B2B responded');
     expectTrue(fieldNames(p.s, 1).length >= 2, `a Synchro was made (${fieldNames(p.s, 1).join(', ')})`);
     expectTrue(fieldNames(p.s, 0).length < 2, 'one of your monsters was destroyed');
   } },
-  { id: 'm2-ai-going-second-boarder', group: G, name: 'Going second into Inspector Boarder: the AI negates it first (Impermanence from the hand), then combos', run: () => {
-    const p = aiStart({ turn: 2, turnPlayer: 1, me: { field: [{ id: 'inspector-boarder' }] }, opp: { hand: ['infinite-impermanence', 'kewl-tune-cue', 'kewl-tune-synchro', 'ash-blossom-and-joyous-spring', 'effect-veiler', 'droll-and-lock-bird'], fillDeck: M2 } });
-    const imp = p.s.events.findIndex((e) => e.t === 'activate' && e.effectId === 'imperm');
-    const firstMonsterEff = p.s.events.findIndex((e) => e.t === 'activate' && e.player === 1 && e.effectId.startsWith('m2-'));
-    expectTrue(imp >= 0 && (firstMonsterEff < 0 || imp < firstMonsterEff), 'Impermanence first');
-    expectTrue(fieldNames(p.s, 1).some((n) => n !== 'Kewl Tune Cue'), `a Synchro on board (${fieldNames(p.s, 1).join(', ')})`);
-  } },
-  { id: 'm2-ai-harpies-first', group: G, name: 'Going second with Harpie\'s Feather Duster (sided in vs Odion): it clears your Set Traps before the combo', run: () => {
-    const p = aiStart({ turn: 2, turnPlayer: 1, me: { spells: [{ id: 'dominus-purge', faceUp: false }, { id: 'solemn-warning', faceUp: false }, { id: 'dominus-impulse', faceUp: false }] }, opp: { hand: ['harpies-feather-duster', 'kewl-tune-cue', 'ash-blossom-and-joyous-spring', 'effect-veiler', 'droll-and-lock-bird'], fillDeck: M2 } });
+  { id: 'm2-ai-harpies-first', group: G, name: 'Going second with Harpie\'s Feather Duster: it clears your Set Traps before the combo', run: () => {
+    const p = aiStart({ turn: 2, turnPlayer: 1, me: { spells: [{ id: 'torrential-tribute', faceUp: false }, { id: 'bottomless-trap-hole', faceUp: false }, { id: 'ring-of-destruction', faceUp: false }] }, opp: { hand: ['harpies-feather-duster', 'kewl-tune-cue', 'ash-blossom-and-joyous-spring', 'effect-veiler', 'droll-and-lock-bird'], fillDeck: M2 } });
     expectEq(stNames(p.s, 0), [], 'your Set cards were destroyed');
     expectTrue(p.s.events.findIndex((e) => e.t === 'activate' && e.effectId === 'harpies') < p.s.events.findIndex((e) => e.t === 'summon' && e.player === 1), 'Harpie\'s before the first Summon');
   } },
   // ------------------------------------------------------------------ side plan and a full AI-vs-AI duel
-  { id: 'm2-ai-side-plan', group: G, name: 'Side plan vs Odion: Harpie\'s + 2 Lightning Storm going second, Counter Traps going first; the sided deck stays 40 cards', run: () => {
-    const g2 = sidePlan('odion', { goingFirst: false });
+  { id: 'm2-ai-side-plan', group: G, name: 'Side plan (vs a Trap deck): Harpie\'s + 2 Lightning Storm going second, Counter Traps going first; the sided deck stays 40 cards', run: () => {
+    const g2 = sidePlan('primite', { goingFirst: false });
     expectContains(g2.in.map((x) => x.card), 'harpies-feather-duster');
     expectEq(Object.values(g2.deck.main).reduce((a, b) => a + b, 0), 40, 'main deck size');
-    const g1 = sidePlan('odion', { goingFirst: true });
+    const g1 = sidePlan('primite', { goingFirst: true });
     expectContains(g1.in.map((x) => x.card), 'solemn-judgment');
     expectEq(Object.values(g1.deck.main).reduce((a, b) => a + b, 0), 40, 'main deck size');
   } },
-  { id: 'm2-ai-full-duel', group: G, name: 'A full duel M2 AI vs the baseline Odion AI runs without stalling and is deterministic', run: () => {
-    const mk = () => createGame({ seed: 4242, decks: [{ main: expandDeck(ODION_DECK.main), extra: expandDeck(ODION_DECK.extra) }, { main: expandDeck(M2.main), extra: expandDeck(M2.extra) }], first: 1 });
+  { id: 'm2-ai-full-duel', group: G, name: 'A full duel M2 AI vs the baseline Primite Traps AI runs without stalling and is deterministic', run: () => {
+    const mk = () => createGame({ seed: 4242, decks: [{ main: expandDeck(PRIMITE_TRAPS_DECK.main), extra: expandDeck(PRIMITE_TRAPS_DECK.extra) }, { main: expandDeck(M2.main), extra: expandDeck(M2.extra) }], first: 1 });
     const a = runAI(mk(), { 0: baselineAI, 1: kewlTuneAI }, 1500);
     const b = runAI(mk(), { 0: baselineAI, 1: kewlTuneAI }, 1500);
     expectTrue(a.turn >= 3 || !!a.result, `the duel progressed (turn ${a.turn})`);

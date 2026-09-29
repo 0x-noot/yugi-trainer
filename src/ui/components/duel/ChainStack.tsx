@@ -15,12 +15,12 @@ function LinkRow(props: { link: ChainLink; n: number; status?: 'resolved' | 'neg
     <li className={`relative flex items-start gap-2.5 rounded-xl p-2 ${resolving ? 'fx-resolve-out' : 'fx-link-in'} ${props.top && !resolving ? 'bg-white/[0.06] shadow-[0_0_0_1px_var(--hairline-strong)]' : 'bg-white/[0.03]'}`}
       style={resolving ? { animationDelay: `calc(${props.delay ?? 0}ms * var(--fx))` } : undefined}
       onAnimationEnd={(e) => { if (resolving && e.target === e.currentTarget && e.animationName !== 'fx-link-in') props.onGone?.(); }}>
-      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-num text-sm ${negated ? 'bg-rose-500/20 text-rose-200' : 'bg-gold-400/20 text-gold-200 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.5)]'}`} aria-label={`Chain Link ${props.n}`}>{props.n}</span>
+      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-num text-sm ${negated ? 'bg-rose-500/20 text-rose-200' : 'bg-ore-400/20 text-ore-200 shadow-[0_0_0_1px_rgb(var(--ore-400)/0.5)]'}`} aria-label={`Chain Link ${props.n}`}>{props.n}</span>
       {props.onInspect ? <button type="button" className="shrink-0" onClick={() => props.onInspect?.(l.cardId)} aria-label={`Read ${d.name}`}><CardTile cardId={l.cardId} size="xs" static className={negated ? 'card-negated' : ''} /></button> : <span className="shrink-0"><CardTile cardId={l.cardId} size="xs" static className={negated ? 'card-negated' : ''} /></span>}
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={`truncate font-display text-sm leading-tight ${negated ? 'text-ink-400 line-through decoration-rose-400/70' : 'text-ink-100'}`}>{d.name}</span>
-          <span className={`rounded-full px-1.5 py-px text-[0.625rem] font-bold uppercase tracking-wider ${mine ? 'bg-lapis-500/15 text-lapis-200' : 'bg-carnelian-500/15 text-carnelian-200'}`}>{mine ? 'You' : 'Opp'}</span>
+          <span className={`rounded-full px-1.5 py-px text-[0.625rem] font-bold uppercase tracking-wider ${mine ? 'bg-arcane-500/15 text-arcane-200' : 'bg-rival-500/15 text-rival-200'}`}>{mine ? 'You' : 'Opp'}</span>
           {l.cardActivation && <span className="text-[0.625rem] font-semibold uppercase tracking-wider text-ink-400">{l.fromZone === 'hand' ? 'from hand' : 'card'}</span>}
         </div>
         {!props.compact && <div className={`mt-0.5 line-clamp-2 text-xs leading-snug ${negated ? 'text-ink-400' : 'text-ink-300'}`}>{l.label}</div>}
@@ -50,7 +50,7 @@ export function ChainStack(props: { state: GameState; fx?: FxFrame; onInspect?: 
   return (
     <section aria-label="Chain" className={`space-y-2 ${props.className ?? ''}`}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2"><Icon name="chain" size={16} className="text-gold-300" /><span className="text-xs font-bold uppercase tracking-[0.14em] text-ink-200">Chain{s.chain.length ? ` · ${s.chain.length}` : ''}</span></div>
+        <div className="flex items-center gap-2"><Icon name="chain" size={16} className="text-ore-300" /><span className="text-xs font-bold uppercase tracking-[0.14em] text-ink-200">Chain{s.chain.length ? ` · ${s.chain.length}` : ''}</span></div>
         <span className="text-2xs text-ink-400">resolves top → bottom</span>
       </div>
       <ol className="space-y-1.5">

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MATCHUPS } from '../../content';
+import { MATCHUP_SETUPS } from '../../content/matchups';
+import { setupSide } from '../../puzzles/board';
+import { scenario } from '../../engine/scenario';
 import type { LineStep, MatchupEntry, MatchupId } from '../../content/types';
-import { opponentModule, moduleLines, moduleSidePlan, practiceReview, practiceState, safePolicy, SETUPS, type PracticeSetup } from '../../tutorials/matchupPractice';
+import { opponentModule, moduleLines, moduleSidePlan, practiceReview, practiceSpec, safePolicy, SETUPS } from '../../tutorials/matchupPractice';
 import { getCard, hasCard } from '../../cards';
 import { step as engineStep, answer as engineAnswer, settle } from '../../engine/driver';
 import type { Command, GameState } from '../../engine/types';
@@ -36,11 +39,11 @@ export default function MatchupLab(props: { id?: string }) {
             <CardArt cardId={artOf(x.id)} className="absolute inset-y-0 right-0 h-full w-[55%] transition-transform duration-500 ease-out group-hover:scale-[1.04]" opacity={0.45} />
             <div className="tile-scrim absolute inset-0" />
             <div className="relative flex h-full flex-col">
-              <div className="flex items-center gap-2"><span className="font-num text-sm text-ink-400">{x.id}</span><span className={x.fidelity === 'full' ? 'chip-lapis chip-sm' : 'chip chip-sm'} title={x.fidelity === 'full' ? 'Real card effects + line AI' : 'Real card data + scripted events'}>{x.fidelity === 'full' ? 'Full' : 'Lite'}</span></div>
+              <div className="flex items-center gap-2"><span className="font-num text-sm text-ink-400">{x.id}</span><span className={x.fidelity === 'full' ? 'chip-arcane chip-sm' : 'chip chip-sm'} title={x.fidelity === 'full' ? 'Real card effects + line AI' : 'Real card data + scripted events'}>{x.fidelity === 'full' ? 'Full' : 'Lite'}</span></div>
               <div className="mt-1.5 max-w-[80%] font-display text-lg leading-tight text-ink-100">{x.name}</div>
               <div className="mt-auto pt-3">
-                <div className="flex items-center gap-2"><Track value={x.fieldShare / maxShare} tone="gold" className="flex-1" label={`${x.name} field share`} /><span className="text-xs tabular-nums text-ink-300">{pct(x.fieldShare)}</span></div>
-                <div className="mt-1.5 flex gap-2 text-2xs font-semibold">{studied.includes(x.id) && <span className="inline-flex items-center gap-1 text-emerald-300"><Icon name="check" size={12} />studied</span>}{practiced.includes(x.id) && <span className="inline-flex items-center gap-1 text-gold-300"><Icon name="star" size={12} />practiced</span>}</div>
+                <div className="flex items-center gap-2"><Track value={x.fieldShare / maxShare} tone="ore" className="flex-1" label={`${x.name} field share`} /><span className="text-xs tabular-nums text-ink-300">{pct(x.fieldShare)}</span></div>
+                <div className="mt-1.5 flex gap-2 text-2xs font-semibold">{studied.includes(x.id) && <span className="inline-flex items-center gap-1 text-emerald-300"><Icon name="check" size={12} />studied</span>}{practiced.includes(x.id) && <span className="inline-flex items-center gap-1 text-ore-300"><Icon name="star" size={12} />practiced</span>}</div>
               </div>
             </div>
           </a>
@@ -60,7 +63,7 @@ function MatchupPage(props: { m: MatchupEntry }) {
     <div className="space-y-5">
       <BackLink to="matchups" label="Matchup Lab" />
       <PageHeader eyebrow={`${m.id} · ${pct(m.fieldShare)} of the field · ${pct(m.topCutShare)} of top cuts`} title={m.name} art={artOf(m.id)} compact>
-        <div className="mt-2 flex flex-wrap gap-1.5"><span className={full ? 'chip-lapis chip-sm' : 'chip chip-sm'}>{full ? 'Full: real card effects + line AI' : 'Lite: real data + scripted events'}</span></div>
+        <div className="mt-2 flex flex-wrap gap-1.5"><span className={full ? 'chip-arcane chip-sm' : 'chip chip-sm'}>{full ? 'Full: real card effects + line AI' : 'Lite: real data + scripted events'}</span></div>
         <div className="mt-3 max-w-2xl space-y-1.5 text-base leading-relaxed text-ink-200">{m.identity.map((x, i) => <p key={i}>{x}</p>)}</div>
         <div className="mt-3 text-xs text-ink-400">Representative list: {m.representative.placement}, {m.representative.event} ({m.representative.date})</div>
         {extraRoute('duel') && (
@@ -73,7 +76,7 @@ function MatchupPage(props: { m: MatchupEntry }) {
       <Segmented label="Section" scroll value={tab} onChange={setTab} options={[{ value: 'overview', label: 'Choke points' }, { value: 'lines', label: 'Their lines' }, { value: 'plan', label: 'Your plan' }, { value: 'side', label: 'Side deck' }, { value: 'practice', label: <><Icon name="play" size={12} />Practice their turn</> }]} />
       {tab === 'overview' && (
         <div className="space-y-3">
-          {m.chokePoints.map((c, i) => <div key={i} className="panel rise p-5" style={{ ['--i' as string]: i }}><div className="flex items-start gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold-400/15 font-num text-sm text-gold-200">{i + 1}</span><div className="min-w-0"><div className="font-display text-lg leading-snug text-ink-100">{c.step}</div><div className="mt-1 text-sm leading-relaxed text-ink-300">{c.why}</div></div></div><div className="mt-3 space-y-1.5">{c.odionAnswers.map((a, j) => <div key={j} className="flex gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm"><Icon name="shield" size={16} className="mt-0.5 shrink-0 text-emerald-300" /><span><span className="font-semibold text-emerald-200">{a.card}</span> <span className="text-ink-200">— {a.how}</span></span></div>)}</div><div className="mt-2 text-xs text-ink-400">If they play through it: {c.playThrough}</div></div>)}
+          {m.chokePoints.map((c, i) => <div key={i} className="panel rise p-5" style={{ ['--i' as string]: i }}><div className="flex items-start gap-3"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ore-400/15 font-num text-sm text-ore-200">{i + 1}</span><div className="min-w-0"><div className="font-display text-lg leading-snug text-ink-100">{c.step}</div><div className="mt-1 text-sm leading-relaxed text-ink-300">{c.why}</div></div></div><div className="mt-3 space-y-1.5">{c.answers.map((a, j) => <div key={j} className="flex gap-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-sm"><Icon name="shield" size={16} className="mt-0.5 shrink-0 text-emerald-300" /><span><span className="font-semibold text-emerald-200">{a.card}</span> <span className="text-ink-200">— {a.how}</span></span></div>)}</div><div className="mt-2 text-xs text-ink-400">If they play through it: {c.playThrough}</div></div>)}
           {m.dangerCards.length > 0 && <div className="panel p-5"><div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-rose-300"><Icon name="alert" size={14} />Danger cards</div><div className="mt-2 space-y-1.5">{m.dangerCards.map((d, i) => <div key={i} className="text-sm leading-relaxed"><span className="font-semibold text-rose-200">{d.card}</span> <span className="text-ink-300">— {d.why}</span></div>)}</div></div>}
           <SourcesLine sources={m.sources} />
         </div>
@@ -86,8 +89,13 @@ function MatchupPage(props: { m: MatchupEntry }) {
       )}
       {tab === 'plan' && (
         <div className="grid gap-3 lg:grid-cols-2">
-          <div className="panel p-5"><div className="eyebrow">Going first</div><div className="mt-2 text-sm font-semibold text-ink-100">Set</div><CardRow names={m.odionGoingFirst.set} size="sm" /><div className="mt-2 text-sm font-semibold text-ink-100">Hold</div><CardRow names={m.odionGoingFirst.hold} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-200">{m.odionGoingFirst.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
-          <div className="panel p-5"><div className="eyebrow">Going second</div><div className="mt-2 text-sm font-semibold text-ink-100">Hand trap targets</div><ul className="list-disc pl-5 text-sm text-ink-200">{m.odionGoingSecond.handTrapTargets.map((x, i) => <li key={i}>{x}</li>)}</ul><div className="mt-2 text-sm font-semibold text-ink-100">Breakers</div><CardRow names={m.odionGoingSecond.breakers} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-200">{m.odionGoingSecond.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+          <div className="panel p-5"><div className="eyebrow">Going first</div><div className="mt-2 text-sm font-semibold text-ink-100">Set</div><CardRow names={m.goingFirst.set} size="sm" /><div className="mt-2 text-sm font-semibold text-ink-100">Hold</div><CardRow names={m.goingFirst.hold} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-200">{m.goingFirst.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+          <div className="panel p-5"><div className="eyebrow">Going second</div><div className="mt-2 text-sm font-semibold text-ink-100">Hand trap targets</div><ul className="list-disc pl-5 text-sm text-ink-200">{m.goingSecond.handTrapTargets.map((x, i) => <li key={i}>{x}</li>)}</ul><div className="mt-2 text-sm font-semibold text-ink-100">Breakers</div><CardRow names={m.goingSecond.breakers} size="sm" /><ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-ink-200">{m.goingSecond.plan.map((x, i) => <li key={i}>{x}</li>)}</ol></div>
+          {m.saveRemoval?.length ? (
+            <div className="panel p-5 lg:col-span-2"><div className="eyebrow">Save your removal for</div><p className="mt-1 text-sm text-ink-300">Your removal is limited (Drillbeam, Book of Moon, Dark Ruler No More, Bottomless). Keep it for their real threat, not the first monster they play.</p>
+              <div className="mt-3 space-y-1.5">{m.saveRemoval.map((x, i) => <div key={i} className="flex gap-2 rounded-xl bg-ore-400/10 px-3 py-2 text-sm"><Icon name="target" size={16} className="mt-0.5 shrink-0 text-ore-300" /><span>{idOfName(x.card) ? <a className="font-semibold text-ore-200 underline decoration-dotted underline-offset-4" href={href('library', { id: idOfName(x.card)! })}>{x.card}</a> : <span className="font-semibold text-ore-200">{x.card}</span>} <span className="text-ink-200">— {x.why}</span></span></div>)}</div>
+            </div>
+          ) : null}
         </div>
       )}
       {tab === 'side' && (
@@ -109,7 +117,7 @@ function Steps(props: { steps: LineStep[] }) {
         <li key={s.n} className="rounded-xl bg-white/[0.03] p-3 text-sm shadow-[0_0_0_1px_var(--hairline)]">
           <div className="flex flex-wrap items-center gap-1.5"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.07] font-num text-xs text-ink-200">{s.n}</span>{s.card && idOfName(s.card) && <a className="font-semibold text-ink-100 underline decoration-dotted underline-offset-4" href={href('library', { id: idOfName(s.card)! })}>{s.card}</a>}{!s.chainable && <span className="chip-warn chip-sm">no Chain</span>}{s.tags.slice(0, 4).map((t) => <span key={t} className="chip chip-sm">{t}</span>)}{s.ssCount !== undefined && <span className="text-2xs text-ink-400">SS {s.ssCount}</span>}</div>
           <div className="mt-1 text-ink-100">{s.action}</div>
-          {s.odionAnswers?.length ? <div className="mt-1 text-emerald-200">Your answers: {s.odionAnswers.map((a) => `${a.card} (${a.how})`).join(' · ')}</div> : null}
+          {s.answers?.length ? <div className="mt-1 text-emerald-200">Your answers: {s.answers.map((a) => `${a.card} (${a.how})`).join(' · ')}</div> : null}
           {s.ifStopped && <div className="mt-1 text-ink-300">If stopped: {s.ifStopped}</div>}
           {s.note && <div className="mt-1 text-xs text-ink-400">{s.note}</div>}
         </li>
@@ -118,10 +126,23 @@ function Steps(props: { steps: LineStep[] }) {
   );
 }
 
+/** Your side of the practice board: this matchup's recommended going-first board (MATCHUP_SETUPS) or a generic setup. */
+interface LabSetup { id: string; title: string; desc: string }
+function labSetups(m: MatchupEntry): LabSetup[] {
+  const own = MATCHUP_SETUPS[m.id];
+  return [{ id: 'matchup', title: 'Your board', desc: own.desc }, ...SETUPS.map((x) => ({ id: x.id, title: x.title, desc: x.desc }))];
+}
+function labState(m: MatchupEntry, setupId: string, lineId: string | undefined, seed: number): GameState {
+  const generic = SETUPS.find((x) => x.id === setupId) ?? SETUPS[0];
+  const spec = practiceSpec(m.id, generic, lineId, seed);
+  return scenario(setupId === 'matchup' ? { ...spec, me: setupSide(MATCHUP_SETUPS[m.id].you) } : spec);
+}
+
 function Practice(props: { m: MatchupEntry }) {
   const { m } = props;
   const mod = useMemo(() => opponentModule(m.id), [m.id]);
-  const [setup, setSetup] = useState<PracticeSetup>(SETUPS[0]);
+  const setups = useMemo(() => labSetups(m), [m]);
+  const [setup, setSetup] = useState<LabSetup>(setups[0]);
   const [lineId, setLineId] = useState(m.lines[0]?.id);
   const [run, setRun] = useState(0);
   if (m.fidelity !== 'full') return <EmptyState icon="swords" title="Play this deck in Duel Mode" body={`${m.name} is a Lite deck: real card data with simplified effects, and a scripted AI that builds its typical board and breaks yours. "Practice their turn" is for the Full decks (M1–M3); duel ${m.id} instead, and drill its gotchas in the Gym.`} action={<div className="flex flex-wrap justify-center gap-2"><a className="btn-primary" href={href('duel', { opp: m.id })}>Duel this deck</a><a className="btn-ghost" href={href('gym')}>Open the Gym</a></div>} />;
@@ -131,26 +152,26 @@ function Practice(props: { m: MatchupEntry }) {
     <div className="space-y-3">
       <div className="panel p-5">
         <div className="eyebrow">Practice their turn</div>
-        <p className="mt-1 text-sm leading-relaxed text-ink-300">Their AI plays its line from a hand built around the starters you pick; you hold a real Odion setup and answer on their turn. {mod.notes}</p>
+        <p className="mt-1 text-sm leading-relaxed text-ink-300">Their AI plays its line from a hand built around the starters you pick; you hold a Primite Traps board and answer on their turn. {mod.notes}</p>
         <div className="label mt-4">Your setup</div>
-        <div className="mt-1.5"><Segmented label="Your setup" value={setup.id} onChange={(v) => { setSetup(SETUPS.find((x) => x.id === v)!); setRun((r) => r + 1); }} options={SETUPS.map((x) => ({ value: x.id, label: x.title, title: x.desc }))} /></div>
+        <div className="mt-1.5"><Segmented label="Your setup" scroll value={setup.id} onChange={(v) => { setSetup(setups.find((x) => x.id === v)!); setRun((r) => r + 1); }} options={setups.map((x) => ({ value: x.id, label: x.title, title: x.desc }))} /></div>
         <div className="label mt-3">Their line</div>
-        <div className="mt-1.5"><Segmented label="Their line" tone="gold" size="sm" value={lineId ?? ''} onChange={(v) => { setLineId(v); setRun((r) => r + 1); }} options={m.lines.map((l) => ({ value: l.id, label: l.name }))} /></div>
+        <div className="mt-1.5"><Segmented label="Their line" tone="ore" size="sm" scroll value={lineId ?? ''} onChange={(v) => { setLineId(v); setRun((r) => r + 1); }} options={m.lines.map((l) => ({ value: l.id, label: l.name }))} /></div>
         <div className="mt-3 text-xs text-ink-400">{setup.desc}</div>
         {aiLines.length > 0 && <div className="mt-2 text-xs text-ink-400">The AI knows: {aiLines.map((l) => l.name).join(' · ')}</div>}
       </div>
-      <PracticeTable key={`${setup.id}:${lineId}:${run}`} m={m} setup={setup} lineId={lineId} onRestart={() => setRun((r) => r + 1)} />
+      <PracticeTable key={`${setup.id}:${lineId}:${run}`} m={m} setupId={setup.id} lineId={lineId} onRestart={() => setRun((r) => r + 1)} />
     </div>
   );
 }
 
-function PracticeTable(props: { m: MatchupEntry; setup: PracticeSetup; lineId?: string; onRestart: () => void }) {
+function PracticeTable(props: { m: MatchupEntry; setupId: string; lineId?: string; onRestart: () => void }) {
   const { m } = props;
   const mod = opponentModule(m.id)!;
   const policy = useMemo(() => safePolicy(mod), [mod]);
   const update = useStore((s) => s.update);
   const [error, setError] = useState<string | null>(null);
-  const [state, setState] = useState<GameState>(() => { try { return settle(practiceState(m.id, props.setup, props.lineId, 5 + Math.floor(Math.random() * 1000)), policy); } catch (e) { setTimeout(() => setError(String(e)), 0); return practiceState(m.id, props.setup, props.lineId); } });
+  const [state, setState] = useState<GameState>(() => { try { return settle(labState(m, props.setupId, props.lineId, 5 + Math.floor(Math.random() * 1000)), policy); } catch (e) { setTimeout(() => setError(String(e)), 0); return labState(m, props.setupId, props.lineId, 5); } });
   const [history, setHistory] = useState<GameState[]>([]);
   const ref = useRef(state); ref.current = state;
   const guard = (f: () => GameState) => { try { const next = f(); if (!next.lastError) setHistory((h) => [...h.slice(-40), ref.current]); setState(next); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } };
@@ -178,7 +199,7 @@ function PracticeTable(props: { m: MatchupEntry; setup: PracticeSetup; lineId?: 
 }
 
 const cardName = (x: string) => (hasCard(x) ? getCard(x).name : x);
-/** The opponent AI's own games 2–3 side plan against Odion (Full decks, when the module exposes it). */
+/** The opponent AI's own games 2–3 side plan against Primite Traps (Full decks, when the module exposes it). */
 function AiSidePlan(props: { m: MatchupEntry }) {
   const plan = useMemo(() => moduleSidePlan(opponentModule(props.m.id)), [props.m.id]);
   if (!plan) return null;

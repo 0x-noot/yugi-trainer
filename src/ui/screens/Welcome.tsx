@@ -11,7 +11,7 @@ import { Icon, Mark } from '../components/Icon';
 import { getCard } from '../../cards';
 import { InspectModal } from '../components/GameTable';
 
-const AVATARS = ['apophis-the-serpent', 'the-man-with-the-mark', 'divine-serpent-apophis', 'apophis-the-swamp-deity', 'primite-dragon-ether-beryl', 'angel-trumpeter', 'inspector-boarder', 'anubis-the-last-judge', 'merciless-scorpion-of-serket', 'evolzar-lars', 'ancient-fairy-life-dragon', 'gemini-elf'];
+const AVATARS = ['dark-magician', 'odd-eyes-arc-pendulum-dragon', 'gemini-elf', 'gil-garth', 'la-jinn-the-mystical-genie-of-the-lamp', 'opticlops', 'eldlich-the-golden-lord', 'number-41-bagooska-the-terribly-tired-tapir', 'odd-eyes-absolute-dragon', 'ash-blossom-and-joyous-spring', 'sp-little-knight', 'paleozoic-olenoides'];
 
 export default function Welcome(props: { force?: boolean; step?: number }) {
   const prof = activeProfile();
@@ -22,7 +22,7 @@ export default function Welcome(props: { force?: boolean; step?: number }) {
 }
 
 function Fan() {
-  const cards = ['treasures-of-the-kings', 'divine-serpent-apophis', 'the-man-with-the-mark'];
+  const cards = ['primite-lordly-lode', 'odd-eyes-arc-pendulum-dragon', 'storming-mirror-force'];
   return (
     <div className="relative mx-auto h-44 w-60 sm:h-56 sm:w-72" aria-hidden>
       {cards.map((c, i) => (
@@ -44,13 +44,14 @@ function ProfileSetup(props: { existing?: boolean }) {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <section className="panel-strong relative overflow-hidden rise">
-        <CardArt cardId="divine-serpent-apophis" className="absolute inset-0 h-full w-full" opacity={0.18} />
+        <CardArt cardId="odd-eyes-arc-pendulum-dragon" className="absolute inset-0 h-full w-full" opacity={0.18} />
         <div className="absolute inset-0 bg-gradient-to-b from-base-700/40 via-base-700/80 to-base-700" />
         <div className="relative grid items-center gap-6 p-6 sm:p-10 md:grid-cols-[1fr_auto]">
           <div>
             <div className="flex items-center gap-3"><Mark size={44} /><span className="eyebrow">Duel Flight School</span></div>
             <h1 className="mt-4 font-display text-[2.25rem] leading-[1.05] text-ink-100 sm:text-5xl">{profiles.length ? 'Who is flying today?' : 'Welcome, pilot.'}</h1>
-            <p className="mt-3 max-w-md text-base text-ink-200">From returning player to locals-ready with Primite Odion — one guided flight at a time, on a real rules engine that explains every move.</p>
+            <p className="mt-3 max-w-md text-base text-ink-200">From returning player to your first locals with Primite Traps, a casual trap deck built from cards you own. One guided flight at a time, on a real rules engine that explains every move.</p>
+            <p className="mt-2 max-w-md text-sm text-ink-300">Honest forecast: this is a homebrew for learning and for fun at locals, not a meta deck. It will lose often to the top decks, and every loss is a lesson the app can replay.</p>
             <ul className="mt-4 space-y-1.5 text-sm text-ink-300">
               {['Your progress stays in this browser. Nothing is uploaded.', 'Several pilots can share one device.', 'About 10 minutes a day is enough.'].map((t) => <li key={t} className="flex items-center gap-2"><Icon name="check" size={15} className="text-emerald-300" />{t}</li>)}
             </ul>
@@ -67,7 +68,7 @@ function ProfileSetup(props: { existing?: boolean }) {
               <Icon name="chevron-right" className="text-ink-500" />
             </button>
           ))}
-          <button onClick={() => setCreating(true)} className="rise flex min-h-[6rem] items-center justify-center gap-2 rounded-2xl text-base font-medium text-lapis-300 shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-colors hover:bg-white/[0.04]" style={{ ['--i' as string]: profiles.length }}><Icon name="plus" />New pilot</button>
+          <button onClick={() => setCreating(true)} className="rise flex min-h-[6rem] items-center justify-center gap-2 rounded-2xl text-base font-medium text-arcane-300 shadow-[inset_0_0_0_1.5px_var(--hairline-strong)] transition-colors hover:bg-white/[0.04]" style={{ ['--i' as string]: profiles.length }}><Icon name="plus" />New pilot</button>
         </div>
       )}
       {creating && (
@@ -75,10 +76,10 @@ function ProfileSetup(props: { existing?: boolean }) {
           <label className="block"><span className="label">Your name</span><input autoFocus className="input mt-2" placeholder="e.g. Noot" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} /></label>
           <fieldset>
             <legend className="label">Pick your avatar</legend>
-            <div className="mt-2 grid grid-cols-6 gap-2 sm:grid-cols-12">{AVATARS.map((a) => <div key={a} className="relative"><CardTile cardId={a} size="sm" className="!w-full" selected={avatar === a} onClick={() => { setAvatar(a); play('select'); }} ariaLabel={`Avatar: ${getCard(a).name}`} />{avatar === a && <span className="pop pointer-events-none absolute -right-1 -top-1 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-lapis-500 text-on-accent"><Icon name="check" size={12} strokeWidth={2.6} /></span>}</div>)}</div>
+            <div className="mt-2 grid grid-cols-6 gap-2 sm:grid-cols-12">{AVATARS.map((a) => <div key={a} className="relative"><CardTile cardId={a} size="sm" className="!w-full" selected={avatar === a} onClick={() => { setAvatar(a); play('select'); }} ariaLabel={`Avatar: ${getCard(a).name}`} />{avatar === a && <span className="pop pointer-events-none absolute -right-1 -top-1 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-arcane-500 text-on-accent"><Icon name="check" size={12} strokeWidth={2.6} /></span>}</div>)}</div>
           </fieldset>
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" className="btn-gold" disabled={busy}>Create pilot<Icon name="arrow-right" size={16} /></button>
+            <button type="submit" className="btn-ore" disabled={busy}>Create pilot<Icon name="arrow-right" size={16} /></button>
             {profiles.length > 0 && <button type="button" className="btn-ghost" onClick={() => setCreating(false)}>Back</button>}
             {props.existing && <button type="button" className="btn-quiet" onClick={() => navigate('home')}>Home</button>}
           </div>
@@ -104,7 +105,7 @@ function Orientation(props: { step?: number }) {
   useEffect(() => { setDone(new Set()); window.scrollTo({ top: 0, behavior: 'smooth' }); }, [i]);
   const finish = () => { update((p) => { p.onboarded = true; p.onboardingStep = 0; }); markOnboardedLocal(); awardBadge('wings'); play('complete'); navigate('lesson', { id: 'gs-turn' }); };
   if (!path) {
-    const opts: [string, string, string, string][] = [['zero', 'Nothing at all', 'Never played a trading card game. Start from "what is a card game".', 'gemini-elf'], ['some', 'Some card games', 'I know turns, decks and life points, but not Yu-Gi-Oh!.', 'the-man-with-the-mark'], ['returning', 'Returning player', 'I played years ago (pre-Synchro). Show me the deck and the app, then what changed.', 'divine-serpent-apophis']];
+    const opts: [string, string, string, string][] = [['zero', 'Nothing at all', 'Never played a trading card game. Start from "what is a card game".', 'gemini-elf'], ['some', 'Some card games', 'I know turns, decks and life points, but not Yu-Gi-Oh!.', 'dark-magician'], ['returning', 'Returning player', 'I played years ago (pre-Synchro). Show me the deck and the app, then what changed.', 'odd-eyes-arc-pendulum-dragon']];
     return (
       <div className="mx-auto max-w-4xl space-y-6">
         <header className="rise text-center">
@@ -117,7 +118,7 @@ function Orientation(props: { step?: number }) {
             <button key={k} onClick={() => { update((p) => { p.path = k as 'zero'; }); play('ui'); }} className="tile group rise flex min-h-[15rem] flex-col justify-end p-5" style={{ ['--i' as string]: j + 1 }}>
               <CardArt cardId={art} className="absolute inset-0 h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.04]" opacity={0.55} />
               <div className="absolute inset-0 bg-gradient-to-t from-base-800 via-base-800/85 to-base-800/10" />
-              <div className="relative"><div className="font-display text-2xl text-ink-100">{t}</div><div className="mt-1 text-sm leading-snug text-ink-300">{d}</div><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-lapis-300">Choose<Icon name="arrow-right" size={15} /></span></div>
+              <div className="relative"><div className="font-display text-2xl text-ink-100">{t}</div><div className="mt-1 text-sm leading-snug text-ink-300">{d}</div><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-arcane-300">Choose<Icon name="arrow-right" size={15} /></span></div>
             </button>
           ))}
         </div>
@@ -130,7 +131,7 @@ function Orientation(props: { step?: number }) {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <div className="flex items-center gap-3" aria-label={`Page ${i + 1} of ${pages.length}`}>
-        <ol className="flex flex-1 gap-1.5">{pages.map((p, k) => <li key={p.id} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${k < i ? 'bg-gold-400' : k === i ? 'bg-gold-300' : 'bg-white/[0.1]'}`} title={p.title} />)}</ol>
+        <ol className="flex flex-1 gap-1.5">{pages.map((p, k) => <li key={p.id} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${k < i ? 'bg-ore-400' : k === i ? 'bg-ore-300' : 'bg-white/[0.1]'}`} title={p.title} />)}</ol>
         <span className="shrink-0 text-xs tabular-nums text-ink-400">{i + 1}/{pages.length} · ~{left} of {total} min left</span>
       </div>
       <section key={page.id} className="panel-strong relative overflow-hidden pop">
@@ -144,7 +145,7 @@ function Orientation(props: { step?: number }) {
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn-quiet btn-sm" onClick={finish}>Skip to Ground School</button>
           {i > 0 && <button className="btn-ghost" onClick={() => { setI(i - 1); update((p) => { p.onboardingStep = i - 1; }); }}><Icon name="arrow-left" size={16} />Back</button>}
-          {i < pages.length - 1 ? <button className="btn-primary" disabled={!ready} onClick={() => { setI(i + 1); update((p) => { p.onboardingStep = i + 1; }); play('good'); }}>Next<Icon name="arrow-right" size={16} /></button> : <button className="btn-gold" disabled={!ready} onClick={finish}><Icon name="sparkle" size={16} />Earn your wings</button>}
+          {i < pages.length - 1 ? <button className="btn-primary" disabled={!ready} onClick={() => { setI(i + 1); update((p) => { p.onboardingStep = i + 1; }); play('good'); }}>Next<Icon name="arrow-right" size={16} /></button> : <button className="btn-ore" disabled={!ready} onClick={finish}><Icon name="sparkle" size={16} />Earn your wings</button>}
         </div>
       </div>
       {inspect && <InspectModal cardId={inspect} onClose={() => setInspect(null)} />}

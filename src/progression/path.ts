@@ -1,5 +1,5 @@
 /**
- * The learning path (docs/ODION_PLAN.md §4): Welcome → Ground School → Odion Academy → Core Lines → Gym / Judge →
+ * The learning path (docs/PRIMITE_PLAN.md §4): Welcome → Ground School → Deck Academy → Core Lines → Gym / Judge →
  * Matchups → Duel & Locals → Checkride. Pure: computes each step's progress from the saved progress.
  */
 import type { Progress } from '../ui/store';
@@ -44,7 +44,7 @@ export function learningPath(p: Progress, opts: { duelAvailable?: boolean } = {}
   return [
     { id: 'welcome', title: 'Orientation', desc: 'The table, the app, your first action.', route: 'welcome', params: { force: '1' }, done: p.onboarded, progress: p.onboarded ? 1 : 0, detail: p.onboarded ? 'Wings earned' : 'Start here' },
     { id: 'ground', title: 'Returner Ground School', desc: 'What changed since ~2006.', route: gs.next ? 'lesson' : 'academy', params: gs.next ? { id: gs.next.id } : undefined, done: gs.done === gs.total, progress: gs.done / gs.total, detail: `${gs.done}/${gs.total} modules` },
-    { id: 'academy', title: 'Odion Academy', desc: 'Your deck, card by card.', route: ac.next ? 'lesson' : 'academy', params: ac.next ? { id: ac.next.id } : undefined, done: ac.done === ac.total, progress: ac.done / ac.total, detail: `${ac.done}/${ac.total} stages` },
+    { id: 'academy', title: 'Deck Academy', desc: 'Primite Traps, card by card.', route: ac.next ? 'lesson' : 'academy', params: ac.next ? { id: ac.next.id } : undefined, done: ac.done === ac.total, progress: ac.done / ac.total, detail: `${ac.done}/${ac.total} stages` },
     { id: 'lines', title: 'Core Lines Lab', desc: 'Your three turns until they are automatic.', route: 'combo', params: { line: CORE_LINES.find((l) => !lines.some((k) => k.startsWith(`${l.id}:3`) || k.startsWith(`${l.id}:4`)))?.id ?? 'first', level: '1' }, done: linesAt3 === CORE_LINES.length, progress: lines.length / (CORE_LINES.length * 4), detail: `${lines.length}/${CORE_LINES.length * 4} levels` },
     { id: 'gym', title: 'Gotcha Gym', desc: 'Respond correctly on their turn.', route: 'gym', done: solved >= GYM_TARGET, progress: Math.min(1, solved / GYM_TARGET), detail: `${solved}/${GOTCHA_PUZZLES.length} puzzles solved` },
     { id: 'judge', title: 'Judge Trainer', desc: 'Rulings and "can I respond?".', route: 'judge', done: ja.answered >= JUDGE_TARGET && ja.pct >= 75, progress: Math.min(1, ja.answered / JUDGE_TARGET), detail: `${ja.answered} answered · ${ja.pct}%` },

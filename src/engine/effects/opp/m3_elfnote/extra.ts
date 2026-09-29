@@ -7,7 +7,7 @@
  */
 import { getCard } from '../../../../cards';
 import { register, setSupport, IllegalChoice, getEffect, type EffectDef } from '../../types';
-import { registerContinuous, cannotBeDestroyed, effectsNegated } from '../../../continuous';
+import { registerContinuous, cannotBeDestroyed, effectsNegated, tributeForbidden } from '../../../continuous';
 import { registerSynchro } from '../../../summon';
 import { listCards, opts, uniqueByCard, canAffect, targetFrom, hasTarget, negateCardEffects, destroyBy, discard } from '../../helpers';
 import { rememberTarget, sameTarget } from '../../generic/handtraps';
@@ -49,7 +49,7 @@ registerPendingSummonHooks(M3_SYNCHROS);
 // ---------------------------------------------------------------------------------------------------------------- Elfnote June Pride
 const june: EffectDef = {
   id: 'm3-june-pride', cardId: ID.june, label: 'In the center: return this card to the Extra Deck, and if you do, Special Summon up to 1 "Elfnote" monster each from your hand, Deck and GY', kind: 'quick', from: ['field'], opt: 'hard', tags: ['specialSummon', 'ssFromDeck', 'ssFromGY'], speed: 2, phases: ['main1', 'main2'],
-  rule: 'A Quick Effect in either Main Phase while it is in the center. Returning itself is part of the effect (not a cost): negate it (Dominus Impulse, Ash, Ghost Belle, Imperm) and June Pride stays. Welcome Home protects it from destruction, not from negation or banishment.',
+  rule: 'A Quick Effect in either Main Phase while it is in the center. Returning itself is part of the effect (not a cost): negate it (Ash, Ghost Belle, Infinite Impermanence) and June Pride stays. Welcome Home protects it from destruction, not from negation or banishment.',
   condition: (s, c, p) => isCenter(c) && c.faceUp && (['hand', 'deck', 'gy'] as const).some((z) => listCards(s, p, z, (d) => isElfnoteMonster(d)).length > 0),
   resolve: (ctx) => {
     const s = ctx.s; const p = ctx.player; const c = s.cards[ctx.card.uid];
@@ -140,7 +140,7 @@ const crystalWing: EffectDef = {
 const blackRose: EffectDef[] = [
   {
     id: 'm3-black-rose-wipe', cardId: ID.blackRose, label: 'When Synchro Summoned: destroy all cards on the field', kind: 'trigger', from: ['field'], opt: 'none', tags: ['destroy'], speed: 1,
-    rule: 'All cards are destroyed at the same time: protection that is on the field when it resolves (Welcome Home, The Man with the Mark + Temple) still applies.',
+    rule: 'All cards are destroyed at the same time: protection that is on the field when it resolves (Welcome Home, Eldlich\'s return) still applies.',
     trigger: (ev, c) => synchroSummoned(ev, c),
     resolve: (ctx) => {
       const s = ctx.s; const src = sourceOf(ctx);
@@ -176,7 +176,7 @@ const blackRose: EffectDef[] = [
 const stardust: EffectDef[] = [
   {
     id: 'm3-stardust-negate', cardId: ID.stardust, label: 'When a card or effect that would destroy a card on the field is activated: Tribute this card; negate the activation and destroy it', kind: 'quick', from: ['field'], opt: 'none', tags: ['negate', 'destroy'], speed: 2,
-    condition: (s) => { const l = top(s); return !!l && !l.negated && l.tags.includes('destroy'); },
+    condition: (s, _c, p) => { const l = top(s); return !!l && !l.negated && l.tags.includes('destroy') && !tributeForbidden(s, p); },
     activate: (ctx) => {
       ctx.data.linkId = top(ctx.s)!.id;
       toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player });
@@ -217,7 +217,7 @@ const accel: EffectDef[] = [
   {
     id: 'm3-accel-quick', cardId: ID.accel, label: 'Main Phase: Tribute this card; Special Summon "Stardust Dragon" from your Extra Deck (treated as a Synchro Summon), then Synchro Summon using monsters you control', kind: 'quick', from: ['field'], opt: 'hard', tags: ['specialSummon', 'synchroSummon'], speed: 2, phases: ['main1', 'main2'],
     rule: 'The monsters Synchro Summoned by this effect are unaffected by your opponent\'s activated effects this turn.',
-    condition: (s, _c, p) => s.players[p].extra.some((u) => s.cards[u].cardId === ID.stardust && !s.cards[u].faceUp),
+    condition: (s, _c, p) => !tributeForbidden(s, p) && s.players[p].extra.some((u) => s.cards[u].cardId === ID.stardust && !s.cards[u].faceUp),
     activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player }); log(ctx.s, 'Tributed Accel Synchro Stardust Dragon (cost)'); },
     resolve: (ctx) => {
       const s = ctx.s; const p = ctx.player;
@@ -375,7 +375,7 @@ registerContinuous([{
 const isSpellTrapLink = (l: { cardType: string; effectId: string }) => l.cardType !== 'monster' || getEffect(l.effectId).kind === 'pendulum';
 const dawn: EffectDef = {
   id: 'm3-dawn-negate', cardId: ID.dawn, label: 'When your opponent activates a Spell/Trap Card or effect: reduce this card\'s Level by 2, and if you do, negate the activation and destroy that card', kind: 'quick', from: ['field'], opt: 'soft', tags: ['negate', 'destroy'], speed: 2,
-  rule: 'Spell Speed 2: it cannot answer a Counter Trap (Solemn Warning, Verdict of Anubis). The Level reduction is part of the effect; at Level 2 or lower it cannot be used.',
+  rule: 'Spell Speed 2: it cannot answer a Counter Trap. The Level reduction is part of the effect; at Level 2 or lower it cannot be used.',
   condition: (s, c, p) => { const l = top(s); return !!l && !l.negated && l.controller !== p && isSpellTrapLink(l) && lvl(s, c.uid) >= 3; },
   activate: (ctx) => { ctx.data.linkId = top(ctx.s)!.id; },
   resolve: (ctx) => {

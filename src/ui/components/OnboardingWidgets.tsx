@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { MAT_TOUR } from '../../tutorials/onboarding';
+import { FIRST_ACTION, MAT_TOUR } from '../../tutorials/onboarding';
 import { scenario } from '../../engine/scenario';
 import { useGame } from '../useGame';
 import { GameTable, type CoachMessage, type Hint } from './GameTable';
@@ -31,21 +31,38 @@ export function MatTourWidget(props: { onDone: () => void }) {
   );
 }
 
-/** A tiny real board: The Man with the Mark in hand, exactly one line to follow. */
+/**
+ * A tiny real board (FIRST_ACTION): Primite Lordly Lode in hand. Activate it and add Primite Drillbeam, then use its
+ * second effect: declare Gil Garth and Special Summon it from the Deck. Exactly one line to follow.
+ */
 export function FirstActionWidget(props: { onDone: () => void }) {
-  const game = useGame(() => scenario({ me: { hand: ['the-man-with-the-mark'] }, seed: 5 }));
+  const game = useGame(() => scenario({ me: { hand: [...FIRST_ACTION.hand] }, seed: 5 }));
   const s = game.state;
-  const done = useMemo(() => fieldMonsters(s, 0).some((m) => m.cardId === 'the-man-with-the-mark') && s.players[0].hand.some((u) => s.cards[u].cardId === 'treasures-of-the-kings'), [s]);
+  const searchName = getCard(FIRST_ACTION.search).name;
+  const declareName = getCard(FIRST_ACTION.declare).name;
+  const lodeName = getCard(FIRST_ACTION.hand[0]).name;
+  const hasSearch = s.players[0].hand.some((u) => s.cards[u].cardId === FIRST_ACTION.search);
+  const summoned = fieldMonsters(s, 0).some((m) => m.cardId === FIRST_ACTION.declare);
+  const done = useMemo(() => hasSearch && summoned, [hasSearch, summoned]);
   const moves = legalMoves(s, 0);
-  const step = !fieldMonsters(s, 0).length ? 0 : s.window?.kind === 'trigger' ? 1 : s.pending ? 2 : done ? 3 : 1;
-  const expected = step === 0 ? moves.find((m) => m.label.startsWith('Normal Summon')) : step === 1 ? moves.find((m) => m.label.startsWith('The Man with the Mark:')) : undefined;
-  const hint: Hint | null = expected ? { moveLabel: expected.label, uids: expected.uid ? [expected.uid] : [], text: step === 0 ? 'Tap The Man with the Mark in your hand, then "Normal Summon The Man with the Mark".' : 'Its effect triggered. Tap its action.' } : s.pending ? (s.pending.prompt.options.some((o) => o.label === 'Treasures of the Kings') ? { text: 'Pick Treasures of the Kings.', pickLabel: 'Treasures of the Kings' } : { text: 'Add it to your hand.', pickLabel: /hand/i }) : null;
-  const coach: CoachMessage[] = done ? [{ category: 'RULE', title: 'Perfect.', body: 'The Man with the Mark is on the field and Treasures of the Kings is in your hand. Next turn you would activate it: it Sets an Apophis Trap from your Deck and becomes "Temple of the Kings".' }] : [{ category: 'OBJECTIVE', title: 'Summon The Man with the Mark and use its effect', body: 'Follow the glow. Nothing can go wrong here: every action is legal and the opponent has no cards.' }];
+  const lodeMoves = moves.filter((m) => m.label.startsWith(`${lodeName}:`));
+  const expected = s.pending || done ? undefined : !hasSearch ? lodeMoves.find((m) => /Activate/.test(m.label)) : lodeMoves.find((m) => /Declare/.test(m.label));
+  const prompt = s.pending?.prompt;
+  const hint: Hint | null = expected
+    ? { moveLabel: expected.label, uids: expected.uid ? [expected.uid] : [], text: !hasSearch ? `Tap ${lodeName} in your hand, then its "Activate" action.` : `Now its second effect: tap ${lodeName} on the field, then "Declare a Normal Monster name".` }
+    : prompt
+      ? prompt.options.some((o) => o.label === searchName) ? { text: `Take ${searchName}: your removal for their turn.`, pickLabel: searchName }
+        : prompt.options.some((o) => o.label === declareName) ? { text: `Declare ${declareName}: a Level 4 that becomes Xyz Material with your Normal Summon.`, pickLabel: declareName }
+          : /zone/i.test(prompt.title ?? '') ? { text: 'Pick any Main Monster Zone.', pickLabel: /Main Monster Zone/ } : { text: 'Follow the highlighted choice.' }
+      : null;
+  const coach: CoachMessage[] = done
+    ? [{ category: 'RULE', title: 'Perfect.', body: `${declareName} is on the field in Defense Position and ${searchName} is in your hand. With a Normal Summon (Gemini Elf) you could now make Number 41: Bagooska. Note the restriction: for the rest of this turn you cannot activate effects of Special Summoned monsters on the field.` }]
+    : [{ category: 'OBJECTIVE', title: `Activate ${lodeName}, then Summon ${declareName}`, body: 'Follow the glow. Nothing can go wrong here: every action is legal and the opponent has no cards.' }];
   if (done && !(game as unknown as { _d?: boolean })._d) { (game as unknown as { _d?: boolean })._d = true; setTimeout(props.onDone, 0); }
   return (
     <div className="panel p-2 sm:p-3">
       <GameTable state={s} onMove={(c) => game.move(c)} onAnswer={game.answer} onCancelPrompt={game.cancel} hint={hint} coach={coach} showAllMoves compact onUndo={game.undo} canUndo={game.canUndo} />
-      {done && <div className="pop mt-3 flex items-center justify-center gap-2 text-center text-sm text-emerald-200">✓ First action complete — {getCard('the-man-with-the-mark').name} is on your field.</div>}
+      {done && <div className="pop mt-3 flex items-center justify-center gap-2 text-center text-sm text-emerald-200">✓ First action complete: {declareName} is on your field and {searchName} is in your hand.</div>}
     </div>
   );
 }

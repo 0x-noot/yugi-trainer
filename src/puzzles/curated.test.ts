@@ -8,6 +8,7 @@ import { scripted } from '../opponents/policies';
 describe('curated puzzles', () => {
   it('has puzzles with unique ids (warm-ups + Gotcha Gym)', () => {
     expect(CURATED.length).toBeGreaterThanOrEqual(30);
+    expect(CURATED.filter((p) => p.tags.includes('seed')).length).toBeGreaterThanOrEqual(15);
     expect(new Set(CURATED.map((p) => p.id)).size).toBe(CURATED.length);
   });
   for (const p of CURATED) {

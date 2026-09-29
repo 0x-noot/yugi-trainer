@@ -2,12 +2,13 @@
 import { getCard } from '../../../cards';
 import { register, setSupport, type EffectDef } from '../types';
 import { registerDelayed } from '../registry';
-import { targetFrom, opts, oppFaceUpMonsters, negateCardEffects, canAffect, hasTarget, newToken, addFromDeck } from '../helpers';
+import { targetFrom, oppFaceUpMonsters, negateCardEffects, canAffect, hasTarget, newToken } from '../helpers';
 import {
   toGY, log, other, faceUpMonsters, controlsNoCards, data, placeMonster, markSummon, isOnField, banish, originalAtk, originalDef, columnOf,
-  isEffectMonsterNow, inMonsterZone, random, toDeck, shuffleDeck, allFieldCards, currentName, destroy, toHand,
+  isEffectMonsterNow, inMonsterZone, random, toDeck, shuffleDeck, allFieldCards, destroy, toHand,
 } from '../../state';
 import { negateLink, sourceOf } from '../../commands';
+import { tributeForbidden } from '../../continuous';
 import type { ChainLink, GameState, PlayerId } from '../../types';
 
 const top = (s: GameState): ChainLink | undefined => s.chain[s.chain.length - 1];
@@ -56,8 +57,8 @@ const droll: EffectDef = {
 };
 const nibiru: EffectDef = {
   id: 'nibiru', cardId: 'nibiru-the-primal-being', label: 'Main Phase, opponent Summoned 5+: Tribute all face-up monsters; Special Summon this; give the opponent a Primal Being Token', kind: 'quick', from: ['hand'], opt: 'hard', tags: ['specialSummon'], speed: 2, phases: ['main1', 'main2'],
-  condition: (s, _c, p) => s.players[other(p)].summonsThisTurn >= 5,
-  rule: 'Counts Normal and Special Summons of the opponent this turn. Tributing is part of the EFFECT (the monsters are sent to the GY by a card effect). Monsters unaffected by it stay.',
+  condition: (s, _c, p) => s.players[other(p)].summonsThisTurn >= 5 && !tributeForbidden(s, p),
+  rule: 'Counts Normal and Special Summons of the opponent this turn. Tributing is part of the EFFECT (the monsters are sent to the GY by a card effect). Monsters unaffected by it stay. While Mask of Restrict is face-up nobody can Tribute, so Nibiru cannot be activated.',
   resolve: (ctx) => {
     const s = ctx.s; let atk = 0, def = 0, any = false;
     for (const p of [0, 1] as const) for (const m of faceUpMonsters(s, p).slice()) {
@@ -84,9 +85,10 @@ function mulcharmy(id: string, flag: 'fuwalos' | 'purulia' | 'meowls'): EffectDe
   const cardId = `mulcharmy-${flag}`;
   return {
     id, cardId, label: 'Control no cards: discard this; draw 1 each time the opponent Summons that way this turn', kind: 'quick', from: ['hand'], opt: 'none', tags: [], speed: 2,
-    condition: (s, _c, p) => controlsNoCards(s, p) && !(s.players[p].flags.turnMem.mulcharmy && s.players[p].flags.turnMem.mulcharmy !== cardId),
-    rule: 'Only while you control no cards. The draws are immediate; in the End Phase you shuffle back down to (cards the opponent controls + 6).',
-    activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { byPlayer: ctx.player }); ctx.s.players[ctx.player].flags.turnMem.mulcharmy = cardId; },
+    // "You can only activate 1 other "Mulcharmy" monster effect, the turn you activate this effect": at most 2 per turn.
+    condition: (s, _c, p) => controlsNoCards(s, p) && Number(s.players[p].flags.turnMem.mulcharmyCount ?? 0) < 2,
+    rule: 'Only while you control no cards. The draws are immediate; in the End Phase you shuffle back down to (cards the opponent controls + 6). You can activate only 1 other "Mulcharmy" effect that turn (2 at most).',
+    activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { byPlayer: ctx.player }); const tm = ctx.s.players[ctx.player].flags.turnMem; tm.mulcharmy = cardId; tm.mulcharmyCount = Number(tm.mulcharmyCount ?? 0) + 1; },
     resolve: (ctx) => {
       ctx.s.players[ctx.player].flags[flag] = true;
       ctx.s.delayed.push({ kind: 'endPhase', action: 'mulcharmy-shuffle', uid: ctx.card.uid, player: ctx.player, turn: ctx.s.turn });
@@ -171,56 +173,12 @@ const druiswurmSend: EffectDef = {
 };
 const artifactLancea: EffectDef = {
   id: 'lancea', cardId: 'artifact-lancea', label: "Opponent's turn: Tribute this card; neither player can banish cards for the rest of this turn", kind: 'quick', from: ['hand', 'field'], opt: 'none', tags: [], speed: 2, oppTurnOnly: true,
-  rule: 'The banish lock stops Called by the Grave, Drillbeam\'s banish, S:P Little Knight, Black Chaos and every "banish" cost for the rest of the turn.',
+  rule: 'The banish lock stops Called by the Grave, Drillbeam\'s banish, Bottomless Trap Hole\'s banish, S:P Little Knight, Black Chaos and every "banish" cost for the rest of the turn.',
   activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player }); },
   resolve: (ctx) => { for (const p of [0, 1] as PlayerId[]) ctx.s.players[p].flags.turnMem.noBanish = true; log(ctx.s, 'Neither player can banish cards for the rest of this turn'); },
 };
-const retaliatingC: EffectDef = {
-  id: 'retaliating-c', cardId: 'retaliating-c', label: 'When the opponent activates a Spell that Special Summons: Special Summon this card from your hand', kind: 'quick', from: ['hand'], opt: 'none', tags: ['specialSummon'], speed: 2,
-  condition: (s, _c, p) => { const l = top(s); return !!l && l.controller !== p && l.cardType === 'spell' && l.cardActivation && l.tags.includes('specialSummon') && s.players[p].mmz.includes(null); },
-  rule: 'Summoned this way, while it is face-up every card sent to the GY is banished instead (not simulated: flagged partial).',
-  resolve: (ctx) => { if (ctx.card.loc.zone !== 'hand') return; const p = ctx.s.players[ctx.player]; const free = p.mmz.indexOf(null); if (free < 0) return; placeMonster(ctx.s, ctx.card.uid, { zone: 'mmz', index: free }, 'attack'); markSummon(ctx.s, ctx.card.uid, 'special', ctx.player, 'hand'); ctx.card.mem = { ...(ctx.card.mem ?? {}), retaliating: true }; },
-};
-const retaliatingSearch: EffectDef = {
-  id: 'retaliating-c-search', cardId: 'retaliating-c', label: 'Sent from the field to the GY: add 1 EARTH Insect with 1500 or less ATK from Deck', kind: 'trigger', from: ['gy'], opt: 'none', tags: ['search'], speed: 1,
-  trigger: (ev, c) => ev.t === 'toGY' && ev.uid === c.uid && ev.fromField,
-  resolve: (ctx) => { addFromDeck(ctx, (d) => d.cardType === 'monster' && d.attribute === 'EARTH' && d.monsterType === 'Insect' && (d.atk ?? 0) <= 1500 && d.name !== 'Retaliating "C"', 'Add 1 EARTH Insect monster with 1500 or less ATK'); },
-};
-/** PSY-Framegear Gamma / Delta: Special Summon this + PSY-Frame Driver, negate the activation, destroy. */
-function psyFramegear(id: string, cardId: string, what: 'monster' | 'spell'): EffectDef {
-  return {
-    id, cardId, label: `When the opponent activates a ${what === 'monster' ? 'monster effect' : 'Spell Card'} while you control no monsters: Special Summon this + PSY-Frame Driver; negate the activation and destroy that card`, kind: 'quick', from: ['hand'], opt: 'none', tags: ['negate', 'specialSummon', 'ssFromDeck'], speed: 2,
-    condition: (s, _c, p) => {
-      const l = top(s); if (!l || l.controller === p) return false;
-      if (what === 'monster' ? !l.monsterEffect : !(l.cardType === 'spell' && l.cardActivation)) return false;
-      const lambda = faceUpMonsters(s, p).some((m) => m.cardId === 'psy-framelord-lambda' && !m.negated);
-      if (faceUpMonsters(s, p).length + s.players[p].mmz.filter(Boolean).length > 0 && !lambda) return false;
-      if (s.players[p].mmz.filter((z) => z === null).length < 2) return false;
-      return [...s.players[p].hand, ...s.players[p].deck, ...s.players[p].gy].some((u) => s.cards[u].cardId === 'psy-frame-driver');
-    },
-    rule: 'Both monsters are banished during the End Phase. The Driver can come from the hand, Deck or GY (Ash can negate it: it Special Summons from the Deck).',
-    activate: (ctx) => { ctx.data.linkId = top(ctx.s)!.id; },
-    resolve: (ctx) => {
-      const s = ctx.s; const p = s.players[ctx.player];
-      if (ctx.card.loc.zone !== 'hand') return;
-      const drivers = [...p.hand, ...p.deck, ...p.gy].filter((u) => s.cards[u].cardId === 'psy-frame-driver');
-      if (!drivers.length || p.mmz.filter((z) => z === null).length < 2) return;
-      const driver = drivers.length === 1 ? drivers[0] : ctx.choose<string>('Special Summon PSY-Frame Driver from', opts(s, drivers, (u) => ({ group: s.cards[u].loc.zone })));
-      const from1 = ctx.card.loc.zone; const from2 = s.cards[driver].loc.zone;
-      let f = p.mmz.indexOf(null); placeMonster(s, ctx.card.uid, { zone: 'mmz', index: f }, 'attack');
-      f = p.mmz.indexOf(null); placeMonster(s, driver, { zone: 'mmz', index: f }, 'attack');
-      markSummon(s, ctx.card.uid, 'special', ctx.player, from1); markSummon(s, driver, 'special', ctx.player, from2);
-      for (const u of [ctx.card.uid, driver]) s.delayed.push({ kind: 'endPhase', action: 'psy-banish', uid: u, player: ctx.player, turn: s.turn, data: { entry: s.cards[u].entryId } });
-      const l = s.chain.find((x) => x.id === ctx.data.linkId);
-      if (l && negateLink(s, l.id, getCard(cardId).name, 'activation')) { const c = s.cards[l.uid]; if (c && isOnField(c)) destroy(s, c.uid, 'effect', { src: sourceOf(ctx) }); else if (c && c.loc.zone === 'hand' && l.fromZone === 'hand') destroy(s, c.uid, 'effect'); }
-    },
-  };
-}
-registerDelayed('psy-banish', (s, d) => { const c = s.cards[d.uid]; if (c && isOnField(c) && c.faceUp && c.entryId === (d.data?.entry as number)) { banish(s, d.uid); log(s, `${currentName(s, d.uid)} is banished (End Phase)`); } });
-
 register([ash, veiler, imperm, droll, nibiru, mulcharmy('fuwalos', 'fuwalos'), mulcharmy('purulia', 'purulia'), mulcharmy('meowls', 'meowls'), ghostOgre, ghostBelle, ddCrow,
-  bystialSummon('magnamhut-summon', 'bystial-magnamhut'), magnamhutEnd, bystialSummon('druiswurm-summon', 'bystial-druiswurm'), druiswurmSend, artifactLancea, retaliatingC, retaliatingSearch,
-  psyFramegear('psy-gamma', 'psy-framegear-gamma', 'monster'), psyFramegear('psy-delta', 'psy-framegear-delta', 'spell')]);
+  bystialSummon('magnamhut-summon', 'bystial-magnamhut'), magnamhutEnd, bystialSummon('druiswurm-summon', 'bystial-druiswurm'), druiswurmSend, artifactLancea]);
 
 setSupport('ash-blossom-and-joyous-spring', 'full');
 setSupport('effect-veiler', 'full');
@@ -234,6 +192,3 @@ setSupport('dd-crow', 'full');
 setSupport('bystial-magnamhut', 'partial', 'The End Phase Dragon search picks the first legal Dragon automatically.');
 setSupport('bystial-druiswurm', 'full');
 setSupport('artifact-lancea', 'partial', 'Quick Effect (banish lock) implemented; Setting it as a Spell and its destroyed-while-Set revive are not simulated.');
-setSupport('retaliating-c', 'partial', 'Summon and search implemented; the "cards sent to the GY are banished instead" continuous effect is not simulated.');
-setSupport('psy-framegear-gamma', 'full');
-setSupport('psy-framegear-delta', 'full');

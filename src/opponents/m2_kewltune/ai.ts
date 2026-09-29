@@ -7,6 +7,10 @@
  * the remaining legal commands → Set Kewl Tune Synchro / Impermanence / F&V / side Counter Traps → Battle.
  * Opponent's turn and responses: hand traps on searches / Deck summons / GY plays / on-field monster effects, B2B /
  * Remix / Clip / Loudness War / Kewl Tune Synchro / Zalen when the search finds removal. Stateless and deterministic.
+ * Versus Primite Traps (../primite.ts): a Defense-Position Bagooska is switched off first (Impermanence, F&V, RS);
+ * no own monster effect is fed into the Bagooska lock; attacks never walk into a lethal Magic Cylinder and the smallest
+ * monster attacks first into live Set cards; Counter Traps (side) are kept for Torrential Tribute, Dark Ruler No More,
+ * Primite Drillbeam and the like.
  */
 import { getCard } from '../../cards';
 import type { Command, GameState, PlayerId, Prompt, PromptOption } from '../../engine/types';
@@ -14,8 +18,9 @@ import { answerCmd, defaultAnswer, isMultiPrompt, type AI } from '../../engine/a
 import { apply, isOpen } from '../../engine/commands';
 import { legalMoves, type LegalMove } from '../../engine/legal';
 import {
-  other, fieldMonsters, faceUpMonsters, allFieldCards, spellTrapsControlled, currentAtk, currentDef, isOnField, inMonsterZone, controlsNamed,
+  other, fieldMonsters, faceUpMonsters, allFieldCards, spellTrapsControlled, currentAtk, currentDef, isOnField, inMonsterZone,
 } from '../../engine/state';
+import { P, bagooskaLock, withoutLocked, attackRisk } from '../primite';
 import { cannotBeDestroyed } from '../../engine/continuous';
 import { jjActive, synchroError } from '../../engine/effects/opp/m2_kewltune';
 import { ID, abstractState, search, staticValue, applyMove, usedHopt, fieldValue, handValue, planDecision, type AMove } from './model';
@@ -31,7 +36,8 @@ const byCardEff = (moves: Moves, cardId: string) => moves.find((m) => m.effect?.
 const inHand = (s: GameState, p: PlayerId, id: string) => s.players[p].hand.some((u) => s.cards[u].cardId === id);
 const isMain = (s: GameState) => s.phase === 'main1' || s.phase === 'main2';
 const SRC = (p: PlayerId) => ({ player: p, activated: true, targets: true, monsterEffect: true });
-const LOCKERS = ['inspector-boarder', 'super-starslayer-ty-phon-sky-crisis'];
+/** Opposing monsters that lock the AI out of its plays (a Defense-Position Bagooska, TY-PHON). */
+const LOCKERS = ['super-starslayer-ty-phon-sky-crisis'];
 
 // =================================================================================================================
 // Entry point
@@ -79,7 +85,7 @@ function ownTurn(s: GameState, p: PlayerId): Command {
 function isLastMain(s: GameState, p: PlayerId): boolean { return s.phase === 'main2' || s.turn === 1 || !wantsBattle(s, p); }
 
 export function mainPhaseMove(s: GameState, p: PlayerId): Command | null {
-  const moves = legalMoves(s, p);
+  const moves = withoutLocked(s, p, legalMoves(s, p));
   const o = other(p);
   if (allFieldCards(s, o).length > 0) { const b = breakerMove(s, p, moves); if (b) return b; }
   const noAdd = !!s.players[p].flags.noAddFromDeck;
@@ -97,7 +103,11 @@ export function mainPhaseMove(s: GameState, p: PlayerId): Command | null {
 function stValue(s: GameState, p: PlayerId): number { return spellTrapsControlled(s, other(p)).filter((c) => !cannotBeDestroyed(s, c, 'effect', SRC(p))).reduce((a, c) => a + threat(s, c.uid), 0); }
 function atkMonValue(s: GameState, p: PlayerId): number { return fieldMonsters(s, other(p)).filter((m) => m.faceUp && m.position === 'attack' && !cannotBeDestroyed(s, m, 'effect', SRC(p))).reduce((a, m) => a + threat(s, m.uid), 0); }
 export function stormMode(s: GameState, p: PlayerId): 'st' | 'monsters' { return stValue(s, p) >= atkMonValue(s, p) ? 'st' : 'monsters'; }
-function activeLockers(s: GameState, p: PlayerId): string[] { return faceUpMonsters(s, other(p)).filter((m) => LOCKERS.includes(m.cardId) && !m.negated).map((m) => m.uid); }
+function activeLockers(s: GameState, p: PlayerId): string[] {
+  const bag = bagooskaLock(s);
+  const lockers = faceUpMonsters(s, other(p)).filter((m) => LOCKERS.includes(m.cardId) && !m.negated).map((m) => m.uid);
+  return bag && s.cards[bag].controller !== p ? [bag, ...lockers] : lockers;
+}
 function breakerMove(s: GameState, p: PlayerId, moves: Moves): Command | null {
   const ls = byEff(moves, 'lightning-storm');
   if (ls && Math.max(stValue(s, p), atkMonValue(s, p)) >= 40) return ls.cmd;
@@ -107,12 +117,6 @@ function breakerMove(s: GameState, p: PlayerId, moves: Moves): Command | null {
     const im = byEff(moves, 'imperm'); if (im) return im.cmd;
     const fv = byCardEff(moves, ID.FV); if (fv && activeLockers(s, p).some((u) => !cannotBeDestroyed(s, s.cards[u], 'effect', SRC(p)))) return fv.cmd;
     const rs = byEff(moves, 'm2-rs-negate'); if (rs) return rs.cmd;
-  }
-  // The Man with the Mark protects Temple and the Apophis monsters from destruction: switch it off before the material triggers.
-  const man = faceUpMonsters(s, other(p)).find((m) => m.cardId === 'the-man-with-the-mark' && !m.negated);
-  if (man && s.phase === 'main1' && controlsNamed(s, other(p), 'Temple of the Kings') && (starterPick(s, p) || faceUpMonsters(s, p).length)) {
-    const m = byEff(moves, 'imperm') ?? byEff(moves, 'm2-rs-negate');
-    if (m) return m.cmd;
   }
   const fv = byCardEff(moves, ID.FV);
   if (fv) { const t = bestTarget(s, p, allFieldCards(s, other(p)).filter((c) => c.faceUp).map((c) => c.uid), 'destroy'); if (t && threat(s, t) >= 60) return fv.cmd; }
@@ -230,7 +234,7 @@ export function rollout(s: GameState, p: PlayerId, cmd: Command): GameState | nu
 // ---------------------------------------------------------------------------------------------------------------
 // Sets and battle
 // ---------------------------------------------------------------------------------------------------------------
-const SET_ORDER = [ID.KTS, ID.IMPERM, 'solemn-judgment', 'solemn-accusation', ID.REFRAMING, ID.FV, 'solemn-warning', 'dominus-purge', 'called-by-the-grave'];
+const SET_ORDER = [ID.KTS, ID.IMPERM, 'solemn-judgment', 'solemn-accusation', ID.REFRAMING, ID.FV, 'called-by-the-grave'];
 function setMove(s: GameState, p: PlayerId, moves: Moves): Command | null {
   for (const id of SET_ORDER) {
     const m = moves.find((x) => x.kind === 'set' && x.cmd.type === 'setSpellTrap' && s.cards[x.uid!].cardId === id);
@@ -258,11 +262,16 @@ function wantsBattle(s: GameState, p: PlayerId): boolean {
   return faceUpMonsters(s, p).some((m) => m.position === 'attack' && !m.cannotAttack && currentAtk(s, m.uid) > 0 && (opp.length === 0 ? true : opp.some((t) => attackGain(s, p, m.uid, t.uid) > 0)));
 }
 function battleMove(s: GameState, p: PlayerId): Command | null {
-  let bestM: LegalMove | undefined; let bg = 0;
+  let bestM: LegalMove | undefined; let bk: [number, number] = [-Infinity, 0];
   for (const m of legalMoves(s, p)) {
     if (m.kind !== 'attack') continue;
-    const g = attackGain(s, p, m.uid!, (m.cmd as { target: string | null }).target);
-    if (g > bg) { bg = g; bestM = m; }
+    const t = (m.cmd as { target: string | null }).target;
+    const g = attackGain(s, p, m.uid!, t);
+    if (g <= 0) continue;
+    // Live Set cards: never into a lethal Magic Cylinder; the least valuable monster attacks first (bait).
+    const risk = attackRisk(s, p, m.uid!, t, (u) => fieldValue(s.cards[u].cardId));
+    if (risk === -Infinity) continue;
+    if (risk > bk[0] || (risk === bk[0] && g > bk[1])) { bk = [risk, g]; bestM = m; }
   }
   return bestM?.cmd ?? null;
 }
@@ -272,7 +281,7 @@ function battleMove(s: GameState, p: PlayerId): Command | null {
 // =================================================================================================================
 function windowMove(s: GameState, p: PlayerId): Command | null {
   const w = s.window!;
-  const moves = legalMoves(s, p).filter((m) => m.kind !== 'pass');
+  const moves = withoutLocked(s, p, legalMoves(s, p)).filter((m) => m.kind !== 'pass');
   if (!moves.length) return null;
   switch (w.kind) {
     case 'trigger': return (moves.find((m) => s.triggers.some((t) => t.uid === m.uid && t.mandatory)) ?? moves.find((m) => triggerWorth(s, p, m)))?.cmd ?? null;
@@ -294,7 +303,7 @@ function summonNegation(s: GameState, p: PlayerId, moves: Moves): Command | null
   const sm = s.summoning;
   if (!sm) return null;
   const v = Math.max(...sm.uids.map((u) => threat(s, u) || 0), 0);
-  const worth = sm.uids.some((u) => ['divine-serpent-apophis', 'inspector-boarder', 'super-starslayer-ty-phon-sky-crisis', 'sp-little-knight'].includes(s.cards[u].cardId)) || v >= 70;
+  const worth = sm.uids.some((u) => [P.BAGOOSKA, P.ZEUS, P.ARC_REBELLION, P.ABSOLUTE, 'super-starslayer-ty-phon-sky-crisis', 'sp-little-knight'].includes(s.cards[u].cardId)) || v >= 70;
   if (!worth) return null;
   for (const id of ['solemn-strike', 'solemn-warning', 'solemn-judgment']) { const m = byEff(moves, id); if (m && (id !== 'solemn-judgment' || s.players[p].lp >= 3000)) return m.cmd; }
   return null;
@@ -572,12 +581,15 @@ function targetAnswer(s: GameState, p: PlayerId, pr: Prompt): unknown {
   if (s.battle && uids.includes(s.battle.attacker) && s.cards[s.battle.attacker].controller !== p) return s.battle.attacker;
   if (s.turnPlayer === p) {
     const lock = activeLockers(s, p).find((u) => uids.includes(u)); if (lock) return lock;
-    if (/negate/i.test(pr.title) || /face-up monster/i.test(pr.title)) { const man = uids.find((u) => s.cards[u].cardId === 'the-man-with-the-mark' && !s.cards[u].negated && ownerOf(s, u) !== p); if (man && controlsNamed(s, other(p), 'Temple of the Kings')) return man; }
   }
   const destroy = /destroy/i.test(pr.title) || /Spell\/Trap your opponent controls|monster your opponent controls/.test(pr.title);
   return bestTarget(s, p, uids.filter((u) => ownerOf(s, u) !== p), destroy ? 'destroy' : 'any') ?? bestTarget(s, p, uids.filter((u) => ownerOf(s, u) !== p)) ?? uids[0];
 }
-const ED_THREAT: Record<string, number> = { 'divine-serpent-apophis': 90, 'super-starslayer-ty-phon-sky-crisis': 80, 'sp-little-knight': 70, 'number-41-bagooska-the-terribly-tired-tapir': 60, 'evolzar-lars': 55, 'ip-masquerena': 50, 'ancient-fairy-life-dragon': 45, 'time-thief-redoer': 40, 'silhouhatte-rabbit': 40, 'psy-framelord-lambda': 35, 'link-spider': 20 };
+/** Crackle banishes from your Extra Deck: Primite Traps' toolbox, the lock and the wipes first. */
+const ED_THREAT: Record<string, number> = {
+  [P.BAGOOSKA]: 90, [P.ZEUS]: 85, [P.ARC_REBELLION]: 75, [P.ABSOLUTE]: 70, [P.CASTEL]: 70, 'raiders-knight': 60, 'sp-little-knight': 60, 'a-bao-a-qu-the-lightless-shadow': 60,
+  [P.REBELLION]: 50, 'ip-masquerena': 45, 'time-thief-redoer': 45, 'daigusto-emeral': 35, 'number-60-dugares-the-timeless': 35, 'super-starslayer-ty-phon-sky-crisis': 80,
+};
 function edThreat(id: string): number { return ED_THREAT[id] ?? Math.round((getCard(id).atk ?? 0) / 100); }
 const SPARE = [ID.PEGASUS, ID.VISAS, ID.RS, ID.MALONG, ID.TM, ID.REMIX, ID.ECCLESIA, ID.CRACKLE, ID.LW, ID.ALBION, ID.ZALEN, ID.B2B];
 function spareExtra(s: GameState, pr: Prompt): unknown {

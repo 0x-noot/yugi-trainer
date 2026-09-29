@@ -9,9 +9,9 @@ import { PageHeader, Segmented, Track } from '../components/ui';
 import { play } from '../sound';
 import { legalMoves } from '../../engine/legal';
 
-const LINE_ART: Record<string, string> = { first: 'treasures-of-the-kings', serpent: 'apophis-the-serpent', second: 'primite-drillbeam' };
+const LINE_ART: Record<CoreLine['id'], string> = { first: 'number-41-bagooska-the-terribly-tired-tapir', second: 'odd-eyes-absolute-dragon', eldlich: 'eldlich-the-golden-lord' };
 
-/** Core Lines Lab: the three Odion core lines with fading assistance (levels 1–4) and Explain Why at every step. */
+/** Core Lines Lab: the three Primite Traps core lines (first / second / eldlich) with fading assistance (levels 1–4) and Explain Why at every step. */
 export default function ComboLab(props: { line?: string; level: number }) {
   const line = coreLine(props.line ?? 'first') ?? CORE_LINES[0];
   const level = Math.min(4, Math.max(1, props.level || 1)) as 1 | 2 | 3 | 4;
@@ -21,7 +21,7 @@ export default function ComboLab(props: { line?: string; level: number }) {
       <PageHeader eyebrow={`Core Lines Lab · ${line.when}`} title={line.title} art={LINE_ART[line.id]} compact subtitle={line.summary}>
         <div className="mt-4 space-y-2">
           <Segmented label="Line" value={line.id} onChange={(v) => navigate('combo', { line: v, level: String(level) })} options={CORE_LINES.map((l) => ({ value: l.id, label: <>{l.title.split(':')[0]}{[1, 2, 3, 4].every((n) => done.includes(`${l.id}:${n}`)) && <Icon name="check" size={14} className="text-emerald-300" />}</> }))} />
-          <Segmented label="Assistance level" tone="gold" size="sm" scroll value={level} onChange={(v) => navigate('combo', { line: line.id, level: String(v) })} options={LEVELS.map((lv) => ({ value: lv.n, title: lv.desc, label: <>{done.includes(`${line.id}:${lv.n}`) ? <Icon name="check" size={13} /> : <span className="tabular-nums">{lv.n}.</span>}{lv.title}</> }))} />
+          <Segmented label="Assistance level" tone="ore" size="sm" scroll value={level} onChange={(v) => navigate('combo', { line: line.id, level: String(v) })} options={LEVELS.map((lv) => ({ value: lv.n, title: lv.desc, label: <>{done.includes(`${line.id}:${lv.n}`) ? <Icon name="check" size={13} /> : <span className="tabular-nums">{lv.n}.</span>}{lv.title}</> }))} />
         </div>
       </PageHeader>
       <LineRunner key={`${line.id}:${level}`} line={line} level={level} />
@@ -107,17 +107,17 @@ function LineRunner(props: { line: CoreLine; level: 1 | 2 | 3 | 4 }) {
         {level === 4 && !reached && <button className="btn-ghost btn-sm" onClick={() => { if (!hintOpen) setHints((h) => h + 1); setHintOpen(true); }}><Icon name="bulb" size={15} />Hint <span className="tabular-nums text-ink-400">({hints})</span></button>}
         {level >= 2 && !reached && <button className="btn-quiet btn-sm" onClick={() => { setHints((h) => h + 1); navigate('combo', { line: line.id, level: String(level - 1) }); }}>Easier level</button>}
         <button className="btn-ghost btn-sm" onClick={() => { g.reset(); recorded.current = false; setHints(0); setHintOpen(false); }}><Icon name="refresh" size={15} />Restart</button>
-        <span className="ml-auto flex items-center gap-2 text-xs text-ink-400"><Track value={stepNo / line.steps.length} className="w-24" tone={reached ? 'good' : 'lapis'} label="Line progress" /><span className="tabular-nums">step {stepNo}/{line.steps.length}</span></span>
+        <span className="ml-auto flex items-center gap-2 text-xs text-ink-400"><Track value={stepNo / line.steps.length} className="w-24" tone={reached ? 'good' : 'arcane'} label="Line progress" /><span className="tabular-nums">step {stepNo}/{line.steps.length}</span></span>
         {g.illegal > 0 && <span className="chip-bad chip-sm tabular-nums">illegal {g.illegal}</span>}
-        {reached && level < 4 && <button className="btn-gold btn-sm" onClick={() => navigate('combo', { line: line.id, level: String(level + 1) })}>Next level<Icon name="arrow-right" size={15} /></button>}
+        {reached && level < 4 && <button className="btn-ore btn-sm" onClick={() => navigate('combo', { line: line.id, level: String(level + 1) })}>Next level<Icon name="arrow-right" size={15} /></button>}
       </div>
       {explain}
       <GameTable state={s} onMove={(c) => !reached && g.move(c)} onAnswer={g.answer} onCancelPrompt={g.cancel} hint={hint} coach={coach} onUndo={g.undo} canUndo={g.canUndo && !reached} compact showAllMoves={level <= 2}
         extraPanel={reached ? (
           <div className="panel flex flex-wrap gap-2 p-3">
-            {level < 4 && <button className="btn-gold btn-sm" onClick={() => navigate('combo', { line: line.id, level: String(level + 1) })}>Level {level + 1}<Icon name="arrow-right" size={15} /></button>}
+            {level < 4 && <button className="btn-ore btn-sm" onClick={() => navigate('combo', { line: line.id, level: String(level + 1) })}>Level {level + 1}<Icon name="arrow-right" size={15} /></button>}
             {level === 4 && !passed && <button className="btn-primary btn-sm" onClick={() => { g.reset(); recorded.current = false; setHints(0); setHintOpen(false); }}>Try level 4 again</button>}
-            {level === 4 && passed && CORE_LINES.find((l) => l.id !== line.id && !done.includes(`${l.id}:4`)) && <button className="btn-gold btn-sm" onClick={() => navigate('combo', { line: CORE_LINES.find((l) => l.id !== line.id && !done.includes(`${l.id}:4`))!.id, level: '1' })}>Next line<Icon name="arrow-right" size={15} /></button>}
+            {level === 4 && passed && CORE_LINES.find((l) => l.id !== line.id && !done.includes(`${l.id}:4`)) && <button className="btn-ore btn-sm" onClick={() => navigate('combo', { line: CORE_LINES.find((l) => l.id !== line.id && !done.includes(`${l.id}:4`))!.id, level: '1' })}>Next line<Icon name="arrow-right" size={15} /></button>}
             <button className="btn-ghost btn-sm" onClick={() => { g.reset(); recorded.current = false; setHints(0); setHintOpen(false); }}><Icon name="refresh" size={15} />Play it again</button>
           </div>
         ) : undefined} />

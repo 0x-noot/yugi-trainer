@@ -12,6 +12,7 @@ import {
   centerJuneReady, keepValue, noCards,
 } from './know';
 import { rhapsodiaValue } from './decisions';
+import { withoutLocked } from '../primite';
 
 type Move = LegalMove;
 const pass: Command = { type: 'pass' };
@@ -48,13 +49,14 @@ function respondMove(s: GameState, p: PlayerId, moves: Move[]): Command {
   const find = (id: string) => actMove(moves, id);
   const card = (id: string, pred?: (m: Move) => boolean) => actMoveOfCard(moves, s, id, pred);
 
-  // Counter Trap wars: Solemn Judgment (side) on their Verdict / Solemn that would wreck my turn.
+  // Solemn Judgment (side) on a card activation that would wreck my board (Torrential Tribute, Dark Ruler No More, Dark Hole,
+  // Primite Drillbeam on a key monster).
   const judgment = find('solemn-judgment');
   if (judgment && threat >= 5 && l.cardActivation && s.players[p].lp >= 4000) return judgment.cmd;
   // Solemn Warning (side) on an activation that Summons.
   const warning = find('solemn-warning');
   if (warning && threat >= 4 && l.tags.includes('specialSummon') && s.players[p].lp > 3000) return warning.cmd;
-  // Crystal Wing: any monster effect worth stopping (it refreshes every turn).
+  // Crystal Wing: any monster effect worth stopping (Castel's face-down / shuffle, Eldlich's send, AA-ZEUS; it refreshes every turn).
   const cw = find('m3-crystal-wing');
   if (cw && l.monsterEffect && threat >= (mine ? 3 : 2.5)) return cw.cmd;
   // F.A. Dawn Dragster: Spell/Trap Cards and effects.
@@ -63,7 +65,7 @@ function respondMove(s: GameState, p: PlayerId, moves: Move[]): Command {
   // Stardust Dragon: effects that destroy (Tribute itself; it comes back in the End Phase).
   const sd = find('m3-stardust-negate');
   if (sd && threat >= 4 && (l.targets.some((u) => s.cards[u]?.controller === p) || allFieldCards(s, p).length >= 3)) return sd.cmd;
-  // Ash Blossom: searches / Deck summons / Deck sends. Songs of the Dominators (negate + search) counts: Ash saves my link.
+  // Ash Blossom: searches / Deck summons / Deck sends (Lordly Lode's search, its Summon from the Deck, Pot of Prosperity).
   const ash = find('ash');
   if (ash && threat >= 3) return ash.cmd;
   const belle = find('ghost-belle');
@@ -101,7 +103,7 @@ function hasRhapsodiaCost(s: GameState, p: PlayerId): boolean {
 function quickMove(s: GameState, p: PlayerId, moves: Move[]): Command {
   const o = other(p);
   const find = (id: string) => actMove(moves, id);
-  // Mulcharmy: I control no cards → draw off their Summons (Purulia first: Odion Normal Summons from the hand).
+  // Mulcharmy: I control no cards → draw off their Summons (Purulia first: Primite Traps Normal Summons from the hand).
   if (isMain(s) && noCards(s, p) && !s.players[p].flags.turnMem.mulcharmy) {
     const pu = actMoveOfCard(moves, s, 'mulcharmy-purulia') ?? actMoveOfCard(moves, s, 'mulcharmy-fuwalos');
     if (pu) return pu.cmd;
@@ -175,7 +177,8 @@ function summonMove(s: GameState, p: PlayerId, moves: Move[]): Command {
 // ================================================================================================================ entry
 export function windowMove(s: GameState, p: PlayerId): Command {
   const w = s.window!;
-  const moves = legalMoves(s, p);
+  // Activations the Bagooska Defense lock would negate are never played.
+  const moves = withoutLocked(s, p, legalMoves(s, p));
   switch (w.kind) {
     case 'trigger': return triggerMove(s, p, moves);
     case 'summon': return summonMove(s, p, moves);

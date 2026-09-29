@@ -89,7 +89,7 @@ const dmod: EffectDef = {
   id: E.dmodSearch, cardId: ID.DMOD, label: 'Special Summoned: add 1 "Dark Magician" or 1 card that mentions it from your Deck', kind: 'trigger', from: ['field'], opt: 'none', tags: ['search'], speed: 1,
   trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && isSpecialKind(ev.kind),
   condition: (s, _c, p) => listCards(s, p, 'deck', dmodFilter).length > 0,
-  rule: 'Its Special Summon from the Extra Deck is its own procedure (no Chain): Solemn Warning can negate it. The add is a search.',
+  rule: 'Its Special Summon from the Extra Deck is its own procedure (no Chain): Bottomless Trap Hole / Torrential Tribute answer it once it succeeds. The add is a search.',
   resolve: (ctx) => { addFromDeck(ctx, dmodFilter, T.dmodAdd); },
 };
 
@@ -102,7 +102,7 @@ const fv: EffectDef = {
   id: E.fv, cardId: ID.FV, label: 'Send 1 monster that mentions "Fallen of Albaz" from your Extra Deck to the GY, then target 1 face-up card on the field; destroy it (or, with an "Ecclesia" monster in your field/GY: Special Summon 1 monster from either GY)', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true,
   tags: (ctx) => (ctx.data.mode === 'destroy' ? ['destroy'] : ['specialSummon', 'ssFromGY']), speed: 2,
   condition: (s, c, p) => (albazMentioners(s, p).length > 0 && hasTarget(s, p, c.uid, fvFaceUp(s, c.uid))) || (hasEcclesia(s, p) && freeMainZones(s, p).length > 0 && hasTarget(s, p, c.uid, fvRevivable(s, p))),
-  rule: 'Quick-Play Spell: from the hand only on its controller\'s own turn; Set, it can be used on your turn from the turn after. Sending Albion from the Extra Deck is the cost. It targets a FACE-UP card: Verdict of Anubis can negate it.',
+  rule: 'Quick-Play Spell: from the hand only on its controller\'s own turn; Set, it can be used on your turn from the turn after. Sending Albion from the Extra Deck is the cost. It targets a FACE-UP card: a Set card is safe from it.',
   activate: (ctx) => {
     const s = ctx.s;
     const modes: { label: string; value: string }[] = [];

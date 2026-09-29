@@ -1,5 +1,5 @@
 import type { SkillId } from '../progression/skills';
-import { GROUND_SCHOOL, ODION_ACADEMY } from '../content';
+import { GROUND_SCHOOL, DECK_ACADEMY } from '../content';
 import type { AcademyStage, CheckQuestion, GroundSchoolModule, TableScenario } from '../content/types';
 import type { Progress } from '../ui/store';
 import { passing } from '../progression/curriculum';
@@ -16,7 +16,7 @@ export type Block =
 
 export type Track = 'ground' | 'academy';
 /**
- * A curriculum lesson: one Returner Ground School module or one Odion Academy stage (content in src/content).
+ * A curriculum lesson: one Returner Ground School module or one Deck Academy stage (content in src/content).
  * Explainers + checks + table exercises on the real engine (src/tutorials/tableDrills.ts).
  */
 export interface CurriculumLesson {
@@ -34,13 +34,13 @@ export interface CurriculumLesson {
 
 export const TRACKS: { id: Track; title: string; blurb: string }[] = [
   { id: 'ground', title: 'Returner Ground School', blurb: 'What changed since ~2006: Extra Deck summons, modern turns, hand traps, PSCT, chains, timing, negation, the Damage Step. ~40 min.' },
-  { id: 'academy', title: 'Odion Academy', blurb: 'The deck card by card: the Temple board, the Apophis traps, Primite, your two core turns, the Dominus rules, Verdict, Divine Serpent, Inspector Boarder.' },
+  { id: 'academy', title: 'Deck Academy', blurb: 'Primite Traps card by card: Normal Monsters, the Primite engine, the Pendulum rule, Lode\'s restriction, Trap timing, Eldlich, the Bagooska lock, the Extra Deck toolbox, hand traps, your two core turns.' },
 ];
 
 const stageMinutes = (st: AcademyStage) => st.lessons.length * 2 + st.checks.length + st.scenarios.length * 3;
 export const LESSONS: CurriculumLesson[] = [
   ...GROUND_SCHOOL.map((m): CurriculumLesson => ({ id: m.id, track: 'ground', order: m.order, title: m.title, minutes: m.minutes + (m.tableScenario ? 3 : 0), summary: m.summary, skills: ['rules'], module: m })),
-  ...ODION_ACADEMY.map((st): CurriculumLesson => ({ id: st.id, track: 'academy', order: st.order, title: st.title, minutes: stageMinutes(st), summary: st.goal, skills: ['odion-engine', 'card-recognition'], stage: st })),
+  ...DECK_ACADEMY.map((st): CurriculumLesson => ({ id: st.id, track: 'academy', order: st.order, title: st.title, minutes: stageMinutes(st), summary: st.goal, skills: ['deck-engine', 'card-recognition'], stage: st })),
 ];
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id);
 export const lessonsOf = (track: Track) => LESSONS.filter((l) => l.track === track);

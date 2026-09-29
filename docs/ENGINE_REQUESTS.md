@@ -16,12 +16,12 @@ modules load in folder-name order). Suggested convention for M1/M3: do the same 
    `EffectDef` (card, `kind`, `from`, `speed`, `tags`) and puts it ONLY in `effectById` (never in `registry`), so
    `legalMoves`, the AIs and the Library never see it and only a drill script activates it by id. Please add a
    supported entry point, e.g. `registerHidden(def)` in `effects/types.ts`, so this does not rely on writing to the
-   exported map. Every Odion response (Ash, Dominus, Solemn Warning, Verdict, Songs, Impermanence, Divine Serpent's
-   trigger, Inspector Boarder's count) already adjudicates these links correctly.
+   exported map. Every response of the player's deck at the time (Ash, Dominus, Solemn Warning, Impermanence, …) already
+   adjudicates these links correctly.
    **DONE** — `registerHidden(def)` / `isHiddenEffect(id)` in `src/engine/effects/types.ts` (idempotent; the same id on
    another card throws). `src/puzzles/actions.ts` now uses it. Check `req-hidden-effects`.
-2. **Replay rule for direct attacks.** When the defending player gains a monster during the Battle Step (Apophis the
-   Serpent flipped in response to a direct attack), the attack must be replayed (the attacker may choose a new target
+2. **Replay rule for direct attacks.** When the defending player gains a monster during the Battle Step (a Trap Monster
+   Special Summoned in response to a direct attack), the attack must be replayed (the attacker may choose a new target
    or cancel). `battleStep` only replays when the attack target leaves the field (`commands.ts` ~l.670). Ground School
    table `gs-battle-table` and the gotcha content teach this; the drill detects support with a probe and becomes
    interactive by itself once fixed (`src/tutorials/tableDrills.ts`, `replaySupported`).
@@ -32,19 +32,19 @@ modules load in folder-name order). Suggested convention for M1/M3: do the same 
    returns true (`gs-battle-table` is interactive). Checks `req-replay-new-target`, `req-replay-other-monster`,
    `req-no-replay-damage-step`.
 3. **"The activation cannot be negated" (Magical Meltdown, M8).** A link flag (e.g. `link.data.activationUnnegatable`)
-   that `negateLink(..., 'activation')` honors (Verdict of Anubis / Solemn Warning / Solemn Judgment can still be
+   that `negateLink(..., 'activation')` honors (Solemn Warning / Solemn Judgment / Ghost Belle can still be
    activated but fail; Dominus negates the EFFECT: QA 23472). Needed by gotcha `gg-iw-05` and judge drill `jb-resp-06`.
    **DONE** — `ChainLink.activationUnnegatable` (from `EffectDef.activationUnnegatable: true`, or set in `activate` with
    `ctx.link.activationUnnegatable = true`) and, for Magical Meltdown, a continuous `protectActivation: (s, self, link) =>
    boolean` on the Field Spell. `negateLink(..., 'activation')` now returns false (and logs why); `negateAndDestroy` then
-   destroys nothing (no Verdict wipe/burn, no Solemn destruction). Effect negation is unaffected. Checks
+   destroys nothing (no Solemn destruction). Effect negation is unaffected. Checks
    `req-unnegatable-activation`, `req-protect-activation-continuous`.
 4. **"Neither player can activate cards or effects in response" (Super Polymerization, M7).** A link flag honored by
    `canActivate` for every effect (today only `forbidMonsterResponses` exists). Needed by gotcha `gg-verdict-04` and
    judge drill `jb-resp-05`.
    **DONE** — `ChainLink.noResponses` (from `EffectDef.noResponses: true`, or set in `activate`): nothing can be chained to it
    (Counter Traps and armed triggers included). Check `req-no-responses`.
-5. **Damage Step windows.** Counter Traps (Verdict of Anubis) and ATK/DEF modifiers can be activated in the Damage Step
+5. **Damage Step windows.** Counter Traps (Solemn Strike) and ATK/DEF modifiers can be activated in the Damage Step
    before damage calculation; other Quick Effects cannot. Judge drill `jb-resp-14` (verified as text only).
    **DONE** — a Damage Step window (kind `attack` with `s.battle.stage === 'damage'`, turn player first, opened only if
    someone can act) before damage calculation. From the start of the Damage Step to damage calculation only Counter Traps,
@@ -65,7 +65,7 @@ modules load in folder-name order). Suggested convention for M1/M3: do the same 
    `registerContinuous({ cannotBeDestroyed })`, but `banish()` in `state.ts` consults no protection. Request: a
    `cannotBeBanished?: (s, self, target, src?: SourceInfo) => boolean` hook in `ContinuousDef`, checked by `banish(s, uid,
    opts)` when the card is on the field and the banish comes from a card effect (`opts.byPlayer` / a `src` like
-   `destroy`), returning without moving the card (log "cannot be banished"). Odion interaction it fixes: Primite
+   `destroy`), returning without moving the card (log "cannot be banished"). Interaction it fixes: Primite
    Drillbeam on a face-up Mind Shuffle while MoDC is on the field should negate it but NOT banish it (today it is
    banished). Until then MoDC is flagged `partial` in the Library.
    **DONE** — `ContinuousDef.cannotBeBanished(s, self, target, src)`, checked by `banish()` for cards on the field when the
@@ -90,7 +90,7 @@ Workarounds live in `src/engine/effects/opp/m3_elfnote/util.ts`; each request sa
    Dawn Dragster; its ATK is Level × 300), and M2's Kewl Tune B2B needs "+2 to the opponent's monsters". Request: a
    `levelMod?: (s, self, target) => number` hook in `ContinuousDef` plus per-instance modifiers (e.g.
    `CardInstance.levelMods: { d: number; untilTurn?: number }[]`) honoured by `levelOf`, so `validateSynchro` /
-   `validateXyz` / Ritual checks and Inspector-style counts see them. Workaround: `card.mem.m3Lv` + `lvl()`, honoured by
+   `validateXyz` / Ritual checks and Level-based counts see them. Workaround: `card.mem.m3Lv` + `lvl()`, honoured by
    the Synchro Summons this module performs itself (EPP, Accel Synchro Stardust) and by Dawn Dragster; the engine's own
    `synchroSummon` command still uses printed Levels.
    **DONE** — `CardInstance.levelMods` via `addLevelMod(s, uid, d, { untilEndOfTurn })` and `ContinuousDef.levelMod(s, self,
@@ -131,7 +131,7 @@ Workarounds live in `src/engine/effects/opp/m3_elfnote/util.ts`; each request sa
    `position: 'defense'` and drop the EffectDef).
 5. **Pendulum-Zone Trigger Effects are Spell effects.** `isMonsterEffect` only excludes `kind: 'pendulum'`, which cannot
    be a trigger. Junoldo's Pendulum Effect ("If a Power Patron/Elfnote monster is Special Summoned …") is registered as
-   `kind: 'trigger', from: ['pzone']` and is therefore counted as a monster effect (Inspector Boarder, Dominus locks).
+   `kind: 'trigger', from: ['pzone']` and is therefore counted as a monster effect (Dominus locks).
    Request: treat any effect activated from `pzone` as a Spell effect (or add a `pendulumTrigger` flag).
    **DONE** — `isMonsterEffect(cardId, eff, zone)`: anything activated in a Pendulum Zone (or an effect whose `from` is only
    `pzone`) is a Spell effect, and its Chain Link has `cardType: 'spell'`. Junoldo is `full`. Check `req-pzone-spell-effects`.
@@ -143,7 +143,7 @@ Workarounds live in `src/engine/effects/opp/m3_elfnote/util.ts`; each request sa
 Workarounds live in `src/engine/effects/opp/m2_kewltune/core.ts`.
 1. **Level modifiers** (+1 to M3 #1). Kewl Tune B2B: "The Levels of monsters your opponent controls are increased by
    2"; Kewl Tune RS: "…with 1700 or less original ATK are increased by 1". No workaround: both are flagged `partial`
-   (they matter against Odion's Angel Trumpeter Synchro and Xyz math).
+   (they matter for the player's Synchro and Xyz math).
    **DONE** — B2B (+2 to the opponent's monsters) and RS (+1 to the opponent's monsters with 1700 or less original ATK)
    register `levelMod`s in `m2_kewltune/extra.ts`; both are `full`. Checks `req-level-b2b`, `req-level-rs`.
 2. **Player-level restrictions.** "For the rest of this turn you cannot Special Summon, except Tuners" (Cue, JJ, Kewl
@@ -228,10 +228,44 @@ Workarounds live in `src/opponents/lite/` and `src/duel/`.
   Vite (dev and build) compiles that expression to the keys only, without importing the modules; Vitest imports them. M1
   and M2 were still loaded through their AI modules, M3 (whose AI deliberately avoids importing its effects) was not:
   the Rules dashboard showed 192/217 and M3 duels ran without card effects. The glob now lives in `effects/oppModules.ts`
-  as its own binding, imported after the generic and Odion modules (registration order generic → Odion → M1 → M2 → M3);
+  as its own binding, imported after the generic and player-deck modules (registration order generic → player deck → M1 → M2 → M3);
   `tests/hygiene.test.ts` forbids the pattern.
 - **Magical Meltdown (M8 Lite)** registers `protectActivation` for its controller's Fusion-Summon activations (the drill
   `gg-iw-05` runs on it). **Scripted drill actions** accept `noResponses`, `activationUnnegatable` and `damageStep`
   (`gg-verdict-04`, `jb-resp-05`, `jb-resp-14`).
 - **M2 AI performance** — each decision runs under `planDecision` (model.ts): a fixed node budget with iterative
   deepening and a per-decision memo (deterministic; no clock). Slowest decision ~2 s → ~250 ms (Node) / ~80 ms (Chromium).
+
+## Stage 2 V4 (opponents agent: AIs vs Primite Traps)
+The AIs' Primite Traps knowledge lives in `src/opponents/primite.ts` (threat tables, live Set cards, the Bagooska lock,
+Mask of Restrict, attack risk); nothing below blocks the Stage 2 work.
+1. **A `negate` event for continuous negation at resolution.** `resolveChain` negates a Chain Link through
+   `negatedAtResolution` (Bagooska's Defense lock) or `effectsNegated` without emitting `{ t: 'negate', by }`; only the
+   `resolve` event carries `negated: true` and the reason is in the log text. The Duel review / coach ("your Bagooska
+   negated X") and the checks have to reconstruct it (`negatedFieldEffects` in `checks/opp/primite_helpers.ts`).
+   Suggested: emit `{ t: 'negate', linkId, by: why, kind: 'effect' }` there.
+2. **Mask of Restrict vs Tributes from the Deck.** `toGY` refuses a Tribute only from the hand or the field. Mitsurugi
+   Ritual can Tribute from the Deck; the Lite M5 module now offers no Ritual plan at all under Mask (`canTribute`), so
+   nothing depends on it, but the engine rule should say which reading it takes (judge call, RULES_SCOPE §4).
+3. **Opponent Tribute costs vs Mask** — done in the opponents' own folders: every Tribute cost of M1–M8
+   (Deception, Celtic Mystic, Ilia Silvia, JJ, Remix, Stardust, Accel Synchro Stardust, Santa Claws, Raye, Zero,
+   Incredible Ecclesia, Wousu, Prayers, Great Purification) checks `tributeForbidden` in its `condition`
+   (STAGE1_HANDOFF §9 gap closed for the opponents).
+4. **Not an engine request (for Stage 3/4):** `src/duel/match.ts` passed the V3 deck id to `sidePlan`. Every opponent
+   `sidePlan` treats any `vsDeck` that is not a meta deck id (`M1`–`M8`) as Primite Traps (`vsPrimite`).
+   **DONE (V4 Stage 4)** — the call passes `'primite'`.
+
+**Status after V4 Stage 4 (integration):**
+- #1 **DONE** — `resolveChain` now emits `{ t: 'negate', linkId, by, kind: 'effect', atResolution: true }` when a Chain
+  Link is negated only as it resolves (a continuous `negateAtResolution` such as Bagooska's Defense lock, or the card's
+  effects being negated). The Duel review reads the negator from that event (no log parsing) and
+  `negatedFieldEffects` (checks/opp/primite_helpers.ts) counts those events. Check `req-negate-at-resolution`.
+- #2 **DONE** — the engine takes the broad reading: Mask of Restrict refuses a Tribute from the Deck as well as from the
+  hand or field (`toGY` with `asMaterial: 'tribute' | 'ritual'`). Listed as a judge call in RULES_SCOPE §4. Check
+  `ruling-mask-deck-tribute`.
+- **Bagooska's Standby Phase detach** (found in integration): it was a mandatory trigger effect, so Bagooska's own
+  Defense lock negated it and the monster kept its materials forever. Konami's OCG database (card FAQ, 2021-04-28) says
+  it is not an effect but a condition for keeping the monster on the field, and builds no Chain Block. It is now a
+  maintenance rule (`registerMaintenance` in effects/registry.ts, applied by `passTurn` at the start of the turn
+  player's Standby Phase): no Chain, cannot be negated; in Defense Position it still detaches. Checks `bagooska-upkeep`,
+  `bagooska-upkeep-destroy`.

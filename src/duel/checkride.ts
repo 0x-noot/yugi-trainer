@@ -1,5 +1,5 @@
 /**
- * Checkride hook (docs/ODION_PLAN.md §4.9): the curriculum's Checkride calls `checkrideDuel().start(report)`; we open
+ * Checkride hook (docs/PRIMITE_PLAN.md §4.9): the curriculum's Checkride calls `checkrideDuel().start(report)`; we open
  * Duel Mode on a best-of-3 vs M1 (#/duel?mode=checkride) and call `report({ won, score })` when it ends.
  * If the page was reloaded in between (the callback is gone), the result is written to the progress store directly,
  * exactly as the Checkride screen would.

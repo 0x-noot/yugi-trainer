@@ -51,7 +51,7 @@ const warning: EffectDef = {
     const l = top(s);
     return !!l && !l.negated && ((l.cardActivation && l.cardType !== 'monster') || l.monsterEffect) && l.tags.includes('specialSummon');
   },
-  rule: 'It also negates Summons that start no Chain (Normal/Tribute Summons, Link/Xyz/Synchro Summons, "Special Summoned by its own procedure" like Black Chaos or Divine Serpent Apophis). A Summon made while an effect resolves cannot be negated: answer the activation instead.',
+  rule: 'It also negates Summons that start no Chain (Normal/Tribute Summons, Link/Xyz/Synchro Summons, "Special Summoned by its own procedure" like Black Chaos). A Summon made while an effect resolves cannot be negated: answer the activation instead.',
   activate: (ctx) => { payLP(ctx, 2000); summonOrActivation(ctx); },
   resolve: (ctx) => resolveSummonOrActivation(ctx, 'Solemn Warning'),
 };

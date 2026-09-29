@@ -20,6 +20,29 @@ export function cardIdOf(name: CardName | TokenName | string): string {
   return c.id;
 }
 export function hasEngineCard(name: string): boolean { return !!findCardByName(name); }
+/** Card names (of a list) that the card pool no longer knows (content that names a card the engine data does not include). */
+export function missingCards(names: Iterable<string | undefined>): string[] {
+  const out: string[] = [];
+  for (const n of names) if (n && !findCardByName(n) && !out.includes(n)) out.push(n);
+  return out;
+}
+/**
+ * Cards of a content board the engine does not know. Such content is gated with this (the Gym, the table drills and the
+ * respond drills skip it) instead of crashing.
+ */
+export function boardMissingCards(board: BoardSpec | undefined): string[] {
+  if (!board) return [];
+  const names: (string | undefined)[] = [];
+  for (const side of [board.you, board.opp]) {
+    if (!side) continue;
+    names.push(...(side.hand ?? []), ...(side.gy ?? []), ...(side.banished ?? []), ...(side.deck ?? []), ...(side.extra ?? []));
+    for (const m of side.monsters ?? []) names.push(m.card, ...(m.materials ?? []));
+    for (const st of side.spellTraps ?? []) names.push(st.card);
+    if (side.fieldSpell) names.push(side.fieldSpell.card);
+  }
+  for (const l of board.chain ?? []) names.push(l.card);
+  return missingCards(names);
+}
 export const nameOfId = (id: string): string => getCard(id).name;
 
 export function enginePhase(p: Phase): EnginePhase {
@@ -72,8 +95,8 @@ export interface BuildOptions {
   oppFiller?: number;
 }
 
-/** Remaining copies of each Odion Main Deck card after the cards placed elsewhere are taken out. */
-function odionMainFor(placed: string[], required: string[]): string[] {
+/** Remaining copies of each Primite Traps Main Deck card after the cards placed elsewhere are taken out. */
+function deckMainFor(placed: string[], required: string[]): string[] {
   const counts: Record<string, number> = { ...DEFAULT_DECK.main };
   for (const id of placed) if (counts[id] !== undefined) counts[id] = Math.max(0, counts[id] - 1);
   const want: Record<string, number> = {};
@@ -115,7 +138,7 @@ function side(p: PlayerSetup, isMe: boolean, extras: SideExtras = {}, oppFiller 
     normalSummonUsed: p.normalSummonUsed,
   };
   if (isMe) {
-    s.fillDeck = { main: odionMainFor(placedIds(p, extras.hand), deckReq), extra: [] };
+    s.fillDeck = { main: deckMainFor(placedIds(p, extras.hand), deckReq), extra: [] };
     const extra = expandDeck(DEFAULT_DECK.extra);
     for (const id of [...(p.extra ?? []).map(cardIdOf), ...(extras.extra ?? [])]) {
       const have = extra.filter((x) => x === id).length;
@@ -135,6 +158,9 @@ function side(p: PlayerSetup, isMe: boolean, extras: SideExtras = {}, oppFiller 
   }
   return s;
 }
+
+/** Your side of a content board as an engine SideSpec (Matchup Lab "your setup" boards). */
+export function setupSide(p: PlayerSetup): SideSpec { return side(p, true); }
 
 /** Engine ScenarioSpec for a content board (the caller may still adjust the result with `buildBoard`'s hook). */
 export function boardToScenario(b: BoardSpec, o: BuildOptions = {}): ScenarioSpec {
