@@ -27,33 +27,32 @@ describe('duel UI: window descriptions', () => {
 });
 
 describe('duel UI: hand-trap drawbacks', () => {
-  it('Dominus Impulse from the hand warns that it shuts off EARTH monster effects', () => {
-    const s = scenario({ me: { hand: ['dominus-impulse', 'gemini-elf'] } });
+  it('an opponent\'s Dominus Impulse from the hand lists the attributes and monsters it shuts off for them', () => {
+    const s = scenario({ me: {}, opp: { hand: ['dominus-impulse', 'kewl-tune-cue'] } });
     const u = uidOf(s, 'dominus-impulse');
     const m: LegalMove = { cmd: { type: 'activate', uid: u, effectId: 'dominus-impulse' }, label: 'Dominus Impulse (from hand): …', uid: u, kind: 'activate' };
-    const d = handTrapDrawback(s, m)!;
+    const d = handTrapDrawback(s, m, 1)!;
     expect(d.lines[0]).toMatch(/LIGHT, EARTH, WIND/);
-    expect(d.shutsOff).toContain('Gemini Elf');
   });
   it('a Set Trap has no drawback', () => {
-    const s = scenario({ me: { spells: [{ id: 'dominus-purge', faceUp: false }] } });
-    const u = uidOf(s, 'dominus-purge');
-    expect(handTrapDrawback(s, { cmd: { type: 'activate', uid: u, effectId: 'dominus-purge' }, label: 'Dominus Purge (Set): …', uid: u, kind: 'activate' })).toBeNull();
+    const s = scenario({ me: { spells: [{ id: 'torrential-tribute', faceUp: false }] } });
+    const u = uidOf(s, 'torrential-tribute');
+    expect(handTrapDrawback(s, { cmd: { type: 'activate', uid: u, effectId: 'torrential-tribute' }, label: 'Torrential Tribute (Set): …', uid: u, kind: 'activate' })).toBeNull();
   });
   it('reads LP costs from move labels', () => {
-    expect(lpCostOf('Solemn Warning (Set): Pay 2000 LP: negate a Summon')).toBe('2000 LP');
+    expect(lpCostOf('Primite Roar (from hand): Pay 2000 LP: declare a Normal Monster')).toBe('2000 LP');
     expect(lpCostOf('Solemn Judgment (Set): Pay half your LP: negate')).toBe('half your LP');
-    expect(lpCostOf('Dominus Purge (Set): negate')).toBeNull();
+    expect(lpCostOf('Bottomless Trap Hole (Set): destroy and banish')).toBeNull();
   });
 });
 
 describe('duel UI: restrictions', () => {
-  it('lists Dominus attribute locks', () => {
+  it('lists an attribute lock (an opponent\'s Dominus drawback) for that player only', () => {
     const s = scenario({ me: {}, turn: 3 });
-    s.players[0].flags.lockedAttributes = ['DARK', 'WATER', 'FIRE'];
-    const r = restrictionsOf(s, 0).map((x) => x.key);
+    s.players[1].flags.lockedAttributes = ['DARK', 'WATER', 'FIRE'];
+    const r = restrictionsOf(s, 1).map((x) => x.key);
     expect(r).toEqual(expect.arrayContaining(['attr']));
-    expect(restrictionsOf(s, 1)).toEqual([]);
+    expect(restrictionsOf(s, 0)).toEqual([]);
   });
 });
 

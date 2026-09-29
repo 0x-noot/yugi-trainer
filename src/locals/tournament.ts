@@ -5,10 +5,11 @@
  */
 import { META_DECKS, type DeckList, type MetaDeckId } from '../cards/decks';
 import type { PlayerId } from '../engine/types';
-import { startMatch, score, wins, type MatchState, type MatchGame } from '../duel/match';
+import { startMatch, playMatchHeadless, score, wins, type MatchState, type MatchGame } from '../duel/match';
 import type { AutoPass } from '../duel/session';
+import { primitePilot } from '../duel/pilot';
 import { mulberry, shuffled, pairRound, standings, bracketSeeds, type SwissMatch, type SwissPlayer, type Standing, type Rand } from './swiss';
-import { simulateMatch } from './sim';
+import { simulateMatch, gameWinP, matchWinP, USER_DECK, PRIMITE_GAME_WIN } from './sim';
 
 export const USER_ID = 'you';
 export interface UserResult {
@@ -20,6 +21,8 @@ export interface UserResult {
   bye?: boolean;
   /** Decided by the rating model ("Simulate this match / the rest of the event"), not played on the table. */
   simulated?: boolean;
+  /** Played on the engine by the Primite Traps autopilot ("Autopilot this match"), not by you. */
+  autopilot?: boolean;
 }
 export interface TopCut { size: number; seeds: string[]; rounds: { name: string; matches: SwissMatch[] }[]; eliminated: boolean }
 export type LocalsStage = 'pairings' | 'match' | 'round-done' | 'swiss-done' | 'topcut' | 'done';
@@ -57,7 +60,7 @@ export function createTournament(opts: { seed: number; userName: string; userDec
   const npcs: SwissPlayer[] = names.map((name, i) => ({ id: `p${i + 1}`, name, deck: drawDeck(rand), rating: round2(1500 + (rand() + rand() + rand() - 1.5) * 160) }));
   return {
     id: `t${seed.toString(36)}`, name: `Locals #${(seed % 900) + 100}`, createdAt: Date.now(), seed,
-    players: [{ id: USER_ID, name: opts.userName || 'You', deck: 'odion', rating: 1500, isUser: true }, ...npcs],
+    players: [{ id: USER_ID, name: opts.userName || 'You', deck: USER_DECK, rating: 1500, isUser: true }, ...npcs],
     rounds: opts.rounds ?? 5, round: 0, matches: [], stage: 'pairings', userMatch: null, userOpp: null, results: [], topCut: null,
     userDeck: opts.userDeck, settings: { autoPass: opts.autoPass ?? 'smart', coach: opts.coach ?? true },
   };
@@ -137,6 +140,22 @@ export function simulateUserMatch(t: Tournament): Tournament {
   const res: UserResult = { stage: t.stage === 'topcut' ? currentCutName(t) : `Round ${t.round}`, oppId: opp.id, oppName: opp.name, oppDeck: opp.deck as MetaDeckId, winner, score: `${g[0]}-${g[1]}`, games: [], simulated: true };
   return recordUserResult(t, res, g);
 }
+/**
+ * "Autopilot this match": the Primite Traps autopilot (src/duel/pilot.ts) plays your current match on the engine against
+ * their AI — real games, the suggested side plan between games, you go first when you choose. Deterministic by seed.
+ * The games count for the standings; the review keeps them apart from your own play.
+ */
+export function autopilotUserMatch(t: Tournament, opts: { goFirst?: boolean; turnLimit?: number } = {}): Tournament {
+  if (!t.userOpp || !t.userMatch || (t.stage !== 'match' && t.stage !== 'topcut')) return t;
+  const opp = playerOf(t, t.userOpp);
+  const m = playMatchHeadless({ opponent: t.userMatch.opponent, seed: t.userMatch.seed, userDeck: t.userDeck, turnLimit: opts.turnLimit ?? 40, goFirst: opts.goFirst }, primitePilot(t.userMatch.opponent));
+  let winner: PlayerId | null = m.winner ?? null;
+  let g: [number, number] = [wins(m, 0), wins(m, 1)];
+  if (winner === null && t.stage === 'topcut' && t.topCut) { winner = t.topCut.seeds.indexOf(USER_ID) < t.topCut.seeds.indexOf(opp.id) ? 0 : 1; g = winner === 0 ? [2, 1] : [1, 2]; }
+  const res: UserResult = { stage: t.stage === 'topcut' ? currentCutName(t) : `Round ${t.round}`, oppId: opp.id, oppName: opp.name, oppDeck: opp.deck as MetaDeckId, winner, score: `${g[0]}-${g[1]}`, games: m.games, autopilot: true };
+  return recordUserResult(t, res, g);
+}
+
 /** "Simulate the rest of the event": every remaining round (yours included), then the top cut, by the rating model. */
 export function simulateRest(t: Tournament): Tournament {
   let cur = t;
@@ -234,6 +253,32 @@ export interface LocalsReview {
   wasted: number;
   lessons: string[];
 }
+/** Readable "what to work on" per review tag (src/duel/review.ts). */
+const TAG_LESSON: Record<string, string> = {
+  interrupt: 'missed interrupts: with coach hints on, read their search / Summon / attack before you pass.',
+  negation: 'hand traps negated or wasted on already-negated effects: bait their negation first.',
+  'summon-trap': 'Summon Traps on the wrong target (or not on their boss): Bottomless Trap Hole waits for the boss, Torrential Tribute for a board bigger than yours.',
+  'attack-trap': 'attack Traps on the wrong attack: Magic Cylinder on a big attacker, Storming Mirror Force when it returns 2+ monsters or an Extra Deck boss.',
+  removal: 'removal on the wrong card: Drillbeam, Book of Moon and Eldlich go on the boss the Matchup Lab names.',
+  drnm: 'Dark Ruler No More timing: Main Phase 1, to clear the way; your opponent takes no damage after it.',
+  'hand-trap': 'hand traps spent before the card that mattered: hold Ash / Impermanence for their choke point.',
+  setup: 'turn-1 setup: going first, Set the Traps the matchup plan names.',
+};
+/** The deck you are most likely to beat and the expected results of an event (the rating model, honest numbers). */
+export interface ExpectedEvent { perDeck: { deck: MetaDeckId; name: string; game: number; match: number }[]; matchWin: number; expectedWins: number; winningRecord: number; rounds: number }
+/** What to expect from this deck at a locals of the current meta (average opponent, 1500 rating). */
+export function expectedEvent(rounds = 5): ExpectedEvent {
+  const perDeck = META_DECKS.map((d) => { const game = gameWinP(1500, USER_DECK, 1500, d.id); return { deck: d.id, name: d.name, game, match: matchWinP(game) }; });
+  const matchWin = perDeck.reduce((a, x, i) => a + META_DECKS[i].weight * x.match, 0);
+  // P(at least ceil(rounds/2)+… wins): a winning record, binomial on the average match-win chance.
+  const need = Math.floor(rounds / 2) + 1;
+  let winningRecord = 0;
+  for (let k = need; k <= rounds; k++) winningRecord += binom(rounds, k) * matchWin ** k * (1 - matchWin) ** (rounds - k);
+  return { perDeck, matchWin, expectedWins: matchWin * rounds, winningRecord, rounds };
+}
+function binom(n: number, k: number): number { let r = 1; for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i; return r; }
+export { PRIMITE_GAME_WIN };
+
 export function tournamentReview(t: Tournament): LocalsReview {
   const played = t.results.filter((r) => !r.bye);
   const swiss = t.results.filter((r) => r.stage.startsWith('Round'));
@@ -242,15 +287,19 @@ export function tournamentReview(t: Tournament): LocalsReview {
   const topCutRecord = cut.length ? `${cut.filter((r) => r.winner === 0).length}-${cut.filter((r) => r.winner !== 0).length}` : '';
   const byDeck = new Map<MetaDeckId, { wins: number; losses: number; draws: number }>();
   for (const r of played) { const e = byDeck.get(r.oppDeck) ?? { wins: 0, losses: 0, draws: 0 }; if (r.winner === 0) e.wins++; else if (r.winner === 1) e.losses++; else e.draws++; byDeck.set(r.oppDeck, e); }
-  const games = played.flatMap((r) => r.games);
+  // Game statistics only from the games YOU played (not the autopilot's).
+  const games = played.filter((r) => !r.autopilot).flatMap((r) => r.games);
   const g = { first: games.filter((x) => x.first === 0).length, firstWins: games.filter((x) => x.first === 0 && x.winner === 0).length, second: games.filter((x) => x.first === 1).length, secondWins: games.filter((x) => x.first === 1 && x.winner === 0).length };
   const missed = games.reduce((a, x) => a + x.missed, 0), wasted = games.reduce((a, x) => a + x.wasted, 0);
   const lessons: string[] = [];
-  for (const [deck, e] of byDeck) if (e.losses > e.wins) lessons.push(`Lost to ${META_DECKS.find((m) => m.id === deck)?.name}: study its choke points in the Matchup Lab.`);
-  if (missed >= 3) lessons.push(`${missed} missed interrupts: turn on coach hints, and read their search / Special Summon steps before passing.`);
-  if (wasted >= 2) lessons.push(`${wasted} questionable negations: save Dominus / Solemn cards for the choke points (first search, the key Summon, their Ritual/Fusion Spell).`);
-  if (g.second && g.secondWins / g.second < 0.35) lessons.push('Going second is your weak spot: practise the breaker turn (Drillbeam, hand traps on their first search) in the Core Lines Lab.');
-  if (!lessons.length) lessons.push('Solid event. Keep drilling the Gotcha Gym to keep your interrupt timing sharp.');
+  for (const [deck, e] of byDeck) if (e.losses > e.wins) lessons.push(`Lost to ${META_DECKS.find((m) => m.id === deck)?.name}: study its choke points and the removal to save in the Matchup Lab.`);
+  const tags: Record<string, number> = {};
+  for (const x of games) for (const tg of x.tags ?? []) tags[tg] = (tags[tg] ?? 0) + 1;
+  for (const [tg, n] of Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 3)) if (n >= 2 && TAG_LESSON[tg]) lessons.push(`${n}× ${TAG_LESSON[tg]}`);
+  if (!Object.keys(tags).length && missed >= 3) lessons.push(`${missed} missed interrupts: turn on coach hints, and read their search / Summon / attack before passing.`);
+  if (g.second && g.secondWins / g.second < 0.25) lessons.push('Going second is the hard half: practise the breaker turn (Dark Ruler No More or Drillbeam on the boss, Lode + Roar for two bodies) in the Core Lines Lab.');
+  if (g.first && g.firstWins / g.first < 0.25) lessons.push('Going first: the Bagooska lock in Defense Position plus Set Traps is the plan; hold a hand trap for their first search.');
+  if (!lessons.length) lessons.push('Solid event for a casual deck. Keep drilling the Gotcha Gym to keep your Trap timing sharp.');
   const me = finalPlacements(t).find((x) => x.isUser);
   return { record: `${w}-${l}${d ? `-${d}` : ''}`, topCutRecord, placement: me?.place ?? '-', byDeck: [...byDeck.entries()].map(([deck, e]) => ({ deck, ...e })), games: g, missed, wasted, lessons };
 }

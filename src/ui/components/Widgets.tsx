@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 import { Icon } from './Icon';
 
 function WidgetHead(props: { label: string; i: number; n: number }) {
-  return <div className="flex items-center justify-between gap-3"><span className="eyebrow">{props.label}</span><span className="flex gap-1" aria-label={`${props.i + 1} of ${props.n}`}>{Array.from({ length: props.n }).map((_, k) => <span key={k} className={`h-1.5 w-4 rounded-full ${k < props.i ? 'bg-gold-400' : k === props.i ? 'bg-gold-300' : 'bg-white/[0.12]'}`} />)}</span></div>;
+  return <div className="flex items-center justify-between gap-3"><span className="eyebrow">{props.label}</span><span className="flex gap-1" aria-label={`${props.i + 1} of ${props.n}`}>{Array.from({ length: props.n }).map((_, k) => <span key={k} className={`h-1.5 w-4 rounded-full ${k < props.i ? 'bg-ore-400' : k === props.i ? 'bg-ore-300' : 'bg-white/[0.12]'}`} />)}</span></div>;
 }
 function WidgetFeedback(props: { ok: boolean; text: string; onNext: () => void; last?: boolean }) {
   return <div className={`pop mt-3 flex flex-wrap items-start gap-2 rounded-xl px-3 py-2.5 text-sm ${props.ok ? 'bg-emerald-500/10' : 'bg-rose-500/10'}`}><Icon name={props.ok ? 'check' : 'x'} size={16} className={`mt-0.5 ${props.ok ? 'text-emerald-300' : 'text-rose-300'}`} /><span className="min-w-0 flex-1 text-ink-100">{props.text}</span><button className="btn-ghost btn-sm" onClick={props.onNext}>{props.last ? 'Finish' : 'Next'}<Icon name="arrow-right" size={14} /></button></div>;
@@ -21,15 +21,16 @@ function PhaseOk(props: { onDone: () => void }) {
 
 const ZONES = ['Main Monster Zone', 'Spell & Trap Zone', 'Pendulum Zone', 'Extra Monster Zone', 'Field Zone', 'Graveyard', 'Banished', 'Extra Deck (face-down)', 'Extra Deck (face-up)', 'Deck', 'Under an Xyz Monster'] as const;
 const TASKS: { text: string; cardId: string; answer: (typeof ZONES)[number]; why: string }[] = [
-  { text: 'You Normal Summon The Man with the Mark. Where is it placed?', cardId: 'the-man-with-the-mark', answer: 'Main Monster Zone', why: 'Main Deck monsters are Summoned to your 5 Main Monster Zones.' },
-  { text: 'You activate Treasures of the Kings. Where does it go?', cardId: 'treasures-of-the-kings', answer: 'Field Zone', why: 'Field Spells go to the Field Zone (and Treasures is called "Temple of the Kings" while it is there).' },
-  { text: 'Apophis the Serpent Special Summons itself. Where does it end up?', cardId: 'apophis-the-serpent', answer: 'Main Monster Zone', why: 'A Trap Monster leaves the Spell & Trap Zone and occupies a Main Monster Zone — it is still a Trap.' },
-  { text: 'You Link Summon Link Spider with no other Link Monsters on your field. Where must it go?', cardId: 'link-spider', answer: 'Extra Monster Zone', why: 'Link Monsters from the Extra Deck go to the EMZ or a linked zone; you have no linked zone yet.' },
+  { text: 'You Normal Summon Gemini Elf. Where is it placed?', cardId: 'gemini-elf', answer: 'Main Monster Zone', why: 'Main Deck monsters are Summoned to your 5 Main Monster Zones.' },
+  { text: 'You activate Primite Lordly Lode (a Continuous Spell). Where does it go?', cardId: 'primite-lordly-lode', answer: 'Spell & Trap Zone', why: 'Continuous Spells stay face-up in a Spell & Trap Zone after they resolve.' },
+  { text: 'You Set Torrential Tribute. Where is it?', cardId: 'torrential-tribute', answer: 'Spell & Trap Zone', why: 'Traps are Set face-down in a Spell & Trap Zone; you can activate one from your opponent\'s next turn on.' },
+  { text: 'You Link Summon S:P Little Knight with no other Link Monsters on your field. Where must it go?', cardId: 'sp-little-knight', answer: 'Extra Monster Zone', why: 'Link Monsters from the Extra Deck go to the EMZ or a zone a Link Monster points at; you have no linked zone yet.' },
   { text: 'Primite Drillbeam banishes their monster. Which pile?', cardId: 'primite-drillbeam', answer: 'Banished', why: 'Banished cards are kept face-up next to the GY.' },
-  { text: 'Apophis the Serpent becomes Xyz Material for Number 41: Bagooska. Where is it physically?', cardId: 'number-41-bagooska-the-terribly-tired-tapir', answer: 'Under an Xyz Monster', why: 'Xyz Materials sit under the Xyz Monster; they are not on the field.' },
+  { text: 'Gil Garth becomes Xyz Material for Number 41: Bagooska. Where is it physically?', cardId: 'number-41-bagooska-the-terribly-tired-tapir', answer: 'Under an Xyz Monster', why: 'Xyz Materials sit under the Xyz Monster; they are not on the field.' },
   { text: 'Ash Blossom is discarded as a cost. Where?', cardId: 'ash-blossom-and-joyous-spring', answer: 'Graveyard', why: 'Discards go to the GY face-up.' },
-  { text: 'You Synchro Summon Ancient Fairy Life Dragon while Link Spider sits in your EMZ. Where can it go?', cardId: 'ancient-fairy-life-dragon', answer: 'Main Monster Zone', why: 'Since 2020, Fusion/Synchro/Xyz can be Summoned to ANY Main Monster Zone.' },
-  { text: 'Divine Serpent Apophis is returned "to the hand" by an effect. Where does it go?', cardId: 'divine-serpent-apophis', answer: 'Extra Deck (face-down)', why: 'Extra Deck monsters that would go to the hand return to the Extra Deck instead.' },
+  { text: 'You Xyz Summon Odd-Eyes Absolute Dragon while S:P Little Knight sits in your EMZ. Where can it go?', cardId: 'odd-eyes-absolute-dragon', answer: 'Main Monster Zone', why: 'Since 2020, Fusion, Synchro and Xyz Monsters can be Summoned to ANY Main Monster Zone.' },
+  { text: 'Odd-Eyes Arc Pendulum Dragon is destroyed by battle. Where does it go?', cardId: 'odd-eyes-arc-pendulum-dragon', answer: 'Extra Deck (face-up)', why: 'The Pendulum rule: a Pendulum Monster that would go from the field to the GY is placed face-up in the Extra Deck instead.' },
+  { text: 'Storming Mirror Force returns their Link Monster "to the hand". Where does it go?', cardId: 'storming-mirror-force', answer: 'Extra Deck (face-down)', why: 'Extra Deck monsters that would go to the hand return to the Extra Deck instead.' },
 ];
 export function ZonePlacementWidget(props: { onDone: () => void }) {
   const [i, setI] = useState(0);
@@ -49,9 +50,9 @@ export function ZonePlacementWidget(props: { onDone: () => void }) {
 
 interface Seg { text: string; kind: 'cond' | 'act' | 'res' | 'plain' }
 const PSCT: { cardId: string; segs: Seg[]; note: string }[] = [
-  { cardId: 'the-man-with-the-mark', segs: [{ text: 'If this card is Normal or Special Summoned:', kind: 'cond' }, { text: ' You can take 1 "Temple of the Kings", or 1 Spell/Trap that mentions it, from your Deck and either add it to your hand or send it to the GY.', kind: 'res' }, { text: ' You can only use this effect of "The Man with the Mark" once per turn.', kind: 'plain' }], note: 'No semicolon: nothing happens at activation. The last sentence (naming the card) is a HARD once per turn.' },
-  { cardId: 'primite-dragon-ether-beryl', segs: [{ text: 'You can Tribute this card;', kind: 'act' }, { text: ' send 1 Normal Monster from your Deck to the GY.', kind: 'res' }], note: 'The Tribute is before the semicolon: a cost. If the effect is negated, the Tribute stays paid.' },
-  { cardId: 'dominus-purge', segs: [{ text: 'When a card or effect is activated that includes an effect that adds a card(s) from the Deck to the hand:', kind: 'cond' }, { text: ' Negate that effect, then if you have a Trap in your GY, destroy that card.', kind: 'res' }], note: '"When … is activated": chain it directly. "then" = the destruction happens after the negation, only if you have a Trap in your GY.' },
+  { cardId: 'bottomless-trap-hole', segs: [{ text: 'When your opponent Summons a monster(s) with 1500 or more ATK:', kind: 'cond' }, { text: ' Destroy that monster(s) with 1500 or more ATK, and if you do, banish it.', kind: 'res' }], note: 'No semicolon: no cost and no target. "When … Summons" = only after the Summon succeeds. "and if you do": no destruction, no banish.' },
+  { cardId: 'ring-of-destruction', segs: [{ text: 'During your opponent\'s turn:', kind: 'cond' }, { text: ' Target 1 face-up monster your opponent controls whose ATK is less than or equal to their LP;', kind: 'act' }, { text: ' destroy that face-up monster, and if you do, take damage equal to its original ATK, then inflict damage to your opponent, equal to the damage you took.', kind: 'res' }, { text: ' You can only activate 1 "Ring of Destruction" per turn.', kind: 'plain' }], note: 'Only on their turn. The target is chosen at activation (before the semicolon). The damage uses the ORIGINAL ATK, and you take it too.' },
+  { cardId: 'magic-cylinder', segs: [{ text: 'When an opponent\'s monster declares an attack:', kind: 'cond' }, { text: ' Target the attacking monster;', kind: 'act' }, { text: ' negate the attack, and if you do, inflict damage to your opponent equal to its ATK.', kind: 'res' }], note: 'It answers the attack declaration and targets the attacker. The burn uses its current ATK, so their boosts make it hurt more.' },
   { cardId: 'ash-blossom-and-joyous-spring', segs: [{ text: 'When a card or effect is activated that includes any of these effects (Quick Effect):', kind: 'cond' }, { text: ' You can discard this card;', kind: 'act' }, { text: ' negate that effect.', kind: 'res' }, { text: ' You can only use this effect of "Ash Blossom & Joyous Spring" once per turn.', kind: 'plain' }], note: 'Condition (when), cost (discard), resolution (negate). The last sentence is a HARD once per turn (names the card).' },
 ];
 export function PsctWidget(props: { onDone: () => void }) {
@@ -73,9 +74,9 @@ export function PsctWidget(props: { onDone: () => void }) {
   );
 }
 
-const ROLE_CARDS = ['treasures-of-the-kings', 'apophis-the-serpent', 'dominus-purge', 'divine-serpent-apophis', 'the-man-with-the-mark', 'ash-blossom-and-joyous-spring', 'verdict-of-anubis', 'primite-dragon-ether-beryl', 'primite-lordly-lode', 'called-by-the-grave'];
+const ROLE_CARDS = ['primite-lordly-lode', 'gemini-elf', 'bottomless-trap-hole', 'odd-eyes-arc-pendulum-dragon', 'ash-blossom-and-joyous-spring', 'call-of-the-haunted', 'raiders-knight', 'dark-ruler-no-more', 'daigusto-emeral', 'magic-cylinder'];
 const ROLE_OPTIONS: { key: string; label: string; match: (r: string[]) => boolean }[] = [
-  { key: 'starter', label: 'Starter', match: (r) => r.includes('starter') }, { key: 'extender', label: 'Extender / Fusion glue', match: (r) => r.includes('extender') || r.includes('fusion-enabler') }, { key: 'interaction', label: 'Interaction / non-engine', match: (r) => r.includes('interaction') || r.includes('non-engine') }, { key: 'payoff', label: 'Extra Deck payoff', match: (r) => r.includes('payoff') }, { key: 'resource', label: 'Searcher / resource', match: (r) => r.includes('searcher') || r.includes('wants-gy') || r.includes('recursion') },
+  { key: 'starter', label: 'Starter', match: (r) => r.includes('starter') }, { key: 'extender', label: 'Extender / Xyz material', match: (r) => r.includes('extender') || r.includes('fusion-enabler') }, { key: 'interaction', label: 'Interaction / non-engine', match: (r) => r.includes('interaction') || r.includes('non-engine') }, { key: 'payoff', label: 'Payoff (beater / finisher)', match: (r) => r.includes('payoff') }, { key: 'resource', label: 'Searcher / resource', match: (r) => r.includes('searcher') || r.includes('wants-gy') || r.includes('recursion') },
 ];
 export function RoleQuizWidget(props: { onDone: () => void }) {
   const [i, setI] = useState(0); const [pick, setPick] = useState<string | null>(null); const [score, setScore] = useState(0);

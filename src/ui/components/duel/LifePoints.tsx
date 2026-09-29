@@ -34,11 +34,11 @@ export function LifePoints(props: { lp: number; side: 'you' | 'opp'; size?: 'sm'
   const low = props.lp <= start * 0.25;
   const size = props.size ?? 'md';
   const num = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-lg' : 'text-2xl';
-  const bar = props.side === 'opp' ? 'from-carnelian-600 to-carnelian-400' : 'from-lapis-600 to-lapis-400';
+  const bar = props.side === 'opp' ? 'from-rival-600 to-rival-400' : 'from-arcane-600 to-arcane-400';
   return (
     <div className={`relative min-w-0 ${hurt ? 'fx-shake' : ''}`} key={hurt} aria-live="polite" aria-label={`${props.label ?? (props.side === 'you' ? 'Your' : "Opponent's")} Life Points: ${props.lp}`}>
       <div className="flex items-baseline gap-1.5">
-        <span className={`text-[0.625rem] font-bold uppercase tracking-[0.16em] ${props.side === 'opp' ? 'text-carnelian-300' : 'text-lapis-300'}`}>LP</span>
+        <span className={`text-[0.625rem] font-bold uppercase tracking-[0.16em] ${props.side === 'opp' ? 'text-rival-300' : 'text-arcane-300'}`}>LP</span>
         <span className={`font-num leading-none ${num} ${low ? 'text-rose-300' : 'text-ink-100'}`}>{shown}</span>
       </div>
       <div className={`mt-1 overflow-hidden rounded-full bg-white/[0.09] ${size === 'sm' ? 'h-1' : 'h-1.5'}`}><div className={`h-full rounded-full bg-gradient-to-r ${bar}`} style={{ width: `${pct}%`, transition: 'width 700ms var(--ease-out)' }} /></div>

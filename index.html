@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#090c12" />
-    <meta name="description" content="Duel Flight School: a deterministic Yu-Gi-Oh! trainer that takes you from returner to locals-ready with Primite Odion." />
+    <meta name="theme-color" content="#0a0a10" />
+    <meta name="description" content="Duel Flight School: a deterministic Yu-Gi-Oh! trainer that takes a returning player from zero to locals with Primite Traps, a casual trap deck built from cards they own." />
     <title>Duel Flight School</title>
     <script>
       // Apply the saved theme before first paint (Settings → Appearance mirrors it here).
@@ -15,7 +15,7 @@
           var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
           var m = document.querySelector('meta[name="theme-color"]');
-          if (m) m.setAttribute('content', dark ? '#090c12' : '#f1ebe0');
+          if (m) m.setAttribute('content', dark ? '#0a0a10' : '#eeecf3');
         } catch (e) {}
       })();
     </script>

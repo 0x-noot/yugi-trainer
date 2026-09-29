@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import '../engine';
 import { PRIMITE_TRAPS_DECK, META_DECKS } from '../cards/decks';
 import { mulberry, pairRound, standings, bracketSeeds, type SwissMatch, type SwissPlayer } from './swiss';
-import { simulateMatch } from './sim';
-import { createTournament, startRound, finishUserMatch, simulateUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, drawDeck, USER_ID, type Tournament } from './tournament';
+import { simulateMatch, gameWinP, matchWinP, USER_DECK, PRIMITE_GAME_WIN, isUserDeck } from './sim';
+import { createTournament, startRound, finishUserMatch, simulateUserMatch, autopilotUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, expectedEvent, drawDeck, USER_ID, type Tournament } from './tournament';
 import type { MatchState } from '../duel/match';
 
 function players(n: number): SwissPlayer[] { return Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}`, deck: 'M1', rating: 1500 + (i % 7) * 20, isUser: i === 0 })); }
@@ -112,6 +112,55 @@ describe('Locals Simulator', () => {
     expect(t.stage).toBe('done');
     expect(t.topCut?.size).toBe(4);
     expect(finalPlacements(t)[0].place).toBe('1st');
+  });
+  it('your entry plays Primite Traps; the rating model uses its measured matchups (an underdog everywhere, honest)', () => {
+    const t = createTournament({ seed: 1, userName: 'X', userDeck: PRIMITE_TRAPS_DECK });
+    expect(t.players[0].deck).toBe(USER_DECK);
+    expect(isUserDeck(USER_DECK)).toBe(true);
+    for (const d of META_DECKS) {
+      const p = gameWinP(1500, USER_DECK, 1500, d.id);
+      expect(p, d.id).toBeCloseTo(PRIMITE_GAME_WIN[d.id], 2);
+      expect(p, d.id).toBeLessThan(0.5);
+      expect(gameWinP(1500, d.id, 1500, USER_DECK)).toBeCloseTo(1 - p, 5);
+    }
+    expect(matchWinP(0.5)).toBeCloseTo(0.5, 5);
+    const ex = expectedEvent(5);
+    expect(ex.perDeck.length).toBe(8);
+    expect(ex.matchWin).toBeLessThan(0.3);
+    expect(ex.expectedWins).toBeLessThan(1.5);
+    expect(ex.winningRecord).toBeLessThan(0.1);
+    // Over many simulated events, the record matches the expectation (no hidden boost).
+    let wins = 0, played = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      let tt = createTournament({ seed, userName: 'X', userDeck: PRIMITE_TRAPS_DECK, size: 16 });
+      for (let r = 0; r < 5; r++) { tt = startRound(tt); if (tt.stage === 'match') tt = simulateUserMatch(tt); }
+      for (const res of tt.results.filter((x) => !x.bye)) { played++; if (res.winner === 0) wins++; }
+    }
+    expect(wins / played).toBeGreaterThan(ex.matchWin * 0.4);
+    expect(wins / played).toBeLessThan(ex.matchWin * 2 + 0.05);
+  });
+  it('"Autopilot this match" plays your match on the engine (real games, marked), and the review keeps it apart from your play', () => {
+    let t = createTournament({ seed: 12, userName: 'X', userDeck: PRIMITE_TRAPS_DECK, size: 16 });
+    t = startRound(t);
+    expect(t.stage).toBe('match');
+    const before = t.round;
+    t = autopilotUserMatch(t);
+    const res = t.results[t.results.length - 1];
+    expect(res.autopilot).toBe(true);
+    expect(res.games.length).toBeGreaterThanOrEqual(2);
+    expect(res.games.every((g) => g.reason !== 'unfinished')).toBe(true);
+    expect(t.matches.filter((m) => m.round === before).every((m) => m.winner !== undefined)).toBe(true);
+    const rv = tournamentReview(t);
+    expect(rv.games.first + rv.games.second).toBe(0);
+  });
+  it('the review turns repeated mistakes (review tags) into lessons', () => {
+    let t = createTournament({ seed: 3, userName: 'X', userDeck: PRIMITE_TRAPS_DECK, size: 16, rounds: 1 });
+    t = startRound(t);
+    const g = (n: number) => ({ n, first: 0 as const, winner: 1 as const, reason: 'LP reached 0', turns: 6, lp: [0, 8000] as [number, number], missed: 1, wasted: 2, tags: ['summon-trap', 'removal', 'summon-trap'], userSide: { in: {}, out: {} }, oppSide: { in: [], out: [], notes: '' } });
+    t = finishUserMatch(t, { ...t.userMatch!, stage: 'done', winner: 1, games: [g(1), g(2)] });
+    const rv = tournamentReview(t);
+    expect(rv.lessons.some((l) => /Summon Traps on the wrong target/.test(l))).toBe(true);
+    expect(rv.lessons.some((l) => /^4× Summon Traps/.test(l))).toBe(true); // counted over the games, most frequent first
   });
   it('play one round, then "simulate the rest": every round is recorded (yours marked simulated), top cut included; deterministic', () => {
     const run = () => {

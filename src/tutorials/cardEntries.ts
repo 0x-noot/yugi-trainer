@@ -15,9 +15,3 @@ export const ROLE_LABEL: Record<string, string> = {
   protection: 'Protection', draw: 'Draw', floodgate: 'Floodgate', boss: 'Boss', 'extra-toolbox': 'Extra Deck toolbox', 'side-tech': 'Side tech', burn: 'Burn',
 };
 
-// Stage 3 compatibility: the UI (Home, Library, LessonView) still imports the V3 names. Remove once it switches to
-// deckEntry / deckEntryByName.
-/** @deprecated use deckEntry */
-export const odionEntry = deckEntry;
-/** @deprecated use deckEntryByName */
-export const odionEntryByName = deckEntryByName;

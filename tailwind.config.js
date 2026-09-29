@@ -2,9 +2,9 @@
  * Duel Flight School design tokens → Tailwind.
  *
  * Every color is a CSS variable holding "R G B" channels (see src/ui/index.css), so each scale re-themes itself
- * between the dark ("Temple at night") and light ("Temple by day") themes and still supports opacity modifiers
- * (`bg-lapis-500/20`). Scales are named by role, not by hue value: `ink-100` is always the primary text color,
- * `base-800` is always the panel surface, whatever the theme. See docs/DESIGN.md.
+ * between the dark and light themes and still supports opacity modifiers (`bg-arcane-500/20`). Scales are named by
+ * role, not by hue value: `ink-100` is always the primary text color, `base-800` is always the panel surface, whatever
+ * the theme. See docs/DESIGN.md.
  */
 const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 const scale = (prefix, steps) => Object.fromEntries(steps.map((s) => [s, v(`${prefix}-${s}`)]));
@@ -12,7 +12,8 @@ const STEPS = [50, 100, 200, 300, 400, 500, 600, 700];
 
 const base = scale('base', [950, 900, 800, 700, 600, 500]);
 const ink = scale('ink', [50, 100, 200, 300, 400, 500]);
-const lapis = scale('lapis', STEPS);
+const arcane = scale('arcane', STEPS);
+const ore = scale('ore', [100, 200, 300, 400, 500, 600]);
 
 /** @type {import('tailwindcss').Config} */
 export default {
@@ -22,10 +23,13 @@ export default {
       colors: {
         base,
         ink,
-        lapis,
-        gold: scale('gold', [100, 200, 300, 400, 500, 600]),
-        sand: scale('sand', [100, 200, 300, 400, 500, 600]),
-        carnelian: scale('carn', [100, 200, 300, 400, 500, 600]),
+        arcane,
+        ore,
+        crystal: scale('crystal', [100, 200, 300, 400, 500, 600]),
+        rival: scale('rival', [100, 200, 300, 400, 500, 600]),
+        // V3 names kept as aliases for src/duel and src/locals until they migrate (docs/DESIGN.md §9). Do not use.
+        lapis: arcane,
+        gold: ore,
         // status hues, re-mapped per theme so `text-emerald-200` stays legible on both backgrounds
         emerald: scale('emerald', [100, 200, 300, 400, 500, 600]),
         rose: scale('rose', [100, 200, 300, 400, 500, 600]),
@@ -34,7 +38,7 @@ export default {
         red: scale('red', [200, 300, 400, 500, 600]),
         fuchsia: scale('fuchsia', [100, 200, 300, 400, 500]),
         teal: scale('teal', [100, 200, 300, 400, 500]),
-        /** "white" is the overlay ink: white on dark, warm ink on light (hover washes, hairlines). */
+        /** "white" is the overlay ink: white on dark, violet-black ink on light (hover washes, hairlines). */
         white: v('white'),
         'on-accent': v('on-accent'),
       },
@@ -56,8 +60,8 @@ export default {
         panel: 'var(--shadow-2)',
         overlay: 'var(--shadow-3)',
         card: 'var(--shadow-card)',
-        glow: '0 0 0 1px rgb(var(--lapis-400) / 0.45), 0 10px 30px rgb(var(--lapis-500) / 0.28)',
-        gold: '0 0 0 1px rgb(var(--gold-400) / 0.7), 0 0 22px rgb(var(--gold-400) / 0.45)',
+        glow: '0 0 0 1px rgb(var(--arcane-400) / 0.45), 0 10px 30px rgb(var(--arcane-500) / 0.28)',
+        ore: '0 0 0 1px rgb(var(--ore-400) / 0.7), 0 0 22px rgb(var(--ore-400) / 0.45)',
       },
       transitionTimingFunction: {
         out: 'cubic-bezier(0.23, 1, 0.32, 1)',

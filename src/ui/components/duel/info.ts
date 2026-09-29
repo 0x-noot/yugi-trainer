@@ -2,12 +2,12 @@
 import { getCard } from '../../../cards';
 import type { GameState, PlayerId } from '../../../engine/types';
 import type { LegalMove } from '../../../engine/legal';
-import { currentName, monsterCardTypesOnField, fieldMonsters } from '../../../engine/state';
+import { currentName } from '../../../engine/state';
 import { phaseName } from '../../eventText';
 
 export interface Restriction { key: string; label: string; detail: string; tone: 'lock' | 'info' }
 
-/** Persistent / turn restrictions a player is under (Dominus drawbacks, Songs, Lordly Lode, Boarder count…). */
+/** Persistent / turn restrictions a player is under (Lordly Lode, Droll & Lock Bird, Called by the Grave, an opponent's Dominus drawback…). */
 export function restrictionsOf(s: GameState, p: PlayerId): Restriction[] {
   const f = s.players[p].flags;
   const out: Restriction[] = [];
@@ -22,13 +22,6 @@ export function restrictionsOf(s: GameState, p: PlayerId): Restriction[] {
   const called = (f.calledByNames ?? []).filter((c) => c.untilTurn >= s.turn);
   if (called.length) out.push({ key: 'called', label: `${called.map((c) => c.name).join(', ')} negated`, detail: `Called by the Grave: effects of ${called.map((c) => c.name).join(', ')} are negated until the end of turn ${Math.max(...called.map((c) => c.untilTurn))}.`, tone: 'lock' });
   if (f.crossoutNames?.length) out.push({ key: 'crossout', label: `${f.crossoutNames.join(', ')} negated`, detail: `Crossout Designator: effects of ${f.crossoutNames.join(', ')} are negated this turn.`, tone: 'lock' });
-  // Inspector Boarder: monster effects used this turn vs monster card types on the field
-  const boarders = [...fieldMonsters(s, 0), ...fieldMonsters(s, 1)].filter((m) => m.cardId === 'inspector-boarder' && m.faceUp && !m.negated);
-  if (boarders.length) {
-    const used = Math.max(...boarders.map((b) => b.counters?.[`p${p}`] ?? 0));
-    const types = monsterCardTypesOnField(s);
-    out.push({ key: 'boarder', label: `Monster effects ${used}/${types}`, detail: `Inspector Boarder: ${p === 0 ? 'you have' : 'they have'} activated ${used} monster effect(s) this turn; the limit is the number of monster card types on the field (${types}).`, tone: used >= types ? 'lock' : 'info' });
-  }
   return out;
 }
 
@@ -43,7 +36,7 @@ export function describeWindow(s: GameState): WindowInfo | null {
   if (w.kind === 'summon' && s.summoning) {
     const sm = s.summoning;
     const names = sm.uids.map((u) => currentName(s, u)).join(', ');
-    return { kind: 'summon', title: `${who(sm.player)} ${sm.player === 0 ? 'are' : 'is'} ${SUMMON_VERB[sm.kind] ?? 'Summoning'} ${names}`, detail: 'This Summon starts no Chain: only cards that negate a Summon (Solemn Warning, Solemn Judgment, Solemn Strike…) can answer it now.', sourceUid: sm.uids[0], tone: sm.player === 1 ? 'opp' : 'you' };
+    return { kind: 'summon', title: `${who(sm.player)} ${sm.player === 0 ? 'are' : 'is'} ${SUMMON_VERB[sm.kind] ?? 'Summoning'} ${names}`, detail: 'This Summon starts no Chain: only a card that negates the Summon itself can answer it now (your deck has none). Let it succeed: then "when a monster is Summoned" Traps (Torrential Tribute, Bottomless Trap Hole) get their window.', sourceUid: sm.uids[0], tone: sm.player === 1 ? 'opp' : 'you' };
   }
   if (w.kind === 'attack' && s.battle) {
     const a = s.battle.attacker, t = s.battle.target;
@@ -77,10 +70,9 @@ const ATTR_LOCKS: Record<string, string[]> = {
   'dominus-purge': ['DARK', 'WATER', 'FIRE'],
   'dominus-impulse': ['LIGHT', 'EARTH', 'WIND'],
   'dominus-spark': ['EARTH', 'WATER', 'FIRE', 'WIND'],
-  'dominus-spiral': ['LIGHT', 'DARK'],
 };
 /**
- * The cost of activating a Trap from the hand (Dominus / Songs), with the monsters of YOUR deck it shuts off.
+ * The cost of activating a Trap from the hand (the Dominus Traps), with the monsters of YOUR deck it shuts off.
  * Returns null when the move has no drawback.
  */
 export function handTrapDrawback(s: GameState, m: LegalMove, player: PlayerId = 0): Drawback | null {
@@ -99,16 +91,11 @@ export function handTrapDrawback(s: GameState, m: LegalMove, player: PlayerId = 
       title: `Activate ${d.name} from your hand?`,
       lines: [
         `For the rest of the Duel you cannot activate the effects of ${attrs.join(', ')} monsters.`,
-        attrs.includes('EARTH') ? 'Odion\'s engine is EARTH: this shuts off your own Primite and Apophis monster effects.' : 'Odion\'s engine is EARTH, so the lock mostly hits your hand traps and Extra Deck.',
         ...(already.length === attrs.length ? ['You are already under this lock: no new cost.'] : []),
         'The lock applies on activation and stays even if this card is negated (judge call).',
       ],
       shutsOff: hit,
     };
-  }
-  if (c.cardId === 'songs-of-the-dominators') {
-    const hit = uniq(mine.filter((x) => x.loc.zone === 'hand' || x.loc.zone === 'gy' || x.loc.zone === 'deck').map((x) => getCard(x.cardId).name)).filter((n) => /Ash Blossom|Veiler|Ghost|Droll|Nibiru|Mulcharmy|Bystial|Maxx|Fuwalos/.test(n));
-    return { title: 'Activate Songs of the Dominators from your hand?', lines: ['Until the end of the NEXT turn you cannot activate the effects of monsters in your hand, GY or banishment.', 'That includes every hand trap you are holding.'], shutsOff: hit };
   }
   return null;
 }

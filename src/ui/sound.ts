@@ -1,6 +1,6 @@
 /**
  * Synthesized sound cues (Web Audio, no audio files). Respects Settings.sound / volume.
- * Everything goes through one master bus (gentle compressor + a short "temple" echo) so cues sit together.
+ * Everything goes through one master bus (gentle compressor + a short "cavern" echo) so cues sit together.
  * API: configureSound(on, vol) · unlockAudio() · play(cue) · playEvents(events) · cuesForEvents(events).
  */
 export type Cue = 'select' | 'summon' | 'summon-extra' | 'search' | 'draw' | 'set' | 'flip' | 'activate' | 'resolve' | 'gy' | 'destroy' | 'banish' | 'negate' | 'chain' | 'damage' | 'lp-gain' | 'attack' | 'win' | 'lose' | 'good' | 'bad' | 'great' | 'phase' | 'turn' | 'respond' | 'ui' | 'complete';
@@ -50,9 +50,9 @@ function noise(c: AudioContext, t0: number, dur: number, gain = 0.25, band: { ty
   const g = c.createGain(); g.gain.setValueAtTime(gain, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   src.connect(f); f.connect(g); g.connect(bus!.input); src.start(t0); src.stop(t0 + dur);
 }
-/** A soft plucked chord (the "temple harp"): used for good outcomes and summons. */
+/** A soft plucked chord with a glassy top partial (the "crystal chime"): used for good outcomes and summons. */
 function harp(c: AudioContext, t0: number, freqs: number[], step = 0.07, dur = 0.5, gain = 0.16) {
-  freqs.forEach((f, i) => { tone(c, t0 + i * step, f, dur, { type: 'triangle', gain, lp: 3200 }); tone(c, t0 + i * step, f * 2, dur * 0.6, { type: 'sine', gain: gain * 0.25 }); });
+  freqs.forEach((f, i) => { tone(c, t0 + i * step, f, dur, { type: 'triangle', gain, lp: 3200 }); tone(c, t0 + i * step, f * 2, dur * 0.6, { type: 'sine', gain: gain * 0.25 }); tone(c, t0 + i * step, f * 3, dur * 0.35, { type: 'sine', gain: gain * 0.08 }); });
 }
 const last: Record<string, number> = {};
 export function play(cue: Cue) {

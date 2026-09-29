@@ -35,15 +35,15 @@ export default function Checkride() {
   const doneN = parts.filter((x) => x.done).length;
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader eyebrow="Checkride" title={st.complete ? '✦ Locals-ready' : 'Your final exam'} art={st.complete ? 'divine-serpent-apophis' : 'anubis-the-last-judge'}
+      <PageHeader eyebrow="Checkride" title={st.complete ? '✦ Locals-ready' : 'Your final exam'} art={st.complete ? 'odd-eyes-absolute-dragon' : 'divine-arsenal-aa-zeus-sky-thunder'}
         subtitle={'Three parts: the rules, three gotcha positions on the real table, and a best-of-3 against the most played deck. Pass all three to earn the "Locals-ready" badge.'}>
-        <div className="mt-4 flex items-center gap-3"><Track value={doneN / 3} tone={st.complete ? 'good' : 'gold'} className="max-w-[14rem] flex-1" label="Checkride progress" /><span className="text-sm tabular-nums text-ink-300">{doneN}/3 passed</span></div>
+        <div className="mt-4 flex items-center gap-3"><Track value={doneN / 3} tone={st.complete ? 'good' : 'ore'} className="max-w-[14rem] flex-1" label="Checkride progress" /><span className="text-sm tabular-nums text-ink-300">{doneN}/3 passed</span></div>
       </PageHeader>
       <ol className="space-y-3">
         {parts.map((x, i) => (
           <li key={x.n} className={`panel rise p-5 ${x.done ? '[box-shadow:inset_3px_0_0_rgb(var(--emerald-400)),var(--shadow-2)]' : ''}`} style={{ ['--i' as string]: i }}>
             <div className="flex items-start gap-4">
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${x.done ? 'bg-emerald-500 text-on-accent' : 'bg-white/[0.06] text-sand-400'}`}>{x.done ? <Icon name="check" size={18} strokeWidth={2.4} /> : <Icon name={x.icon} size={18} />}</span>
+              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${x.done ? 'bg-emerald-500 text-on-accent' : 'bg-white/[0.06] text-crystal-400'}`}>{x.done ? <Icon name="check" size={18} strokeWidth={2.4} /> : <Icon name={x.icon} size={18} />}</span>
               <div className="min-w-0 flex-1">
                 <div className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-ink-400">Part {x.n}{x.done ? ' · passed' : ''}</div>
                 <div className="mt-0.5 font-display text-xl text-ink-100">{x.title}</div>
@@ -69,7 +69,7 @@ function Quiz(props: { seed: number; onDone: (score: number) => void }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex items-center justify-between"><span className="eyebrow">Checkride · rules quiz</span><span className="chip chip-sm tabular-nums">{i + 1}/{qs.length} · score {score}</span></div>
-      <Track value={(i + (answered ? 1 : 0)) / qs.length} tone="gold" label="Quiz progress" />
+      <Track value={(i + (answered ? 1 : 0)) / qs.length} tone="ore" label="Quiz progress" />
       <CheckView key={q.id} q={q} eyebrow="Ruling" onAnswer={(ok) => { if (!answered) { setAnswered(true); if (ok) setScore((x) => x + 1); } }} />
       {answered && <div className="flex justify-end"><button className="btn-primary" onClick={() => { if (i + 1 < qs.length) { setI(i + 1); setAnswered(false); } else props.onDone(score); }}>{i + 1 < qs.length ? 'Next' : `Finish (${score}/${qs.length})`}<Icon name="arrow-right" size={16} /></button></div>}
     </div>
@@ -84,7 +84,7 @@ function Puzzles(props: { seed: number; onDone: (results: { id: string; grade: G
   const done = results.length > i;
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2"><span className="eyebrow">Checkride · gotcha {i + 1}/{ps.length}</span><span className="flex gap-1">{ps.map((x, k) => { const r = results[k]; return <span key={x.id} className={`h-2 w-8 rounded-full ${r ? (passing(r.grade) ? 'bg-emerald-400' : 'bg-rose-400') : k === i ? 'bg-gold-300' : 'bg-white/[0.12]'}`} title={r ? GRADE_LABEL[r.grade] : undefined} />; })}</span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2"><span className="eyebrow">Checkride · gotcha {i + 1}/{ps.length}</span><span className="flex gap-1">{ps.map((x, k) => { const r = results[k]; return <span key={x.id} className={`h-2 w-8 rounded-full ${r ? (passing(r.grade) ? 'bg-emerald-400' : 'bg-rose-400') : k === i ? 'bg-ore-300' : 'bg-white/[0.12]'}`} title={r ? GRADE_LABEL[r.grade] : undefined} />; })}</span></div>
       <h2 className="font-display text-2xl text-ink-100">{p.title}</h2>
       <DrillView key={p.id} drill={p.drill} onFinish={(r) => setResults((x) => [...x, { id: p.id, grade: r.grade }])} compact />
       {done && <div className="flex items-center justify-between"><span className={`font-display text-xl ${gradeTone(results[i].grade)}`}>{GRADE_LABEL[results[i].grade]}</span><button className="btn-primary" onClick={() => { if (i + 1 < ps.length) setI(i + 1); else props.onDone(results); }}>{i + 1 < ps.length ? 'Next' : 'Finish'}<Icon name="arrow-right" size={16} /></button></div>}

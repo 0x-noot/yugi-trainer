@@ -29,7 +29,7 @@ export function MatchView(props: { match: MatchState; onChange: (m: MatchState) 
       <div className="relative flex items-center justify-between gap-3 p-3 sm:p-4">
         <div className="min-w-0">
           <div className="eyebrow">{props.title ?? 'Best of 3'}</div>
-          <div className="truncate font-display text-xl text-ink-100 sm:text-2xl">vs {opp.name} <span className={`align-middle ${opp.fidelity === 'lite' ? 'chip-warn' : 'chip-lapis'} chip chip-sm`}>{opp.fidelity === 'lite' ? 'Lite' : 'Full'}</span></div>
+          <div className="truncate font-display text-xl text-ink-100 sm:text-2xl">vs {opp.name} <span className={`align-middle ${opp.fidelity === 'lite' ? 'chip-warn' : 'chip-arcane'} chip chip-sm`}>{opp.fidelity === 'lite' ? 'Lite' : 'Full'}</span></div>
         </div>
         <div className="shrink-0 text-right"><div className="label">Score</div><div className="font-num text-2xl text-ink-100 sm:text-3xl" aria-label={`Match score ${wins(m, 0)} to ${wins(m, 1)}`}>{wins(m, 0)} – {wins(m, 1)}</div></div>
       </div>
@@ -74,7 +74,7 @@ export function MatchView(props: { match: MatchState; onChange: (m: MatchState) 
         <section className="panel p-5">
           <div className="eyebrow">{m.games.length ? `You lost game ${m.games.length}` : 'Coin flip: you won'}</div>
           <h2 className="mt-1 font-display text-2xl">Go first or second?</h2>
-          <p className="mt-1 text-sm text-ink-300">{m.games.length ? 'The loser of the previous game decides.' : 'The winner of the coin flip decides.'} Odion likes going first: Treasures of the Kings sets up the Temple board before they act.</p>
+          <p className="mt-1 text-sm text-ink-300">{m.games.length ? 'The loser of the previous game decides.' : 'The winner of the coin flip decides.'} Going first, Primite Traps gets its Bagooska lock and Set Traps up before they act; going second, it relies on Dark Ruler No More, Drillbeam and hand traps to break their board.</p>
           <div className="mt-4 flex flex-wrap gap-2"><button className="btn-primary" onClick={() => update(chooseTurnOrder(m, true))}>Go first</button><button className="btn-ghost" onClick={() => update(chooseTurnOrder(m, false))}>Go second</button></div>
         </section>
       )}

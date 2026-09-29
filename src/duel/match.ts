@@ -11,7 +11,7 @@ import { nextRandom } from '../engine/rng';
 import { opponentInfo, type OppSidePlan } from './opponents';
 import { applyPlan, sideErrors, suggestedSide, EMPTY_PLAN, type SidePlanIds } from './sides';
 import { createDuel, advance, userCommand, type DuelConfig, type DuelSession, type AutoPass } from './session';
-import { reviewDuel } from './review';
+import { reviewDuel, mistakeTags } from './review';
 import { bruteAnswer } from '../opponents/lite/ai';
 
 export interface MatchGame {
@@ -23,6 +23,8 @@ export interface MatchGame {
   lp: [number, number];
   missed: number;
   wasted: number;
+  /** What the missed / questionable plays were about (review tags), for the Locals "what to work on". */
+  tags?: string[];
   userSide: SidePlanIds;
   oppSide: { in: { card: string; count: number }[]; out: { card: string; count: number }[]; notes: string };
 }
@@ -65,7 +67,7 @@ function aiChooses(m: MatchState): MatchState {
 function afterChoice(m: MatchState): MatchState {
   if (!m.games.length) return { ...m, stage: 'ready', oppPlan: null };
   // Games 2–3: both players side. Theirs follows their plan for the known turn order; yours starts from the guide.
-  const oppPlan = opponentInfo(m.opponent).sidePlan('odion', m.nextFirst === 1);
+  const oppPlan = opponentInfo(m.opponent).sidePlan('primite', m.nextFirst === 1);
   const sug = suggestedSide(m.userBase, m.opponent);
   const userSide = m.games.length > 0 && (Object.keys(m.userSide.in).length || Object.keys(m.userSide.out).length) ? m.userSide : sug.plan;
   return { ...m, stage: 'side', oppPlan, userSide };
@@ -105,7 +107,7 @@ export function recordGame(m: MatchState, sess: DuelSession): MatchState {
   const rv = reviewDuel(sess);
   const g: MatchGame = {
     n: m.games.length + 1, first: sess.config.first, winner: s.result?.winner ?? null, reason: s.result?.reason ?? 'unfinished', turns: s.turn,
-    lp: [s.players[0].lp, s.players[1].lp], missed: rv.missed.length, wasted: rv.wasted.length,
+    lp: [s.players[0].lp, s.players[1].lp], missed: rv.missed.length, wasted: rv.wasted.length, tags: mistakeTags(rv),
     userSide: m.games.length ? m.userSide : EMPTY_PLAN,
     oppSide: m.games.length && m.oppPlan ? { in: m.oppPlan.in.map((x) => ({ card: x.card, count: x.count })), out: m.oppPlan.out.map((x) => ({ card: x.card, count: x.count })), notes: m.oppPlan.notes } : { in: [], out: [], notes: '' },
   };
@@ -133,11 +135,14 @@ export function playHeadless(config: DuelConfig, you: AI, maxDecisions = 4000): 
   }
   return sess;
 }
-/** Play a whole Bo3 with an AI in your seat (you always go first when you choose; no user siding). */
-export function playMatchHeadless(opts: { opponent: MetaDeckId; seed: number; userDeck: DeckList; turnLimit?: number }, you: AI): MatchState {
+/**
+ * Play a whole Bo3 with an AI in your seat (tests, the Locals autopilot): you go first when you choose (unless
+ * `goFirst: false`), and you side with the suggested plan between games.
+ */
+export function playMatchHeadless(opts: { opponent: MetaDeckId; seed: number; userDeck: DeckList; turnLimit?: number; goFirst?: boolean }, you: AI): MatchState {
   let m = startMatch({ ...opts, coach: false });
   for (let guard = 0; guard < 10 && m.stage !== 'done'; guard++) {
-    if (m.stage === 'choose') m = chooseTurnOrder(m, true);
+    if (m.stage === 'choose') m = chooseTurnOrder(m, opts.goFirst ?? true);
     if (m.stage === 'side') m = confirmSide(m, m.userSide).match.stage === 'ready' ? confirmSide(m, m.userSide).match : { ...m, userSide: EMPTY_PLAN, stage: 'ready' };
     if (m.stage === 'ready') {
       const { match, config } = beginGame(m);

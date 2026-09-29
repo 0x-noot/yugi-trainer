@@ -32,10 +32,10 @@ export default function Daily(props: { preset?: string }) {
     return (
       <div className="mx-auto max-w-xl space-y-4">
         <section className="panel-strong pop relative overflow-hidden p-8 text-center">
-          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-gold-400/15 to-transparent" aria-hidden />
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ore-400/15 to-transparent" aria-hidden />
           <div className="relative">
             <div className="eyebrow">Training complete</div>
-            <div className="mt-3 font-num text-6xl text-gold-300">{acc}%</div>
+            <div className="mt-3 font-num text-6xl text-ore-300">{acc}%</div>
             <div className="mt-1 font-display text-lg text-ink-100">accuracy</div>
             <div className="mt-2 text-base text-ink-300"><span className="tabular-nums">{results.length}/{ids.length}</span> puzzles · average <span className="tabular-nums">{avg}s</span></div>
           </div>
@@ -44,8 +44,8 @@ export default function Daily(props: { preset?: string }) {
           <div className="panel p-4"><div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-emerald-300"><Icon name="chart" size={14} />Improved</div><div className="mt-2 space-y-1">{improved.length ? improved.map(([k, v]) => <div key={k} className="flex justify-between text-sm"><span className="text-ink-200">{skillName(k)}</span><span className="tabular-nums text-emerald-300">+{v}</span></div>) : <div className="text-sm text-ink-400">No change this time.</div>}</div></div>
           <div className="panel p-4"><div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-rose-300"><Icon name="target" size={14} />Needs work</div><div className="mt-2 space-y-1">{needs.length ? needs.map(([k, v]) => <div key={k} className="flex justify-between text-sm"><span className="text-ink-200">{skillName(k)}</span><span className="tabular-nums text-rose-300">{v}</span></div>) : <div className="text-sm text-ink-400">Nothing slipped.</div>}</div></div>
         </div>
-        <div className="panel p-4"><div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-lapis-300"><Icon name="refresh" size={14} />Coming back for review</div><div className="mt-2 space-y-1">{failed.length ? failed.map((t) => <div key={t} className="text-sm text-ink-200">{t}</div>) : <div className="text-sm text-ink-400">Nothing scheduled — clean session.</div>}</div></div>
-        <div className="flex flex-wrap gap-2"><button className="btn-gold" onClick={() => navigate('daily', { preset: '5min' })}><Icon name="play" size={15} />Another session</button><a className="btn-ghost" href={href('home')}><Icon name="home" size={16} />Home</a></div>
+        <div className="panel p-4"><div className="flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-arcane-300"><Icon name="refresh" size={14} />Coming back for review</div><div className="mt-2 space-y-1">{failed.length ? failed.map((t) => <div key={t} className="text-sm text-ink-200">{t}</div>) : <div className="text-sm text-ink-400">Nothing scheduled — clean session.</div>}</div></div>
+        <div className="flex flex-wrap gap-2"><button className="btn-ore" onClick={() => navigate('daily', { preset: '5min' })}><Icon name="play" size={15} />Another session</button><a className="btn-ghost" href={href('home')}><Icon name="home" size={16} />Home</a></div>
       </div>
     );
   }
@@ -53,9 +53,9 @@ export default function Daily(props: { preset?: string }) {
   const preview = composeSession(progress, (preset as 'quick3' | '5min' | '10min') || '5min');
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader eyebrow="Daily loop" title="Daily Training" subtitle="2 reviews from previous mistakes · 2 at your level · 1 harder · 1 lethal · 1 Dominus / Solemn / Verdict refresher — adapted to your ratings. Most are real engine positions: you answer on the table." />
+      <PageHeader eyebrow="Daily loop" title="Daily Training" subtitle="2 reviews from previous mistakes · 2 at your level · 1 harder · 1 lethal · 1 trap-timing refresher — adapted to your ratings. Most are real engine positions: you answer on the table." />
       <div className="grid gap-2 sm:grid-cols-4">
-        <button className="btn-gold sm:col-span-2" onClick={() => startWith('5min')}><Icon name="play" size={15} />5 minutes <span className="font-normal opacity-80">(~7)</span></button>
+        <button className="btn-ore sm:col-span-2" onClick={() => startWith('5min')}><Icon name="play" size={15} />5 minutes <span className="font-normal opacity-80">(~7)</span></button>
         <button className="btn-ghost" onClick={() => startWith('quick3')}>Quick 3</button>
         <button className="btn-ghost" onClick={() => startWith('10min')}>10 min <span className="text-ink-400">(~14)</span></button>
       </div>

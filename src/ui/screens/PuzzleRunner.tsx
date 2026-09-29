@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { puzzleById, CURATED } from '../../puzzles/curated';
 import { gradeChoice, gradeInteractive, GRADE_LABEL } from '../../puzzles/engine';
-import type { Puzzle, Grade, ChoicePuzzle, InteractivePuzzle } from '../../puzzles/types';
+import type { Puzzle, Grade, ChoicePuzzle, InteractivePuzzle, BookSection } from '../../puzzles/types';
 import { scenario } from '../../engine/scenario';
 import { scripted } from '../../opponents/policies';
 import { useGame } from '../useGame';
@@ -23,12 +23,15 @@ import { legalMoves } from '../../engine/legal';
 import { DrillView, GradeCard, gradeTone } from './DrillView';
 import type { GotchaSpec } from '../../content/types';
 
+/** Optimal on a puzzle of these Gym sections earns a badge (Progress → Badges). */
+const BOOK_BADGE: Partial<Record<BookSection, string>> = { 'Hand Traps': 'hand-trapper', 'Summon Traps': 'trapdoor', 'Attack Traps': 'mirror-keeper', 'Bagooska Lock': 'tired-tapir', Lethal: 'closer' };
+
 /** Every option of the Gotcha spec with its grade and why (including the ones the engine made impossible). */
 export function SpecDebrief(props: { spec: GotchaSpec; matched: string | null }) {
   return (
     <div className="pop mt-4 rounded-2xl bg-white/[0.04] p-4 text-sm leading-relaxed shadow-[0_0_0_1px_var(--hairline)]">
       <div className="eyebrow">Every option</div>
-      <div className="mt-2 space-y-2">{props.spec.options.map((o) => <div key={o.id} className={`rounded-xl px-3 py-2.5 ${props.matched === o.id ? 'bg-lapis-500/10 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.6)]' : 'bg-white/[0.03]'}`}><div className="flex flex-wrap items-center gap-1.5"><span className={`font-semibold ${gradeTone(o.grade)}`}>{GRADE_LABEL[o.grade]}</span><span className="text-ink-100">{o.text}</span>{props.matched === o.id && <span className="chip-lapis chip-sm">your line</span>}</div><div className="mt-0.5 text-ink-300">{o.why}</div></div>)}</div>
+      <div className="mt-2 space-y-2">{props.spec.options.map((o) => <div key={o.id} className={`rounded-xl px-3 py-2.5 ${props.matched === o.id ? 'bg-arcane-500/10 shadow-[0_0_0_1px_rgb(var(--arcane-400)/0.6)]' : 'bg-white/[0.03]'}`}><div className="flex flex-wrap items-center gap-1.5"><span className={`font-semibold ${gradeTone(o.grade)}`}>{GRADE_LABEL[o.grade]}</span><span className="text-ink-100">{o.text}</span>{props.matched === o.id && <span className="chip-arcane chip-sm">your line</span>}</div><div className="mt-0.5 text-ink-300">{o.why}</div></div>)}</div>
       {props.spec.judgeCall && props.spec.judgeCallReadings && <JudgeCallBox readings={props.spec.judgeCallReadings} />}
       {props.spec.sources.length > 0 && <div className="mt-3 text-xs text-ink-400">Sources: {props.spec.sources.map((s) => s.ref + (s.quote ? ` ("${s.quote}")` : '')).join(' · ')}</div>}
     </div>
@@ -73,10 +76,8 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
     const prog = useStore.getState().progress;
     const solvedLethal = prog.puzzleHistory.filter((h) => (puzzleById(h.id)?.book === 'Lethal') && (h.grade === 'optimal' || h.grade === 'reasonable')).length;
     if (solvedLethal >= 10) awardBadge('10-lethals');
-    if (p.book === 'Dominus' && grade === 'optimal') awardBadge('dominus-apprentice');
-    if (p.book === 'Summon Negation' && grade === 'optimal') awardBadge('summon-stopper');
-    if (p.book === 'Verdict of Anubis' && grade === 'optimal') awardBadge('verdict-bearer');
-    if (p.book === 'Divine Serpent' && grade === 'optimal') awardBadge('serpent-tamer');
+    const bookBadge = BOOK_BADGE[p.book];
+    if (bookBadge && grade === 'optimal') awardBadge(bookBadge);
     if (props.setId) pushSessionResult(props.setId, { id: p.id, grade, ms, delta });
     play(grade === 'optimal' ? 'great' : grade === 'reasonable' ? 'good' : 'bad');
     setResult({ grade, why: whyText, delta });
@@ -90,8 +91,8 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
       <div className="relative p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2"><span className="eyebrow">{p.book}</span><Stars n={p.stars} /><span className="text-xs tabular-nums text-ink-400">{p.rating}{props.setId ? ` · ${props.idx + 1} of ${props.setLen}` : ''}</span></div>
         <h1 className="mt-1.5 max-w-xl font-display text-2xl leading-snug text-ink-100 sm:text-3xl">{p.title}</h1>
-        <div className="mt-3 flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="chip chip-sm">{t}</span>)}<span className="chip-lapis chip-sm"><Icon name="clock" size={12} />~{p.seconds}s</span></div>
-        {props.setId && props.setLen > 0 && <div className="mt-4 flex max-w-xs gap-1" aria-hidden>{Array.from({ length: props.setLen }).map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < props.idx ? 'bg-gold-400' : i === props.idx ? 'bg-gold-300' : 'bg-white/[0.12]'}`} />)}</div>}
+        <div className="mt-3 flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="chip chip-sm">{t}</span>)}<span className="chip-arcane chip-sm"><Icon name="clock" size={12} />~{p.seconds}s</span></div>
+        {props.setId && props.setLen > 0 && <div className="mt-4 flex max-w-xs gap-1" aria-hidden>{Array.from({ length: props.setLen }).map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i < props.idx ? 'bg-ore-400' : i === props.idx ? 'bg-ore-300' : 'bg-white/[0.12]'}`} />)}</div>}
       </div>
     </header>
   );
@@ -106,7 +107,7 @@ function Runner(props: { puzzle: Puzzle; setId?: string; idx: number; setLen: nu
         <button className="btn-ghost" aria-pressed={why} onClick={() => setWhy(!why)}><Icon name="info" size={16} />Why?</button>
         <button className="btn-ghost" aria-pressed={best} onClick={() => setBest(!best)}><Icon name="eye" size={16} />Show best line</button>
         <button className="btn-ghost" onClick={() => { setResult(null); setWhy(false); setBest(false); start.current = Date.now(); setAttempt((a) => a + 1); }}><Icon name="refresh" size={16} />Try again</button>
-        <button className="btn-quiet" aria-pressed={saved} onClick={() => update((pr) => { if (pr.savedPuzzles.includes(p.id)) pr.savedPuzzles = pr.savedPuzzles.filter((x) => x !== p.id); else pr.savedPuzzles.push(p.id); })}><Icon name="star" size={16} className={saved ? 'text-gold-300' : ''} />{saved ? 'Saved' : 'Save puzzle'}</button>
+        <button className="btn-quiet" aria-pressed={saved} onClick={() => update((pr) => { if (pr.savedPuzzles.includes(p.id)) pr.savedPuzzles = pr.savedPuzzles.filter((x) => x !== p.id); else pr.savedPuzzles.push(p.id); })}><Icon name="star" size={16} className={saved ? 'text-ore-300' : ''} />{saved ? 'Saved' : 'Save puzzle'}</button>
       </div>
     </GradeCard>
   );

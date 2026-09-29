@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import '../engine';
 import { baselineAI } from '../engine/ai';
-import { PRIMITE_TRAPS_DECK, deckSize, type MetaDeckId } from '../cards/decks';
+import { PRIMITE_TRAPS_DECK, deckSize, ownedCount, overOwned, type DeckList, type MetaDeckId } from '../cards/decks';
+import { MATCHUPS } from '../content/matchups';
 import { startMatch, chooseTurnOrder, confirmSide, beginGame, recordGame, nextGameConfig, playMatchHeadless, score } from './match';
-import { applyPlan, sideErrors, suggestedSide, swapOne, EMPTY_PLAN } from './sides';
+import { applyPlan, sideErrors, sideWarnings, suggestedSide, swapOne, EMPTY_PLAN } from './sides';
 import { createDuel, concede } from './session';
+import { primitePilot } from './pilot';
 
 const IDS: MetaDeckId[] = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8'];
 
@@ -17,9 +19,30 @@ describe('Side decking', () => {
       expect(deckSize(d.main)).toBe(deckSize(PRIMITE_TRAPS_DECK.main));
       expect(deckSize(d.extra)).toBe(deckSize(PRIMITE_TRAPS_DECK.extra));
       expect(deckSize(d.side)).toBe(deckSize(PRIMITE_TRAPS_DECK.side));
-      // Stage 1: the matchup side plans (src/content/matchups.ts) still name the old Odion side cards, so the plan may be
-      // empty until the Stage 2 matchup rewrite; restore "at least 1 card in" then.
+      // The guide's plan applies in full on the list it was written for: every card in comes from the Side 15.
+      const want = MATCHUPS.find((m) => m.id === id)!.sidePlan;
+      expect(Object.values(sug.plan.in).reduce((a, b) => a + b, 0), id).toBe(want.in.reduce((a, x) => a + x.count, 0));
+      expect(sug.skipped, id).toEqual([]);
+      for (const cardId of Object.keys(sug.plan.in)) expect(PRIMITE_TRAPS_DECK.side![cardId], `${id} ${cardId}`).toBeGreaterThan(0);
+      expect(sug.lines.every((l) => l.why.length > 0)).toBe(true);
+      // Siding only moves cards: never more copies than you own.
+      expect(sug.warnings, id).toEqual([]);
+      expect(overOwned(d)).toEqual({});
     }
+  });
+  it('clamps the plan to an edited list (cards missing from your Side Deck are skipped, still 1-for-1)', () => {
+    const edited: DeckList = { ...PRIMITE_TRAPS_DECK, side: { ...PRIMITE_TRAPS_DECK.side } };
+    delete edited.side!['mask-of-restrict'];
+    edited.side!['book-of-moon'] = 1;
+    const sug = suggestedSide(edited, 'M1');
+    expect(sug.skipped.some((x) => /Mask of Restrict/.test(x))).toBe(true);
+    expect(sideErrors(edited, sug.plan)).toEqual([]);
+  });
+  it('warns (without refusing) when a list uses more copies than you own', () => {
+    const id = 'ash-blossom-and-joyous-spring';
+    const greedy: DeckList = { ...PRIMITE_TRAPS_DECK, main: { ...PRIMITE_TRAPS_DECK.main }, side: { ...PRIMITE_TRAPS_DECK.side, [id]: ownedCount(id) + 1 - (PRIMITE_TRAPS_DECK.main[id] ?? 0) } };
+    expect(sideWarnings(greedy, EMPTY_PLAN).join()).toMatch(/Ash Blossom & Joyous Spring: your list uses \d+, you own \d+/);
+    expect(sideErrors(greedy, EMPTY_PLAN).filter((e) => /own/.test(e))).toEqual([]);
   });
   it('rejects illegal swaps (not 1-for-1, more copies than you own, Side Deck cards you do not have)', () => {
     expect(sideErrors(PRIMITE_TRAPS_DECK, swapOne(EMPTY_PLAN, 'book-of-moon', null)).join()).toMatch(/1-for-1/);
@@ -46,7 +69,8 @@ describe('Best-of-3', () => {
     expect(m.stage).toBe('side');
     expect(m.oppPlan?.in.length).toBeGreaterThan(0);
     expect(sideErrors(PRIMITE_TRAPS_DECK, m.userSide)).toEqual([]);
-    const bad = confirmSide(m, { out: { 'pot-of-extravagance': 1 }, in: {} });
+    expect(Object.keys(m.userSide.in).length).toBeGreaterThan(0);
+    const bad = confirmSide(m, { out: { 'pot-of-prosperity': 1 }, in: {} });
     expect(bad.errors.length).toBeGreaterThan(0);
     m = confirmSide(m, m.userSide).match;
     expect(m.stage).toBe('ready');
@@ -65,5 +89,17 @@ describe('Best-of-3', () => {
     expect(m.stage).toBe('done');
     expect(m.games.length).toBeGreaterThanOrEqual(2);
     expect(m.games[1].oppSide.in.length).toBeGreaterThan(0);
+  });
+  it('Checkride Bo3 vs M1 with Primite Traps: the autopilot plays it to the end, both sides side for game 2, several seeds', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const m = playMatchHeadless({ opponent: 'M1', seed, userDeck: PRIMITE_TRAPS_DECK, turnLimit: 40 }, primitePilot('M1'));
+      expect(m.stage, `seed ${seed}`).toBe('done');
+      expect(m.games.length).toBeGreaterThanOrEqual(2);
+      expect(m.games.every((g) => g.reason !== 'unfinished')).toBe(true);
+      // Game 2: your suggested side plan (Mask of Restrict, D.D. Crow in) and theirs.
+      expect(Object.keys(m.games[1].userSide.in)).toEqual(expect.arrayContaining(['mask-of-restrict', 'dd-crow']));
+      expect(m.games[1].oppSide.in.length).toBeGreaterThan(0);
+      expect(score(m)).toMatch(/^[0-2]-[0-2]$/);
+    }
   });
 });

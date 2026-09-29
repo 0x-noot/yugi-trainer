@@ -8,10 +8,12 @@ import { useHydratedStore } from '../../duel/ui/DuelScreen';
 import type { AutoPass } from '../../duel/session';
 import { useLocals } from '../store';
 import {
-  createTournament, startRound, finishUserMatch, updateUserMatch, simulateUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, cutSize, playerOf, USER_ID, type Tournament,
+  createTournament, startRound, finishUserMatch, updateUserMatch, simulateUserMatch, autopilotUserMatch, simulateRest, startTopCut, skipTopCut, currentStandings, finalPlacements, tournamentReview, expectedEvent, cutSize, playerOf, USER_ID, type Tournament,
 } from '../tournament';
+import { isUserDeck } from '../sim';
 
-const deckName = (id: string) => (id === 'odion' ? 'Primite Odion' : META_DECKS.find((d) => d.id === id)?.name ?? id);
+/** Any id that is not a meta deck is your deck (Primite Traps or your edit of it). */
+const deckName = (id: string) => (isUserDeck(id) ? 'Primite Traps' : META_DECKS.find((d) => d.id === id)?.name ?? id);
 const isLite = (id: string) => META_DECKS.find((d) => d.id === id)?.fidelity === 'lite';
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -22,17 +24,20 @@ export function LocalsScreen(_props: { params?: Record<string, string> }) {
   const setCurrent = useLocals((s) => s.setCurrent);
   const archive = useLocals((s) => s.archive);
   const [confirmQuit, setConfirmQuit] = useState(false);
-  const [confirmSim, setConfirmSim] = useState<'match' | 'rest' | null>(null);
+  const [confirmSim, setConfirmSim] = useState<'match' | 'rest' | 'autopilot' | null>(null);
   if (!hydrated) return <LoadingState label="Loading your tournament…" />;
   if (!t) return <Lobby onStart={setCurrent} />;
   const quit = <>
     <button className="btn-quiet btn-sm" onClick={() => setConfirmQuit(true)}>Drop from the event</button>
     {confirmQuit && <ConfirmDialog title="Drop from this event?" confirmLabel="Drop" tone="danger" onConfirm={() => { setConfirmQuit(false); archive(); }} onCancel={() => setConfirmQuit(false)}>Your results so far are kept in your event history.</ConfirmDialog>}
     {confirmSim && (
-      <ConfirmDialog title={confirmSim === 'match' ? 'Simulate this match?' : 'Simulate the rest of the event?'} confirmLabel="Simulate" onConfirm={() => { const k = confirmSim; setConfirmSim(null); setCurrent(k === 'match' ? simulateUserMatch(t) : simulateRest(t)); }} onCancel={() => setConfirmSim(null)}>
+      <ConfirmDialog title={confirmSim === 'match' ? 'Simulate this match?' : confirmSim === 'autopilot' ? 'Let the autopilot play this match?' : 'Simulate the rest of the event?'} confirmLabel={confirmSim === 'autopilot' ? 'Autopilot' : 'Simulate'}
+        onConfirm={() => { const k = confirmSim; setConfirmSim(null); setCurrent(k === 'match' ? simulateUserMatch(t) : k === 'autopilot' ? autopilotUserMatch(t) : simulateRest(t)); }} onCancel={() => setConfirmSim(null)}>
         {confirmSim === 'match'
-          ? 'Your match is decided by the rating model, like every other table (a game in progress is discarded). It counts in the standings, marked "simulated".'
-          : 'Every remaining round — yours included — and the top cut are decided by the rating model, like the other tables. Your played matches stay as they are; the simulated ones are marked.'}
+          ? 'Your match is decided by the rating model, like every other table (a game in progress is discarded). Primite Traps\' chances come from engine games against each deck. It counts in the standings, marked "simulated".'
+          : confirmSim === 'autopilot'
+            ? 'The Primite Traps autopilot plays this best-of-3 for you on the engine, against their AI, siding with the suggested plan (a game in progress is discarded). It plays the guide\'s lines, but plainly: expect it to lose most games to the top decks. The result counts in the standings, marked "autopilot".'
+            : 'Every remaining round — yours included — and the top cut are decided by the rating model, like the other tables. Your played matches stay as they are; the simulated ones are marked.'}
       </ConfirmDialog>
     )}
   </>;
@@ -41,7 +46,7 @@ export function LocalsScreen(_props: { params?: Record<string, string> }) {
     const stageName = t.stage === 'topcut' ? t.topCut!.rounds[t.topCut!.rounds.length - 1].name : `Round ${t.round} of ${t.rounds}`;
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-sm text-ink-300"><span className="eyebrow">{t.name} · {stageName}</span> · table 1 vs <b className="text-ink-100">{opp.name}</b></div><div className="flex flex-wrap gap-1">{t.userMatch.stage !== 'done' && <button className="btn-quiet btn-sm" onClick={() => setConfirmSim('match')}>Simulate this match</button>}{quit}</div></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div className="text-sm text-ink-300"><span className="eyebrow">{t.name} · {stageName}</span> · table 1 vs <b className="text-ink-100">{opp.name}</b></div><div className="flex flex-wrap gap-1">{t.userMatch.stage !== 'done' && <><button className="btn-quiet btn-sm" onClick={() => setConfirmSim('autopilot')}>Autopilot this match</button><button className="btn-quiet btn-sm" onClick={() => setConfirmSim('match')}>Simulate this match</button></>}{quit}</div></div>
         <MatchView match={t.userMatch} title={stageName} onChange={(m) => setCurrent(updateUserMatch(t, m))}
           doneActions={<button className="btn-primary" onClick={() => setCurrent(finishUserMatch(t, t.userMatch!))}>Report the result →</button>} />
       </div>
@@ -61,8 +66,9 @@ function Lobby(props: { onStart: (t: Tournament) => void }) {
   const sideN = deckSize(deck.side ?? {});
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Locals Simulator" title="Friday night locals" art="the-man-with-the-mark"
+      <PageHeader eyebrow="Locals Simulator" title="Friday night locals" art="number-41-bagooska-the-terribly-tired-tapir"
         subtitle="Five rounds of Swiss against the current meta (opponents drawn by how often each deck tops), best-of-3 with side decking, then the top cut. Every other table is simulated." />
+      <Expectations />
       <Section title="Register" eyebrow="Your entry">
         <div className="panel grid gap-4 p-4 md:grid-cols-2">
           <div className="space-y-3">
@@ -72,7 +78,7 @@ function Lobby(props: { onStart: (t: Tournament) => void }) {
               <div className="font-semibold text-ink-100">{deck.name}</div>
               <div className="text-ink-300">Main {deckSize(deck.main)} · Extra {deckSize(deck.extra)} · Side {sideN}</div>
               {sideN === 0 && <div className="mt-1 text-amber-100">No Side Deck: you will not be able to side between games.</div>}
-              <a className="mt-1 inline-block text-lapis-200 underline" href="#/deck">Edit your deck</a>
+              <a className="mt-1 inline-block text-arcane-200 underline" href="#/deck">Edit your deck</a>
             </div>
           </div>
           <div className="space-y-1">
@@ -93,6 +99,27 @@ function Lobby(props: { onStart: (t: Tournament) => void }) {
   );
 }
 
+/** Honest expectations: Primite Traps is a casual homebrew; the numbers come from engine games (src/locals/sim.ts). */
+function Expectations() {
+  const ex = useMemo(() => expectedEvent(5), []);
+  const best = [...ex.perDeck].sort((a, b) => b.match - a.match).slice(0, 2);
+  const worst = [...ex.perDeck].sort((a, b) => a.match - b.match).slice(0, 3);
+  return (
+    <section className="panel p-4" aria-label="What to expect">
+      <div className="label mb-1">What to expect</div>
+      <p className="text-sm text-ink-200">Primite Traps is a casual deck built from your collection, not a tournament deck, and this field is the current top meta. Played by the autopilot on the engine it wins about <b className="tabular-nums">{pct(ex.matchWin)}</b> of its best-of-3s here (about <b className="tabular-nums">{ex.expectedWins.toFixed(1)}</b> match wins in {ex.rounds} rounds). You will play it better than the autopilot, but expect to lose most matches, above all to {worst.map((d) => d.name).join(', ')}. Every win is earned: the event is practice for the real locals.</p>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer text-ink-400">Chances by matchup</summary>
+        <table className="mt-2 w-full text-left text-xs tabular-nums">
+          <thead className="text-ink-400"><tr><th className="py-1">Deck</th><th>Game</th><th>Best-of-3</th></tr></thead>
+          <tbody>{ex.perDeck.map((d) => <tr key={d.deck} className="border-t border-white/5"><td className="py-1 text-ink-200">{d.name}{isLite(d.deck) && <span className="ml-1 text-amber-200">Lite</span>}</td><td>{pct(d.game)}</td><td>{pct(d.match)}</td></tr>)}</tbody>
+        </table>
+        <p className="mt-1 text-xs text-ink-400">Measured by the Primite Traps autopilot in engine games against each deck's AI. Your best chances: {best.map((d) => d.name).join(' and ')}. Lite decks are simplified, so the real ones are harder; a careful human plays better than the autopilot.</p>
+      </details>
+    </section>
+  );
+}
+
 function StandingsTable(props: { t: Tournament; limit?: number }) {
   const rows = currentStandings(props.t);
   const me = rows.find((r) => r.id === USER_ID)!;
@@ -102,7 +129,7 @@ function StandingsTable(props: { t: Tournament; limit?: number }) {
       <table className="w-full min-w-[34rem] text-left text-sm">
         <thead className="text-ink-400"><tr><th className="py-1.5 pl-2">#</th><th>Player</th><th>Deck</th><th className="text-right">Pts</th><th className="text-right">W-L-D</th><th className="pr-2 text-right" title="Opponents' match-win percentage">OMW%</th></tr></thead>
         <tbody>{shown.map((r) => (
-          <tr key={r.id} className={`border-t border-white/5 ${r.id === USER_ID ? 'bg-lapis-500/10' : ''}`}>
+          <tr key={r.id} className={`border-t border-white/5 ${r.id === USER_ID ? 'bg-arcane-500/10' : ''}`}>
             <td className="py-1.5 pl-2 tabular-nums">{r.rank}</td>
             <td className="text-ink-100">{r.name}{r.id === USER_ID ? ' (you)' : ''}</td>
             <td className="text-ink-300">{deckName(r.deck)}{isLite(r.deck) && <span className="ml-1 text-xs text-amber-200">Lite</span>}</td>
@@ -128,7 +155,7 @@ function Hub(props: { t: Tournament; onChange: (t: Tournament) => void; quit: Re
         subtitle={`Your record: ${rv.record} (${me.points} points, rank ${me.rank}).`} actions={props.quit} />
       {last && (
         <div className={`rounded-2xl px-4 py-3 ring-1 ${last.winner === 0 ? 'bg-emerald-500/10 ring-emerald-400/40' : last.winner === 1 ? 'bg-rose-500/10 ring-rose-400/40' : 'bg-white/5 ring-white/10'}`}>
-          <b>{last.stage}:</b> {last.bye ? 'bye (2-0 win)' : `${last.winner === 0 ? 'won' : last.winner === 1 ? 'lost' : 'drew'} ${last.score} vs ${last.oppName} (${deckName(last.oppDeck)})${last.simulated ? ' — simulated' : ''}`}
+          <b>{last.stage}:</b> {last.bye ? 'bye (2-0 win)' : `${last.winner === 0 ? 'won' : last.winner === 1 ? 'lost' : 'drew'} ${last.score} vs ${last.oppName} (${deckName(last.oppDeck)})${last.simulated ? ' — simulated' : last.autopilot ? ' — autopilot' : ''}`}
         </div>
       )}
       <div className="flex flex-wrap gap-2">
@@ -151,7 +178,7 @@ function RoundResults(props: { t: Tournament; round: number }) {
       const a = playerOf(props.t, m.a), b = m.b ? playerOf(props.t, m.b) : null;
       const mine = m.a === USER_ID || m.b === USER_ID;
       return (
-        <li key={m.table} className={`rounded-xl px-3 py-2 text-sm ${mine ? 'bg-lapis-500/10 ring-1 ring-lapis-400/40' : 'bg-white/[0.03]'}`}>
+        <li key={m.table} className={`rounded-xl px-3 py-2 text-sm ${mine ? 'bg-arcane-500/10 ring-1 ring-arcane-400/40' : 'bg-white/[0.03]'}`}>
           <span className="text-ink-400">T{m.table}</span> <span className={m.winner === m.a ? 'font-semibold text-ink-100' : 'text-ink-300'}>{a.name}</span> <span className="text-xs text-ink-400">({deckName(a.deck)})</span>
           {b ? <> vs <span className={m.winner === m.b ? 'font-semibold text-ink-100' : 'text-ink-300'}>{b.name}</span> <span className="text-xs text-ink-400">({deckName(b.deck)})</span> <span className="tabular-nums text-ink-300">{m.winner === undefined ? '…' : `${m.games[0]}-${m.games[1]}`}</span></> : ' — bye'}
         </li>
@@ -178,7 +205,7 @@ function Final(props: { t: Tournament; onArchive: () => void }) {
   const fp = finalPlacements(t);
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow={`${t.name} · final results`} title={`You finished ${rv.placement}`} art="divine-serpent-apophis"
+      <PageHeader eyebrow={`${t.name} · final results`} title={`You finished ${rv.placement}`} art="primite-lordly-lode"
         subtitle={`Swiss ${rv.record}${rv.topCutRecord ? ` · top cut ${rv.topCutRecord}` : ''}.`}
         actions={<button className="btn-primary" onClick={props.onArchive}>Save and start a new event</button>} />
       <Section title="Review">
@@ -189,7 +216,7 @@ function Final(props: { t: Tournament; onArchive: () => void }) {
             {rv.games.first + rv.games.second > 0 ? <>
               <div className="mt-3 text-sm text-ink-300">Games going first: {rv.games.firstWins}/{rv.games.first} won · going second: {rv.games.secondWins}/{rv.games.second} won</div>
               <div className="text-sm text-ink-300">Missed interrupts: {rv.missed} · questionable negations: {rv.wasted}</div>
-            </> : <div className="mt-3 text-sm text-ink-300">No games played on the table (your matches were simulated), so there are no game statistics.</div>}
+            </> : <div className="mt-3 text-sm text-ink-300">No games played by you on the table (your matches were simulated or autopiloted), so there are no game statistics.</div>}
           </div>
           <div className="panel p-4">
             <div className="label mb-2">What to work on</div>
@@ -198,13 +225,13 @@ function Final(props: { t: Tournament; onArchive: () => void }) {
         </div>
       </Section>
       <Section title="Your matches">
-        <ul className="space-y-1.5">{t.results.map((r, i) => <li key={i} className="panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><span><b>{r.stage}</b> · {r.bye ? 'bye' : `${r.oppName} (${deckName(r.oppDeck)})`}{r.simulated && <span className="chip chip-sm ml-2" title="Decided by the rating model, not played">simulated</span>}</span><span className={`chip chip-sm ${r.winner === 0 ? 'chip-good' : r.winner === 1 ? 'chip-bad' : ''}`}>{r.winner === 0 ? 'W' : r.winner === 1 ? 'L' : 'D'} {r.score}</span></li>)}</ul>
+        <ul className="space-y-1.5">{t.results.map((r, i) => <li key={i} className="panel flex flex-wrap items-center justify-between gap-2 p-3 text-sm"><span><b>{r.stage}</b> · {r.bye ? 'bye' : `${r.oppName} (${deckName(r.oppDeck)})`}{r.simulated && <span className="chip chip-sm ml-2" title="Decided by the rating model, not played">simulated</span>}{r.autopilot && <span className="chip chip-sm ml-2" title="Played on the engine by the Primite Traps autopilot">autopilot</span>}</span><span className={`chip chip-sm ${r.winner === 0 ? 'chip-good' : r.winner === 1 ? 'chip-bad' : ''}`}>{r.winner === 0 ? 'W' : r.winner === 1 ? 'L' : 'D'} {r.score}</span></li>)}</ul>
       </Section>
       {t.topCut && <Section title={`Top ${t.topCut.size}`}><Bracket t={t} /></Section>}
       <Section title="Final standings">
         <div className="panel overflow-x-auto p-2">
           <table className="w-full min-w-[26rem] text-left text-sm"><thead className="text-ink-400"><tr><th className="py-1.5 pl-2">Place</th><th>Player</th><th>Deck</th></tr></thead>
-            <tbody>{fp.map((r) => <tr key={r.id} className={`border-t border-white/5 ${r.isUser ? 'bg-lapis-500/10' : ''}`}><td className="py-1.5 pl-2">{r.place}</td><td className="text-ink-100">{r.name}{r.isUser ? ' (you)' : ''}</td><td className="text-ink-300">{deckName(r.deck)}</td></tr>)}</tbody></table>
+            <tbody>{fp.map((r) => <tr key={r.id} className={`border-t border-white/5 ${r.isUser ? 'bg-arcane-500/10' : ''}`}><td className="py-1.5 pl-2">{r.place}</td><td className="text-ink-100">{r.name}{r.isUser ? ' (you)' : ''}</td><td className="text-ink-300">{deckName(r.deck)}</td></tr>)}</tbody></table>
         </div>
       </Section>
     </div>

@@ -1,8 +1,13 @@
 /** Local profiles: several people can train on the same device without mixing progress. No backend. */
+import { hasCard } from '../cards';
 export interface Profile { id: string; name: string; avatar: string; createdAt: number }
 const KEY = 'dfs-profiles';
 const ACTIVE = 'dfs-active-profile';
-function read(): Profile[] { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; } }
+/** Avatar for a profile whose saved avatar card is no longer in the card data (V3 profiles picked cards of the old deck). */
+export const DEFAULT_AVATAR = 'dark-magician';
+function read(): Profile[] {
+  try { return (JSON.parse(localStorage.getItem(KEY) ?? '[]') as Profile[]).map((p) => (hasCard(p.avatar) ? p : { ...p, avatar: DEFAULT_AVATAR })); } catch { return []; }
+}
 function write(p: Profile[]) { localStorage.setItem(KEY, JSON.stringify(p)); }
 export function listProfiles(): Profile[] { return read(); }
 export function activeProfileId(): string | null { try { return localStorage.getItem(ACTIVE); } catch { return null; } }
