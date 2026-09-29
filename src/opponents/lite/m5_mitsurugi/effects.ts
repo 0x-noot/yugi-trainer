@@ -16,7 +16,7 @@ import {
 } from '../../../engine/state';
 import type { GameState, PlayerId, GameEvent } from '../../../engine/types';
 import type { Ctx, EffectDef } from '../../../engine/effects/types';
-import { liteCard, inZone, optsOf, cd, tributed, tribute, top, destroyWith, levelSubsets, monstersOf } from '../common';
+import { liteCard, inZone, optsOf, cd, tributed, tribute, top, destroyWith, levelSubsets, monstersOf, canTribute } from '../common';
 import { assign, attrIs, raceIs, any, kindIs } from '../shared';
 
 export const M5 = {
@@ -83,7 +83,7 @@ function tributedRitual(cardId: string, key: string): EffectDef {
     id: `m5-${key}-trib`, cardId, label: 'Tributed: add 1 "Mitsurugi" card from your Deck (not this name), then you can Special Summon this card', kind: 'trigger', from: ['gy'], opt: 'hard',
     tags: ['search', 'specialSummon', 'ssFromGY'], speed: 1,
     trigger: (ev, c) => tributed(ev, c.uid),
-    rule: 'The Mitsurugi engine\'s heart: paying a Ritual cost searches AND revives. Dominus Purge / Ash negate the whole effect (no revive either); Ghost Belle too.',
+    rule: 'The Mitsurugi engine\'s heart: paying a Ritual cost searches AND revives. Ash negates the whole effect (no revive either); Ghost Belle too.',
     resolve: (ctx) => {
       addFromDeck(ctx, (d) => isMitsu(d) && d.id !== cardId, T5.ritualAdd);
       if (ctx.card.loc.zone !== 'gy' || !freeMainZones(ctx.s, ctx.player).length) return;
@@ -101,7 +101,7 @@ liteCard({
       id: 'm5-habakiri-reveal', cardId: M5.HABAKIRI, label: 'Reveal this card in your hand; Special Summon 1 "Mitsurugi" monster from your Deck, then Tribute 1 monster you control (once per Duel)', kind: 'ignition', from: ['hand'], opt: 'hard',
       tags: ['specialSummon', 'ssFromDeck'], speed: 1,
       condition: (s, _c, p) => !s.players[p].flags.duelMem.m5HabakiriReveal && freeMainZones(s, p).length > 0 && inZone(s, p, 'deck', (d) => isMitsu(d) && d.cardType === 'monster' && d.monsterKind !== 'ritual').length > 0,
-      rule: 'Once per Duel: if Ash Blossom or Dominus Impulse negates it, it is gone for the Duel.',
+      rule: 'Once per Duel: if Ash Blossom or Infinite Impermanence negates it, it is gone for the Duel.',
       activate: (ctx) => { ctx.s.players[ctx.player].flags.duelMem.m5HabakiriReveal = true; log(ctx.s, 'Revealed Ame no Habakiri no Mitsurugi'); },
       resolve: (ctx) => {
         const s = ctx.s; const p = ctx.player;
@@ -128,7 +128,7 @@ liteCard({
       tags: ['destroy'], speed: 1,
       trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind !== 'normal' && ev.kind !== 'tribute' && ev.kind !== 'flip',
       condition: (s, _c, p) => fieldMonsters(s, other(p)).length > 0,
-      rule: 'Non-targeting destruction: The Man with the Mark + Temple keep your Man and Apophis monsters on the field.',
+      rule: 'Non-targeting destruction: "cannot be destroyed" (Eldlich after its GY return) still protects; a Defense-Position Bagooska goes.',
       resolve: (ctx) => { for (const m of fieldMonsters(ctx.s, other(ctx.player))) destroyWith(ctx, m.uid); },
     },
     {
@@ -175,7 +175,7 @@ liteCard({
   note: 'Own procedure (Tribute 1 Reptile from your hand + 1 monster your opponent controls); its lock and Tributed effect are not simulated.',
   procedures: [{
     id: 'm5-wousu-proc', cardId: M5.WOUSU, label: 'Special Summon by Tributing 1 other Reptile from your hand and 1 monster your opponent controls', from: ['hand'], kind: 'special', oncePerTurn: true,
-    condition: (s, p, uid) => s.players[p].hand.some((u) => u !== uid && isReptileD(cd(s, u))) && fieldMonsters(s, other(p)).length > 0 && freeMainZones(s, p).length > 0,
+    condition: (s, p, uid) => canTribute(s, p) && s.players[p].hand.some((u) => u !== uid && isReptileD(cd(s, u))) && fieldMonsters(s, other(p)).length > 0 && freeMainZones(s, p).length > 0,
     perform: (ctx) => {
       const s = ctx.s; const p = ctx.player;
       const own = s.players[p].hand.filter((u) => u !== ctx.card.uid && isReptileD(cd(s, u)));
@@ -192,6 +192,8 @@ interface RitualPlan { r: string; t: string[] }
 const mitsuLevel = (s: GameState, u: string) => (s.cards[u].loc.zone === 'mmz' || s.cards[u].loc.zone === 'emz' ? levelOf(s, u) : getCard(s.cards[u].cardId).level ?? 0);
 function ritualPlans(s: GameState, p: PlayerId, mode: 'deck' | 'hand'): RitualPlan[] {
   const out: RitualPlan[] = [];
+  // Mask of Restrict: no Tributes at all, so no Mitsurugi Ritual Summon (these Rituals cannot banish from the GY instead).
+  if (!canTribute(s, p)) return out;
   const rituals = inZone(s, p, mode === 'deck' ? 'deck' : 'hand', reptileRitual, true);
   const fieldReptiles = fieldMonsters(s, p).filter((m) => m.faceUp && isReptile(s, m.uid)).map((m) => m.uid);
   const handReptiles = s.players[p].hand.filter((u) => isReptileD(cd(s, u)));
@@ -230,7 +232,7 @@ liteCard({
       id: 'm5-ritual-deck', cardId: M5.RITUAL, label: 'Ritual Summon 1 Reptile Ritual Monster from your Deck, Tributing Reptiles from your hand or field (total Levels equal)', kind: 'spell', from: ['hand', 'set'], opt: 'hard', optKey: 'ritual-deck',
       tags: ['specialSummon', 'ritualSummon', 'ssFromDeck'], speed: 1,
       condition: (s, _c, p) => ritualPlans(s, p, 'deck').length > 0,
-      rule: 'The Ritual Summon happens while the Spell resolves: negate the Spell (Verdict of Anubis, Dominus Impulse, Solemn Warning), not the Summon. Summoning from the Deck: Ash Blossom works.',
+      rule: 'The Ritual Summon happens while the Spell resolves: answer the Summoned monster afterwards (Bottomless Trap Hole, Torrential Tribute). Under Mask of Restrict nothing can be Tributed, so no Ritual Summon. Summoning from the Deck: Ash Blossom works.',
       resolve: ritualResolve('deck'),
     },
     {
@@ -244,6 +246,7 @@ liteCard({
 });
 function mirrorPlans(s: GameState, p: PlayerId): RitualPlan[] {
   const out: RitualPlan[] = [];
+  if (!canTribute(s, p)) return out;
   for (const r of [...inZone(s, p, 'hand', reptileRitual, true), ...inZone(s, p, 'gy', reptileRitual, true)]) {
     const lv = getCard(s.cards[r].cardId).level ?? 8;
     const pool = [...s.players[p].hand.filter((u) => u !== r && isReptileD(cd(s, u))), ...fieldMonsters(s, p).filter((m) => m.faceUp && isReptile(s, m.uid)).map((m) => m.uid)];
@@ -293,7 +296,7 @@ liteCard({
     },
   }],
 });
-const prayersTribs = (s: GameState, p: PlayerId, except: string) => [...s.players[p].hand.filter((u) => u !== except && isReptileD(cd(s, u))), ...fieldMonsters(s, p).filter((m) => m.faceUp && isReptile(s, m.uid)).map((m) => m.uid)];
+const prayersTribs = (s: GameState, p: PlayerId, except: string) => !canTribute(s, p) ? [] : [...s.players[p].hand.filter((u) => u !== except && isReptileD(cd(s, u))), ...fieldMonsters(s, p).filter((m) => m.faceUp && isReptile(s, m.uid)).map((m) => m.uid)];
 liteCard({
   cardId: M5.PRAYERS,
   note: 'At activation it can Tribute 1 Reptile to apply both effects (search a Mitsurugi monster; take 800 damage and Special Summon one from hand/GY).',
@@ -327,7 +330,7 @@ liteCard({
   effects: [{
     id: 'm5-purification', cardId: M5.PURIFICATION, label: 'When your opponent activates a card or effect: Tribute 1 Level 5+ Reptile; negate that effect, and if you do, destroy that card', kind: 'trap', from: ['set'], opt: 'hard',
     tags: ['negate', 'destroy'], speed: 2,
-    condition: (s, _c, p) => !!oppLinkTarget(s, p) && purificationCosts(s, p).length > 0,
+    condition: (s, _c, p) => !!oppLinkTarget(s, p) && purificationCosts(s, p).length > 0 && canTribute(s, p),
     rule: 'Tributing Ame no Murakumo as the cost searches and revives it (its Special Summon wipes your monsters).',
     activate: (ctx) => {
       const l = oppLinkTarget(ctx.s, ctx.player);

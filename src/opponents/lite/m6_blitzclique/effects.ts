@@ -70,7 +70,7 @@ function reveal(cardId: string, key: string, what: string, targets: (s: GameStat
     id: `m6-${key}-reveal`, cardId, label: `Reveal this card in your hand, then target 1 ${what}; destroy it, and if you do, Special Summon 1 Thunder monster from your hand`, kind: 'ignition', from: ['hand'], opt: 'hard', optKey: `${key}-reveal`,
     tags: ['destroy', 'specialSummon'], speed: 1,
     condition: (s, _c, p) => targets(s, p).length > 0,
-    rule: 'A monster effect activated in the hand that includes a Special Summon: Solemn Warning and Dominus Impulse negate it; Inspector Boarder\'s count stops it.',
+    rule: 'A monster effect activated in the hand that includes a Special Summon: answer the Summoned Thunders afterwards (Bottomless Trap Hole, Torrential Tribute).',
     activate: (ctx) => { emit(ctx.s, { t: 'reveal', uids: [ctx.card.uid], player: ctx.player }); ctx.data.t = targetFrom(ctx, targets(ctx.s, ctx.player), T6.reveal); },
     resolve: (ctx) => destroyThenSummon(ctx, ctx.data.t as string),
     ...extra,
@@ -82,7 +82,7 @@ function fieldSearch(cardId: string, key: string, title: string, what: (d: CardD
     tags: ['search'], speed: 1,
     trigger: destroyedOther,
     condition: (s, _c, p) => inZone(s, p, 'deck', what).length > 0,
-    rule: 'An on-field monster effect that searches: Dominus Purge, Ash Blossom, Impermanence, Songs of the Dominators.',
+    rule: 'An on-field monster effect that searches: Ash Blossom, Infinite Impermanence; the Bagooska lock negates it.',
     resolve: (ctx) => { addFromDeck(ctx, what, title); },
   };
 }
@@ -184,7 +184,7 @@ liteCard({ cardId: M6.COULOMB, note: 'Mech Beast Token to your field + search; G
     id: 'm6-coulomb-search', cardId: M6.COULOMB, label: 'Main Phase: Special Summon 1 "Mech Beast Token" to your opponent\'s field, and if you do, add 1 "Blitzclique" monster from your Deck', kind: 'ignition', from: ['field'], opt: 'hard',
     tags: ['specialSummon', 'search'], speed: 1,
     condition: (s, c, p) => c.loc.zone === 'field' && freeMainZones(s, other(p)).length > 0 && inZone(s, p, 'deck', (d) => isBlitz(d) && d.cardType === 'monster').length > 0,
-    rule: 'An effect of a face-up Field Spell (not a card activation): Verdict of Anubis cannot answer it; Dominus Purge / Ash negate it (no token, no search). The Mech Beast Token lands on YOUR field: their Blitzclique cards then destroy it to start their chain.',
+    rule: 'An effect of a face-up Field Spell (not a card activation): Ash Blossom negates it (no token, no search). The Mech Beast Token lands on YOUR field: their Blitzclique cards then destroy it to start their chain.',
     resolve: (ctx) => { if (specialSummonToken(ctx, 'mech-beast-token', { toOpponent: true })) addFromDeck(ctx, (d) => isBlitz(d) && d.cardType === 'monster', T6.coulombAdd); },
   },
   gyRecursion(M6.COULOMB, 'coulomb'),
@@ -195,7 +195,7 @@ liteCard({ cardId: M6.BREAKAWAY, note: 'Both modes (place a Blitzclique Continuo
     id: 'm6-breakaway-place', cardId: M6.BREAKAWAY, label: 'Place 1 "Blitzclique" Continuous Trap from your Deck face-up on your field', kind: 'spell', from: ['hand', 'set'], opt: 'hard', optKey: 'breakaway-1',
     tags: [], speed: 2,
     condition: (s, _c, p) => freeSpellTrapZones(s, p) > 1 && inZone(s, p, 'deck', (d) => isBlitz(d) && d.cardType === 'trap' && d.trapKind === 'continuous').length > 0,
-    rule: 'A placement, not a search or activation: Ash, Droll and Dominus Purge cannot touch it; Verdict of Anubis can negate Breakaway itself.',
+    rule: 'A placement, not a search or activation: Ash and Droll cannot touch it; destroy the Set Breakaway first (Mystical Space Typhoon, Paleozoic Olenoides).',
     resolve: (ctx) => {
       const s = ctx.s; const p = ctx.player;
       const pool = inZone(s, p, 'deck', (d) => isBlitz(d) && d.cardType === 'trap' && d.trapKind === 'continuous', true);

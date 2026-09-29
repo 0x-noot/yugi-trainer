@@ -1,7 +1,7 @@
 /** M2 Kewl Tune — Extra Deck: the Kewl Tune Synchro Tuners, Zalen, and the shared Synchros/Fusion of the list. */
 import { getCard, inArchetype } from '../../../../cards';
 import { register, setSupport, type EffectDef } from '../../types';
-import { registerContinuous } from '../../../continuous';
+import { registerContinuous, tributeForbidden } from '../../../continuous';
 import { registerSynchro } from '../../../summon';
 import { registerDelayed } from '../../registry';
 import { targetFrom, opts, hasTarget, destroyBy, negateCardEffects, addFromDeck, canAffect, setCard } from '../../helpers';
@@ -121,7 +121,7 @@ const crackle: EffectDef[] = [
     id: 'm2-crackle-revive', cardId: CRACKLE, label: "This Synchro Summoned card is sent to the GY: Special Summon it, then you can banish 2 cards from your opponent's Extra Deck until the End Phase", kind: 'trigger', from: ['gy'], opt: 'hard', optKey: 'revive', tags: ['specialSummon', 'ssFromGY', 'banish'], speed: 1,
     trigger: (ev, c, s) => ev.t === 'toGY' && ev.uid === c.uid && ev.fromField && lastSummonKind(s, c.uid) === 'synchro',
     condition: (s, _c, p) => canSpecialSummonNow(s, p, CRACKLE),
-    rule: 'It returns when it is used as Synchro Material (that is how Line B ends on B2B + Crackle). Ghost Belle / Dominus Impulse can answer it: it Special Summons from the GY.',
+    rule: 'It returns when it is used as Synchro Material (that is how Line B ends on B2B + Crackle). Ghost Belle can answer it: it Special Summons from the GY.',
     resolve: (ctx) => {
       const s = ctx.s;
       if (ctx.card.loc.zone !== 'gy' || !summonTo(ctx, ctx.card.uid)) return;
@@ -165,8 +165,8 @@ registerContinuous([{ id: 'm2-remix-atk', cardId: REMIX, where: 'monsterZone', l
 const nonSynchroGYTuners = (s: GameState, p: PlayerId) => gyTuners(s, p).filter((u) => getCard(s.cards[u].cardId).monsterKind !== 'synchro');
 const remix: EffectDef = {
   id: 'm2-remix-quick', cardId: REMIX, label: "Opponent's turn (Quick Effect): Tribute this card; add 1 and Special Summon 1 of 2 non-Synchro Tuners in your GY, then you can Synchro Summon 1 Tuner Synchro Monster", kind: 'quick', from: ['field'], opt: 'hard', tags: ['gyToHand', 'ssFromGY', 'specialSummon'], speed: 2, oppTurnOnly: true,
-  condition: (s, _c, p) => nonSynchroGYTuners(s, p).length >= 2,
-  rule: 'Tributing itself is the COST: Effect Veiler / Infinite Impermanence cannot stop it (there is no face-up monster left to negate). Ghost Belle can (it adds and Special Summons from the GY).',
+  condition: (s, _c, p) => nonSynchroGYTuners(s, p).length >= 2 && !tributeForbidden(s, p),
+  rule: 'Tributing itself is the COST (not under Mask of Restrict): Effect Veiler / Infinite Impermanence cannot stop it (there is no face-up monster left to negate). Ghost Belle can (it adds and Special Summons from the GY).',
   activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player }); log(ctx.s, 'Kewl Tune Remix is Tributed (cost)'); },
   resolve: (ctx) => {
     const s = ctx.s; const p = ctx.player;
@@ -195,7 +195,7 @@ const trackMaker: EffectDef[] = [
     id: 'm2-tm-bounce', cardId: TRACK_MAKER, label: 'Sent to the GY as Synchro Material: return 1 card your opponent controls to the hand', kind: 'trigger', from: ['gy'], opt: 'hard', optKey: 'material', tags: ['bounce'], speed: 1,
     trigger: (ev, c) => sentAsSynchroMaterial(ev, c.uid),
     condition: (s, _c, p) => allFieldCards(s, other(p)).length > 0,
-    rule: 'It does not target and does not destroy: it gets around "cannot be destroyed" (The Man with the Mark + Temple) and "cannot be targeted".',
+    rule: 'It does not target and does not destroy: it gets around "cannot be destroyed" (Eldlich, Primite Roar) and "cannot be targeted" (an Attack-Position Bagooska).',
     resolve: (ctx) => {
       const cands = allFieldCards(ctx.s, other(ctx.player)).map((c) => c.uid);
       if (!cands.length) return;
@@ -343,7 +343,7 @@ const albion: EffectDef = {
   id: 'm2-albion-end', cardId: ALBION, label: 'End Phase, if sent to the GY this turn: add to your hand or Set 1 "Branded" Spell/Trap from your Deck', kind: 'trigger', from: ['gy'], opt: 'hard', optKey: 'end', tags: ['search', 'setFromDeck'], speed: 1,
   trigger: (ev, c, s) => ev.t === 'phase' && ev.phase === 'end' && c.sentToGYTurn === s.turn,
   condition: (s, _c, p) => s.players[p].deck.some((u) => { const d = getCard(s.cards[u].cardId); return d.cardType !== 'monster' && (inArchetype(d.name, 'Branded') || d.officialText.includes('always treated as a "Branded"')); }),
-  rule: 'The Fallen & The Virtuous is always treated as a "Branded" card: sending Albion to the GY with it lets Albion fetch the next copy in the End Phase (a search: Ash / Dominus Purge can answer it).',
+  rule: 'The Fallen & The Virtuous is always treated as a "Branded" card: sending Albion to the GY with it lets Albion fetch the next copy in the End Phase (a search: Ash Blossom can answer it).',
   resolve: (ctx) => {
     const s = ctx.s; const p = ctx.player;
     const branded = (d: ReturnType<typeof getCard>) => d.cardType !== 'monster' && (inArchetype(d.name, 'Branded') || d.officialText.includes('always treated as a "Branded"'));

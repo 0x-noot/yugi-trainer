@@ -9,7 +9,8 @@ import { createGame, fieldMonsters, fieldSpellTraps } from '../../engine/state';
 import { opponentFor } from '../../engine/opponents';
 import { cardSupport } from '../../engine/effects/registry';
 import { metaDeck, PRIMITE_TRAPS_DECK, expandDeck, deckSize, type MetaDeckId } from '../../cards/decks';
-import { start, play, pass, type Player } from '../../engine/checks/harness';
+import { start, play, pass, canPlay, type Player } from '../../engine/checks/harness';
+import { passiveUser as passiveAI } from '../../engine/checks/opp/primite_helpers';
 import type { GameState, PlayerId, Command } from '../../engine/types';
 import { opponents, liteOpponent } from './index';
 import { liteClaimed } from './common';
@@ -17,7 +18,7 @@ import { liteClaimed } from './common';
 const ids = ['M4', 'M5', 'M6', 'M7', 'M8'] as const;
 const onField = (s: GameState, p: PlayerId) => [...fieldMonsters(s, p).map((m) => m.cardId), ...fieldSpellTraps(s, p).map((c) => c.cardId)];
 
-/** The Lite AI plays its first turn against a passive Odion (who never responds); returns the state at the start of turn 2. */
+/** The Lite AI plays its first turn against a passive Primite Traps player (who never responds); returns the state at the start of turn 2. */
 function firstTurn(id: MetaDeckId, hand: string[], seed = 3): GameState {
   const op = liteOpponent(id)!;
   const s = scenario({ seed, turn: 1, turnPlayer: 1, me: {}, opp: { hand, fillDeck: metaDeck(id).deck } });
@@ -60,7 +61,7 @@ describe('Lite opponents: module contract', () => {
       expect(o.lines.length).toBeGreaterThan(0);
       expect(o.endBoard.monsters.length).toBeGreaterThan(0);
       for (const first of [true, false]) {
-        const sp = o.sidePlan('odion', { goingFirst: first });
+        const sp = o.sidePlan('primite', { goingFirst: first });
         expect(deckSize(sp.deck.main)).toBe(deckSize(o.deck.main));
         expect(deckSize(sp.deck.extra)).toBe(deckSize(o.deck.extra));
         expect(deckSize(sp.deck.side)).toBe(deckSize(o.deck.side));
@@ -77,7 +78,7 @@ describe('Lite opponents: module contract', () => {
   });
 });
 
-describe('Lite opponents: going-first end boards (vs a passive Odion)', () => {
+describe('Lite opponents: going-first end boards (vs a passive Primite Traps player)', () => {
   it('M4 Sky Striker: Raye → Sky Striker Ace = Zero, Quick-Plays Set', () => {
     const s = firstTurn('M4', ['sky-striker-mobilize-engage', 'sky-striker-mecha-widow-anchor', 'ash-blossom-and-joyous-spring', 'droll-and-lock-bird', 'sky-striker-mobilize-linkage']);
     expect(onField(s, 1)).toContain('sky-striker-ace-zero');
@@ -101,42 +102,42 @@ describe('Lite opponents: going-first end boards (vs a passive Odion)', () => {
   });
 });
 
-describe('Lite opponents: Odion answers them by the rules (tags)', () => {
-  it('M4: Dominus Purge negates Engage!\'s search and destroys it (Trap in the GY)', () => {
+describe('Lite opponents: Primite Traps answers them by the rules (tags)', () => {
+  it('M4: Ash Blossom negates Engage!\'s search (no Raye)', () => {
     const op = liteOpponent('M4')!;
-    let p = start(withOpp('M4', ['sky-striker-mobilize-engage', 'ash-blossom-and-joyous-spring'], { spells: [{ id: 'dominus-purge', faceUp: false }], gy: ['solemn-warning'] }), policyFromAI(op.createAI()));
+    let p = start(withOpp('M4', ['sky-striker-mobilize-engage', 'ash-blossom-and-joyous-spring'], { hand: ['ash-blossom-and-joyous-spring'] }), policyFromAI(op.createAI()));
     p = passUntil(p, topIs('m4-engage'));
-    p = play(p, 'Dominus Purge');
-    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Dominus Purge'))).toBe(true);
+    p = play(p, 'Ash Blossom');
+    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Ash Blossom'))).toBe(true);
     expect(p.s.players[1].hand.some((u) => p.s.cards[u].cardId === 'sky-striker-ace-raye')).toBe(false);
   });
-  // Stage 1 (Primite Traps): Inspector Boarder was removed with Odion; the Stage 2 opponents agent replaces this check.
-  it.skip('M4: Inspector Boarder (no Extra Deck monster types) stops Raye\'s Quick Effect — no Zero', () => {
+  it('M4: the Bagooska Defense lock would negate Raye\'s Quick Effect (Raye is in Defense Position): the AI never feeds Raye into it — no Zero', () => {
     const op = liteOpponent('M4')!;
-    const s = runUntil(withOpp('M4', ['sky-striker-ace-raye', 'sky-striker-mobilize-engage'], { field: [{ id: 'inspector-boarder' }] }), { 1: op.ai, 0: baselineAI }, (x) => x.turn >= 3);
+    const s = runUntil(withOpp('M4', ['sky-striker-ace-raye', 'sky-striker-mobilize-engage'], { field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', position: 'defense', materials: ['gil-garth', 'gemini-elf'] }] }), { 1: op.ai, 0: passiveAI }, (x) => x.turn >= 3);
     expect(s.events.some((e) => e.t === 'activate' && e.effectId === 'm4-raye-summon')).toBe(false);
     expect(s.events.some((e) => e.t === 'summon' && s.cards[e.uid].cardId === 'sky-striker-ace-zero')).toBe(false);
+    expect(s.players[1].mmz.some((u) => u && s.cards[u].cardId === 'sky-striker-ace-raye')).toBe(true);
   });
-  it('M5: Dominus Impulse negates Habakiri\'s reveal (Special Summon from the Deck) — it is gone for the Duel', () => {
+  it('M5: Ash Blossom negates Habakiri\'s reveal (Special Summon from the Deck) — it is gone for the Duel', () => {
     const op = liteOpponent('M5')!;
-    let p = start(withOpp('M5', ['mitsurugi-no-mikoto-aramasa', 'mulcharmy-fuwalos'], { spells: [{ id: 'dominus-impulse', faceUp: false }] }), policyFromAI(op.createAI()));
+    let p = start(withOpp('M5', ['mitsurugi-no-mikoto-aramasa', 'mulcharmy-fuwalos'], { hand: ['ash-blossom-and-joyous-spring'] }), policyFromAI(op.createAI()));
     p = passUntil(p, topIs('m5-habakiri-reveal'));
-    p = play(p, 'Dominus Impulse');
-    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Dominus Impulse'))).toBe(true);
+    p = play(p, 'Ash Blossom');
+    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Ash Blossom'))).toBe(true);
     expect(p.s.players[1].flags.duelMem.m5HabakiriReveal).toBe(true);
     expect(fieldMonsters(p.s, 1).some((m) => m.cardId === 'mitsurugi-no-mikoto-saji')).toBe(false);
   });
-  // Stage 1 (Primite Traps): Verdict of Anubis was removed with Odion; the Stage 2 opponents agent replaces this check.
-  it.skip('M5: Verdict of Anubis negates Mitsurugi Ritual and wipes their monsters', () => {
+  it('M5: Torrential Tribute right after the Mitsurugi Ritual Summon destroys their monsters', () => {
     const op = liteOpponent('M5')!;
-    let p = start(withOpp('M5', ['ame-no-habakiri-no-mitsurugi', 'mitsurugi-ritual', 'mulcharmy-fuwalos'], {
-      field: [{ id: 'the-man-with-the-mark' }],
-      spells: [{ id: 'treasures-of-the-kings', faceUp: true }, { id: 'verdict-of-anubis', faceUp: false }, { id: 'apophis-the-serpent', faceUp: false }, { id: 'solemn-warning', faceUp: false }, { id: 'dominus-purge', faceUp: false }],
-    }), policyFromAI(op.createAI()));
-    p = passUntil(p, (s) => /m5-ritual-/.test(s.chain[s.chain.length - 1]?.effectId ?? ''));
-    p = play(p, 'Verdict of Anubis', /^Yes/);
-    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Verdict'))).toBe(true);
-    expect(fieldMonsters(p.s, 1).some((m) => m.cardId === 'ame-no-habakiri-no-mitsurugi')).toBe(false);
+    let p = start(withOpp('M5', ['mitsurugi-no-mikoto-aramasa', 'mulcharmy-fuwalos'], { spells: [{ id: 'torrential-tribute', faceUp: false }] }), policyFromAI(op.createAI()));
+    const ritualJustSummoned = (s: GameState) => { const last = [...s.events].reverse().find((e) => e.t === 'summon'); return !!last && last.t === 'summon' && last.kind === 'ritual' && last.player === 1; };
+    for (let i = 0; i < 60 && !(ritualJustSummoned(p.s) && canPlay(p, 'Torrential Tribute')); i++) {
+      if (!p.s.window || p.s.window.player !== 0) throw new Error(`never reached the Ritual Summon (turn ${p.s.turn})`);
+      p = pass(p);
+    }
+    const ritualMon = [...p.s.events].reverse().find((e) => e.t === 'summon' && e.kind === 'ritual');
+    p = play(p, 'Torrential Tribute');
+    expect(ritualMon && ritualMon.t === 'summon' && p.s.players[1].gy.includes(ritualMon.uid)).toBe(true);
   });
   it('M5: Ame no Murakumo\'s soft negate lets you discard to keep your effect', () => {
     const op = liteOpponent('M5')!;
@@ -165,7 +166,7 @@ describe('Lite opponents: Odion answers them by the rules (tags)', () => {
   });
   it('Super Polymerization (Lite, shared): nobody can respond to its activation (engine `noResponses` flag)', () => {
     const s = scenario({ seed: 5, turn: 2, turnPlayer: 1,
-      me: { fillDeck: true, hand: ['ash-blossom-and-joyous-spring'], field: [{ id: 'dark-magician' }], spells: [{ id: 'primite-lordly-lode' }, { id: 'solemn-judgment', faceUp: false }, { id: 'solemn-warning', faceUp: false }, { id: 'dominus-impulse', faceUp: false }, { id: 'torrential-tribute', faceUp: false }] },
+      me: { fillDeck: true, hand: ['ash-blossom-and-joyous-spring'], field: [{ id: 'dark-magician' }], spells: [{ id: 'primite-lordly-lode' }, { id: 'infinite-impermanence', faceUp: false }, { id: 'book-of-moon', faceUp: false }, { id: 'primite-drillbeam', faceUp: false }, { id: 'torrential-tribute', faceUp: false }] },
       opp: { hand: ['super-polymerization', 'mulcharmy-purulia'], field: [{ id: 'fallen-of-albaz' }], extra: ['titaniklad-the-ash-dragon'], fillDeck: metaDeck('M7').deck } });
     const sp = s.players[1].hand.find((u) => s.cards[u].cardId === 'super-polymerization')!;
     let t = apply(s, { type: 'activate', uid: sp, effectId: 'lite-superpoly' });
@@ -174,7 +175,7 @@ describe('Lite opponents: Odion answers them by the rules (tags)', () => {
     expect(t.chain[t.chain.length - 1]?.noResponses).toBe(true);
     expect(legalMoves(t, 0).map((m) => m.kind)).toEqual(['pass']);
   });
-  it('M8: under Magical Meltdown, Solemn Judgment cannot negate Invocation - "Sword"; Dominus Impulse negates its effect', () => {
+  it('M8 (engine rule, generic Counter Traps): under Magical Meltdown, Solemn Judgment cannot negate Invocation - "Sword"; Dominus Impulse negates its effect', () => {
     const board = (resp: string) => scenario({ seed: 5, turn: 2, turnPlayer: 1,
       me: { fillDeck: true, spells: [{ id: 'solemn-warning', faceUp: false }, { id: 'solemn-judgment', faceUp: false }, { id: resp, faceUp: false }] },
       opp: { hand: ['invocation-sword'], spells: [{ id: 'magical-meltdown' }], field: [{ id: 'aleister-the-reminiscent' }], banished: ['aiwass-divine-spirit-of-the-law'], extra: ['invoked-sorath'], fillDeck: metaDeck('M8').deck } });
@@ -194,13 +195,12 @@ describe('Lite opponents: Odion answers them by the rules (tags)', () => {
     expect(d.s.events.some((e) => e.t === 'resolve' && e.effectId === 'm8-sword' && e.negated)).toBe(true);
     expect(fieldMonsters(d.s, 1).some((m) => m.cardId === 'invoked-sorath')).toBe(false);
   });
-  it('M7: Solemn Warning negates Branded Fusion (it includes a Special Summon)', () => {
+  it('M7: Ash Blossom negates Branded Fusion (it sends Fusion Materials from the Deck): no Lubellion, no Mirrorjade', () => {
     const op = liteOpponent('M7')!;
-    let p = start(withOpp('M7', ['aluber-the-jester-of-despia', 'mulcharmy-purulia'], { spells: [{ id: 'solemn-warning', faceUp: false }] }), policyFromAI(op.createAI()));
+    let p = start(withOpp('M7', ['aluber-the-jester-of-despia', 'mulcharmy-purulia'], { hand: ['ash-blossom-and-joyous-spring'] }), policyFromAI(op.createAI()));
     p = passUntil(p, topIs('m7-branded-fusion'));
-    p = play(p, 'Solemn Warning');
-    expect(p.s.events.some((e) => e.t === 'lp' && e.player === 0 && e.delta === -2000 && e.reason.includes('Solemn Warning'))).toBe(true);
-    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Solemn Warning'))).toBe(true);
+    p = play(p, 'Ash Blossom');
+    expect(p.s.events.some((e) => e.t === 'negate' && e.by.includes('Ash Blossom'))).toBe(true);
     expect(fieldMonsters(p.s, 1).some((m) => m.cardId === 'lubellion-the-searing-dragon' || m.cardId === 'mirrorjade-the-iceblade-dragon')).toBe(false);
   });
   it('M8: Ash Blossom negates Sacred Spirit Sword Aiwass (Special Summon from the Deck)', () => {
@@ -210,18 +210,18 @@ describe('Lite opponents: Odion answers them by the rules (tags)', () => {
     p = play(p, 'Ash Blossom');
     expect(fieldMonsters(p.s, 1).some((m) => m.cardId === 'aiwass-divine-spirit-of-the-law')).toBe(false);
   });
-  it('M8: Dominus Purge on Aiwass\'s search kills the line (Aiwass is already banished as the cost)', () => {
+  it('M8: Ash Blossom on Aiwass\'s search kills the line (Aiwass is already banished as the cost)', () => {
     const op = liteOpponent('M8')!;
-    let p = start(withOpp('M8', ['sacred-spirit-sword-aiwass', 'mulcharmy-fuwalos'], { spells: [{ id: 'dominus-purge', faceUp: false }] }), policyFromAI(op.createAI()));
+    let p = start(withOpp('M8', ['sacred-spirit-sword-aiwass', 'mulcharmy-fuwalos'], { hand: ['ash-blossom-and-joyous-spring'] }), policyFromAI(op.createAI()));
     p = passUntil(p, topIs('m8-aiwass-search'));
-    p = play(p, 'Dominus Purge');
+    p = play(p, 'Ash Blossom');
     expect(p.s.players[1].banished.some((u) => p.s.cards[u].cardId === 'aiwass-divine-spirit-of-the-law')).toBe(true);
     expect(p.s.players[1].hand.some((u) => p.s.cards[u].cardId.startsWith('aleister'))).toBe(false);
   });
 });
 
 describe('Lite opponents: robustness', () => {
-  function randomOdion(seed: { v: number }): AI {
+  function randomPrimite(seed: { v: number }): AI {
     const rnd = () => { seed.v = (seed.v * 1103515245 + 12345) & 0x7fffffff; return seed.v / 0x7fffffff; };
     return { id: 'random', decide(s, p) {
       if (s.pending) { const pr = s.pending.prompt; if (isMultiPrompt(pr)) return answerCmd(s, pr.options.slice(0, Math.min(pr.options.length, Math.max(pr.min, 1))).map((o) => o.value)); return answerCmd(s, pr.options[Math.floor(rnd() * pr.options.length)].value); }
@@ -232,12 +232,12 @@ describe('Lite opponents: robustness', () => {
       return rest.length ? rest[Math.floor(rnd() * rest.length)].cmd : ({ type: 'pass' } as Command);
     } };
   }
-  it('a random Odion vs each Lite AI: no crashes, no illegal Lite moves', () => {
+  it('a random Primite Traps player vs each Lite AI: no crashes, no illegal Lite moves', () => {
     for (const id of ids) for (let g = 0; g < 3; g++) {
       const op = liteOpponent(id)!;
       const seed = { v: 77 + g * 31 + id.charCodeAt(1) };
       let s = createGame({ seed: seed.v, first: (g % 2) as PlayerId, decks: [{ main: expandDeck(PRIMITE_TRAPS_DECK.main), extra: expandDeck(PRIMITE_TRAPS_DECK.extra) }, { main: expandDeck(op.deck.main), extra: expandDeck(op.deck.extra) }] });
-      const ais: Record<PlayerId, AI> = { 0: randomOdion(seed), 1: op.createAI() };
+      const ais: Record<PlayerId, AI> = { 0: randomPrimite(seed), 1: op.createAI() };
       let liteErrors = 0;
       for (let i = 0; i < 2500 && !s.result && s.turn < 12; i++) {
         const p = actor(s);

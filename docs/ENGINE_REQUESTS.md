@@ -235,3 +235,22 @@ Workarounds live in `src/opponents/lite/` and `src/duel/`.
   (`gg-verdict-04`, `jb-resp-05`, `jb-resp-14`).
 - **M2 AI performance** — each decision runs under `planDecision` (model.ts): a fixed node budget with iterative
   deepening and a per-decision memo (deterministic; no clock). Slowest decision ~2 s → ~250 ms (Node) / ~80 ms (Chromium).
+
+## Stage 2 V4 (opponents agent: AIs vs Primite Traps)
+The AIs' Primite Traps knowledge lives in `src/opponents/primite.ts` (threat tables, live Set cards, the Bagooska lock,
+Mask of Restrict, attack risk); nothing below blocks the Stage 2 work.
+1. **A `negate` event for continuous negation at resolution.** `resolveChain` negates a Chain Link through
+   `negatedAtResolution` (Bagooska's Defense lock) or `effectsNegated` without emitting `{ t: 'negate', by }`; only the
+   `resolve` event carries `negated: true` and the reason is in the log text. The Duel review / coach ("your Bagooska
+   negated X") and the checks have to reconstruct it (`negatedFieldEffects` in `checks/opp/primite_helpers.ts`).
+   Suggested: emit `{ t: 'negate', linkId, by: why, kind: 'effect' }` there.
+2. **Mask of Restrict vs Tributes from the Deck.** `toGY` refuses a Tribute only from the hand or the field. Mitsurugi
+   Ritual can Tribute from the Deck; the Lite M5 module now offers no Ritual plan at all under Mask (`canTribute`), so
+   nothing depends on it, but the engine rule should say which reading it takes (judge call, RULES_SCOPE §4).
+3. **Opponent Tribute costs vs Mask** — done in the opponents' own folders: every Tribute cost of M1–M8
+   (Deception, Celtic Mystic, Ilia Silvia, JJ, Remix, Stardust, Accel Synchro Stardust, Santa Claws, Raye, Zero,
+   Incredible Ecclesia, Wousu, Prayers, Great Purification) checks `tributeForbidden` in its `condition`
+   (STAGE1_HANDOFF §9 gap closed for the opponents).
+4. **Not an engine request (for Stage 3/4):** `src/duel/match.ts` still calls `sidePlan('odion', …)`. Every opponent
+   `sidePlan` now treats any `vsDeck` that is not a meta deck id (`M1`–`M8`) as Primite Traps (`vsPrimite`), so it works,
+   but the call should pass `'primite'` so the word disappears.

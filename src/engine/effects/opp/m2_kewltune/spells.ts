@@ -2,7 +2,7 @@
  *  The Fallen & The Virtuous (shared), Mannadium Reframing (side). */
 import { getCard, inArchetype, findCardByName } from '../../../../cards';
 import { register, setSupport, IllegalChoice, type EffectDef, type Ctx } from '../../types';
-import { registerContinuous, effectsNegated } from '../../../continuous';
+import { registerContinuous, effectsNegated, tributeForbidden } from '../../../continuous';
 import { registerProcedure } from '../../../summon';
 import { targetFrom, opts, hasTarget, destroyBy, addFromDeck, faceUpCardsOnField } from '../../helpers';
 import { rememberTarget, sameTarget } from '../../generic/handtraps';
@@ -29,7 +29,7 @@ export function jjActive(s: GameState, p: PlayerId): boolean {
 }
 const jjActivate: EffectDef = {
   id: 'm2-jj-activate', cardId: JJ, label: 'Activate (Field Spell): 1 additional Tuner Normal Summon each turn; Loudness War +3300 ATK; Tribute a Tuner to add/Special Summon a "Kewl Tune" monster', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: [], speed: 1,
-  rule: 'Activating the Field Spell is a Spell Card activation (Verdict of Anubis can negate it). Its extra Normal Summon is a real Normal Summon: Solemn Warning can negate it, and Kewl Tune Cue\'s "If this card is Normal Summoned" triggers.',
+  rule: 'Activating the Field Spell is a Spell Card activation (Mystical Space Typhoon or Galaxy Cyclone can destroy it in response). Its extra Normal Summon is a real Normal Summon: Torrential Tribute and Bottomless Trap Hole can answer it, Primite Roar\'s GY effect triggers on it, and Kewl Tune Cue\'s "If this card is Normal Summoned" triggers.',
   resolve: (ctx) => { log(ctx.s, 'JJ "Kewl Tune" is active'); },
 };
 const kewlDeckMonsters = (s: GameState, p: PlayerId) => {
@@ -38,8 +38,8 @@ const kewlDeckMonsters = (s: GameState, p: PlayerId) => {
 };
 const jjIgnition: EffectDef = {
   id: 'm2-jj-tribute', cardId: JJ, label: 'Tribute 1 Tuner: add to your hand or Special Summon 1 "Kewl Tune" monster from your Deck (then only Tuners can be Special Summoned this turn)', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['search', 'ssFromDeck', 'specialSummon'], speed: 1,
-  condition: (s, c, p) => c.loc.zone === 'field' && myFieldTuners(s, p).length > 0 && kewlDeckMonsters(s, p).length > 0,
-  rule: 'Tributing is the cost (a Tribute, not "used as Synchro Material": the Tributed Kewl Tune\'s material trigger does not activate). The effect can add OR Special Summon from the Deck: Ash Blossom and Dominus Purge can negate it.',
+  condition: (s, c, p) => c.loc.zone === 'field' && !tributeForbidden(s, p) && myFieldTuners(s, p).length > 0 && kewlDeckMonsters(s, p).length > 0,
+  rule: 'Tributing is the cost (a Tribute, not "used as Synchro Material": the Tributed Kewl Tune\'s material trigger does not activate). The effect can add OR Special Summon from the Deck: Ash Blossom can negate it. Not under Mask of Restrict (no Tributes).',
   activate: (ctx) => {
     const cands = myFieldTuners(ctx.s, ctx.player);
     const t = cands.length === 1 ? cands[0] : ctx.choose<string>('JJ "Kewl Tune": Tribute 1 Tuner you control (cost)', opts(ctx.s, cands));
@@ -87,7 +87,7 @@ const ktsActivations = (s: GameState, p: PlayerId) => s.players[p].activatedName
 const kts: EffectDef = {
   id: 'm2-kts', cardId: KTS, label: 'Add 1 "Kewl Tune" card from your Deck (except "Kewl Tune Synchro"), then you can Synchro Summon 1 Tuner Synchro Monster (up to 2 per turn)', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: ['search', 'synchroSummon'], speed: 2,
   condition: (s, _c, p) => ktsActivations(s, p) < 2 && s.players[p].deck.some((u) => { const d = getCard(s.cards[u].cardId); return isKewlTune(d.name) && d.id !== KTS; }),
-  rule: 'One effect does both: Ash Blossom / Dominus Purge on it stop the search AND the Synchro Summon. The Synchro Summon happens during the Chain (no Summon-negation window).',
+  rule: 'One effect does both: Ash Blossom on it stops the search AND the Synchro Summon. The Synchro Summon happens during the Chain (no Summon-negation window).',
   resolve: (ctx) => {
     const added = addFromDeck(ctx, (d) => isKewlTune(d.name) && d.id !== KTS, 'Kewl Tune Synchro: add 1 "Kewl Tune" card from your Deck (except "Kewl Tune Synchro")');
     if (added) offerSynchro(ctx, { tunerOnly: true, title: 'Kewl Tune Synchro: you can Synchro Summon 1 Tuner Synchro Monster' });
@@ -122,7 +122,7 @@ function overtakeReveals(s: GameState, p: PlayerId): string[] {
 const overtake: EffectDef = {
   id: 'm2-overtake', cardId: OVERTAKE, label: 'Reveal 1 Synchro Monster in your Extra Deck; add to your hand or Special Summon 1 Synchro Material named on it, from your Deck or GY', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true, tags: ['search', 'ssFromDeck', 'specialSummon', 'ssFromGY', 'gyToHand'], speed: 1,
   condition: (s, _c, p) => overtakeReveals(s, p).length > 0,
-  rule: 'It can add OR Special Summon from the Deck or GY, so Ash Blossom, Dominus Purge/Impulse, Solemn Warning and Ghost Belle can all answer it. The Extra Deck lock applies from activation.',
+  rule: 'It can add OR Special Summon from the Deck or GY, so Ash Blossom and Ghost Belle can both answer it. The Extra Deck lock applies from activation.',
   activate: (ctx) => { lockExtraDeckSynchroOnly(ctx.s, ctx.player, 'Synchro Overtake'); },
   resolve: (ctx) => {
     const s = ctx.s; const p = ctx.player;
@@ -196,7 +196,7 @@ const fv: EffectDef = {
   id: 'm2-fv', cardId: FV, label: 'Send 1 monster that mentions "Fallen of Albaz" from your Extra Deck to the GY, then target 1 face-up card on the field; destroy it — OR (with an "Ecclesia" monster) Special Summon 1 monster from either GY', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true, speed: 2,
   tags: (ctx) => (ctx.data.mode === 'revive' ? ['specialSummon', 'ssFromGY'] : ['destroy']),
   condition: (s, c, p) => (albazFodder(s, p).length > 0 && hasTarget(s, p, c.uid, faceUpCardsOnField(s).filter((u) => u !== c.uid))) || (hasEcclesia(s, p) && freeMainZones(s, p).length > 0 && hasTarget(s, p, c.uid, gyMonstersBoth(s))),
-  rule: 'Sending the Extra Deck monster happens on activation (a cost-like part): negating the card does not return it. It targets: "cannot be destroyed" (The Man with the Mark + Temple) stops it.',
+  rule: 'Sending the Extra Deck monster happens on activation (a cost-like part): negating the card does not return it. It targets: "cannot be destroyed" (Eldlich\'s return, an Attack-Position Bagooska) stops it.',
   activate: (ctx) => {
     const s = ctx.s; const p = ctx.player;
     const modes: { label: string; value: string }[] = [];

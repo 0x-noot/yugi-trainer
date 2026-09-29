@@ -60,7 +60,7 @@ export function composeSession(progress: Progress, preset: Preset, custom?: { n?
     for (const p of near(0, 2)) add(p);
     for (const p of near(150, 1)) add(p);
     add(pool.filter((p) => p.book === 'Lethal' && !used.has(p.id)).sort((a, b) => Math.abs(a.rating - progress.globalRating) - Math.abs(b.rating - progress.globalRating))[0]);
-    add(pool.filter((p) => (p.book === 'Summon Negation' || p.book === 'Verdict of Anubis' || p.book === 'Dominus' || p.book === 'Chains') && !used.has(p.id)).sort((a, b) => Math.abs(a.rating - progress.globalRating) - Math.abs(b.rating - progress.globalRating))[0]);
+    add(pool.filter((p) => (p.book === 'Summon Traps' || p.book === 'Attack Traps' || p.book === 'Hand Traps' || p.book === 'Bagooska Lock') && !used.has(p.id)).sort((a, b) => Math.abs(a.rating - progress.globalRating) - Math.abs(b.rating - progress.globalRating))[0]);
     for (const p of near(50, n)) add(p);
   } else {
     const sorted = pool.filter((p) => !used.has(p.id)).sort((a, b) => Math.abs(a.rating - relevantRating(progress, a.skills)) - Math.abs(b.rating - relevantRating(progress, b.skills)));

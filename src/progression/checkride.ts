@@ -1,5 +1,5 @@
 /**
- * Checkride (docs/ODION_PLAN.md §4.9): a rules quiz + 3 gotcha puzzles + a best-of-3 against M1 (Light and Darkness
+ * Checkride (docs/PRIMITE_PLAN.md §4 item 9): a rules quiz + 3 gotcha puzzles + a best-of-3 against M1 (Light and Darkness
  * Ritual). Passing all three unlocks the "Locals-ready" badge.
  *
  * The Bo3 is played by Stage 3's duel/locals code: it registers itself with `registerCheckrideDuel`, and reports the

@@ -80,3 +80,21 @@ is paced by the animations; the AI's computation is not noticeable.
   Call of the Haunted warning, Drillbeam targeting, Storming Mirror Force and the Extra Deck, Paleozoic enabling a
   reveal-free Drillbeam, Ring of Destruction's original ATK and "their turn only", Lordly Lode's restriction, the
   AA-ZEUS stack) and is consistent (`src/engine/checks/rulings.ts`, `primite.ts`).
+
+---
+
+# QA log — V4 Stage 2, Curriculum A (Deck Academy, Ground School, Core Lines), 2026-09-28
+
+- **Player guide fix** (`ygo-meta-breaker/deliverables/collection_deck/PRIMITE_TRAPS.md`, "How a turn goes", going
+  second, steps 3–4, and PRIMITE_PLAN §4 item 3 line (b)): "Lordly Lode brings out Arc Pendulum … Attack" is not
+  possible in one turn. Lordly Lode and Primite Roar both Special Summon "in Defense Position", and a monster cannot
+  change its battle position the turn it was played onto the field (Rulebook v10, "Change Your Monsters' Battle
+  Positions"; engine: `changePosition` refuses it). The guide now says: Lode adds Roar; Roar (empty field) + Lode each
+  Summon an Arc Pendulum; Xyz Summon Odd-Eyes Absolute Dragon in Attack Position; Normal Summon a Level 4; attack. The
+  Core Lines Lab line (b) teaches exactly this and replays on the engine (`src/tutorials/coreLines.test.ts`).
+- **Player guide note**, going second step 2: Dark Ruler No More's "for the rest of this turn after this card resolves,
+  your opponent takes no damage" — added "it clears the way, it doesn't finish", since the next step attacks.
+- `src/cards/content.ts` (Stage 1, not Curriculum A's file) — for the integration pass: Infinite Impermanence's
+  "Common mistake: Setting it in the column of your own Continuous Spell (Lode)" is not a real risk (your own Lode and
+  your own Impermanence can never share a column: one Spell & Trap Zone per player per column). The Library shows the
+  Deck Academy entry for deck cards, so this text is only visible where `deckEntry` has no entry.

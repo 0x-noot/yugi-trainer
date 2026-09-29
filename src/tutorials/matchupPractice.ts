@@ -15,16 +15,16 @@ import type { MatchupId, OppLine } from '../content/types';
 import { defaultAnswer } from '../engine/ai';
 
 export interface PracticeSetup { id: 'traps' | 'second' | 'bagooska'; title: string; desc: string; me: () => SideSpec }
-// Stage 1 placeholders (Primite Traps boards); the Stage 2 matchup rewrite may refine them.
+/** Your side of the practice board: the three positions Primite Traps usually faces their turn from. */
 export const SETUPS: PracticeSetup[] = [
   {
-    id: 'traps', title: 'Your Set Traps', desc: 'Gil Garth and Primite Lordly Lode face-up; Torrential Tribute, Bottomless Trap Hole, Storming Mirror Force and Infinite Impermanence Set; Ash Blossom in hand.',
+    id: 'traps', title: 'Your Set Traps', desc: 'Gil Garth (Defense) and Primite Lordly Lode face-up; Torrential Tribute, Bottomless Trap Hole, Storming Mirror Force and Infinite Impermanence Set; Ash Blossom in hand.',
     me: () => ({ field: [{ id: 'gil-garth', zone: 2, position: 'defense' }], spells: [{ id: 'primite-lordly-lode' }, { id: 'torrential-tribute', faceUp: false }, { id: 'bottomless-trap-hole', faceUp: false }, { id: 'storming-mirror-force', faceUp: false }, { id: 'infinite-impermanence', faceUp: false }], hand: ['ash-blossom-and-joyous-spring'], fillDeck: true }),
   },
   { id: 'second', title: 'Going second: hand traps', desc: 'You control nothing. Hand: Ash Blossom, Infinite Impermanence, Droll & Lock Bird, Nibiru, Primite Lordly Lode.', me: () => ({ hand: ['ash-blossom-and-joyous-spring', 'infinite-impermanence', 'droll-and-lock-bird', 'nibiru-the-primal-being', 'primite-lordly-lode'], fillDeck: true }) },
   {
-    id: 'bagooska', title: 'Bagooska Defense lock', desc: 'Number 41: Bagooska in Defense Position (1 material), Primite Lordly Lode; Bottomless Trap Hole and Magic Cylinder Set.',
-    me: () => ({ field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', zone: 2, position: 'defense', materials: ['gil-garth'] }], spells: [{ id: 'primite-lordly-lode' }, { id: 'bottomless-trap-hole', faceUp: false }, { id: 'magic-cylinder', faceUp: false }], hand: ['ash-blossom-and-joyous-spring'], fillDeck: true }),
+    id: 'bagooska', title: 'Bagooska Defense lock', desc: 'The going-first core line: Number 41: Bagooska in Defense Position (Gil Garth + Gemini Elf), Primite Lordly Lode; Bottomless Trap Hole and Magic Cylinder Set; Ash Blossom in hand.',
+    me: () => ({ field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', zone: 2, position: 'defense', materials: ['gil-garth', 'gemini-elf'] }], spells: [{ id: 'primite-lordly-lode' }, { id: 'bottomless-trap-hole', faceUp: false }, { id: 'magic-cylinder', faceUp: false }], hand: ['ash-blossom-and-joyous-spring'], fillDeck: true }),
   },
 ];
 
@@ -98,12 +98,12 @@ export function runTheirTurn(s0: GameState, mod: OpponentModule, maxSteps = 400)
   }
 }
 
-/** The AI's own side plan against Odion for games 2–3, when the module exposes one. */
+/** The AI's own side plan against Primite Traps for games 2–3, when the module exposes one. */
 export function moduleSidePlan(mod: OpponentModule | null): { in: { card: string; count: number; why?: string }[]; out: { card: string; count: number; why?: string }[]; notes?: string } | null {
   const f = (mod as unknown as { sidePlan?: (vs: string) => unknown } | null)?.sidePlan;
   if (typeof f !== 'function') return null;
   try {
-    const p = f('odion') as { in?: { card: string; count: number; why?: string }[]; out?: { card: string; count: number; why?: string }[]; notes?: string };
+    const p = f('primite') as { in?: { card: string; count: number; why?: string }[]; out?: { card: string; count: number; why?: string }[]; notes?: string };
     return p && Array.isArray(p.in) && Array.isArray(p.out) ? { in: p.in, out: p.out, notes: p.notes } : null;
   } catch { return null; }
 }

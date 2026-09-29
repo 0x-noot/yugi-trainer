@@ -1,61 +1,61 @@
 // Runtime consistency checks for the curriculum content. Pure function: returns a list of problems.
 // Used by src/content/content.test.ts; wiring agents can call it after editing content.
+import { CARD_DATA } from '../cards/cardData';
+import { PRIMITE_TRAPS_DECK } from '../cards/decks';
 import { CARD_INDEX } from './cardIndex';
+import { DECK_ACADEMY, DECK_CARDS } from './deckAcademy';
 import { GOTCHA_SPECS } from './gotchaSpecs';
 import { GROUND_SCHOOL } from './groundSchool';
 import { JUDGE_BANK } from './judgeBank';
 import { MATCHUPS } from './matchups';
-import { ODION_ACADEMY, ODION_CARDS } from './odionAcademy';
-import type { BoardSpec, CardName, CheckQuestion, ChoiceOption, JudgeCallReadings, PlayerSetup, Source, TableScenario } from './types';
+import type { BoardSpec, CheckQuestion, ChoiceOption, DeckSection, JudgeCallReadings, PlayerSetup, Source, TableScenario } from './types';
 
-/** The final list (work/redteam/ODION_real.json), by section. */
-export const ODION_LIST: Record<'main' | 'extra' | 'side', Partial<Record<CardName, number>>> = {
-  main: {
-    'Primite Dragon Ether Beryl': 2,
-    'The Man with the Mark': 1,
-    'Angel Trumpeter': 1,
-    'Ash Blossom & Joyous Spring': 3,
-    'Called by the Grave': 1,
-    Terraforming: 1,
-    'Pot of Extravagance': 2,
-    'Pot of Prosperity': 1,
-    'Primite Drillbeam': 1,
-    'Primite Lordly Lode': 3,
-    'Treasures of the Kings': 3,
-    'Apophis the Serpent': 2,
-    'Apophis the Swamp Deity': 2,
-    'Dominus Impulse': 3,
-    'Dominus Purge': 3,
-    'Infinite Impermanence': 3,
-    'Solemn Warning': 3,
-    'Songs of the Dominators': 3,
-    'Verdict of Anubis': 1,
-    'Inspector Boarder': 1,
-  },
-  extra: {
-    'Divine Serpent Apophis': 3,
-    'Ancient Fairy Life Dragon': 1,
-    'Evolzar Lars': 1,
-    'Number 41: Bagooska the Terribly Tired Tapir': 2,
-    'Super Starslayer TY-PHON - Sky Crisis': 2,
-    'Time Thief Redoer': 1,
-    'Link Spider': 1,
-    'PSY-Framelord Lambda': 1,
-    'S:P Little Knight': 1,
-    'Silhouhatte Rabbit': 1,
-    'I:P Masquerena': 1,
-  },
-  side: {
-    'Ghost Belle & Haunted Mansion': 2,
-    'Retaliating "C"': 3,
-    'Artifact Lancea': 3,
-    'PSY-Frame Driver': 1,
-    'PSY-Framegear Delta': 3,
-    'PSY-Framegear Gamma': 1,
-    'Anti-Spell Fragrance': 1,
-    'Solemn Judgment': 1,
-  },
+const BY_ID = new Map(CARD_DATA.map((c) => [c.id, c]));
+const BY_NAME = new Map(CARD_DATA.map((c) => [c.name, c]));
+const TOKENS = new Set(['Mech Beast Token', 'Primal Being Token']);
+
+/** The Primite Traps list (src/cards/decks.ts, generated from primite_traps.json), by section, as card names. */
+export const DECK_LIST: Record<'main' | 'extra' | 'side', Record<string, number>> = {
+  main: byName(PRIMITE_TRAPS_DECK.main),
+  extra: byName(PRIMITE_TRAPS_DECK.extra),
+  side: byName(PRIMITE_TRAPS_DECK.side),
 };
+function byName(ids: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [id, n] of Object.entries(ids)) out[BY_ID.get(id)?.name ?? `?${id}`] = n;
+  return out;
+}
+
+const norm = (t: string) => t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
+/** Card-text quotes that are not in the official text of that card (quotes may elide with "…"). */
+export function cardQuoteProblems(sources: Source[] | undefined, where: string): string[] {
+  const out: string[] = [];
+  for (const s of sources ?? []) {
+    if (s.kind !== 'card-text') continue;
+    const c = BY_NAME.get(s.ref);
+    if (!c) { out.push(`${where}: card-text source for unknown card "${s.ref}"`); continue; }
+    if (!s.quote) continue;
+    const text = norm(`${c.officialText ?? ''} ${(c as { pendulumText?: string }).pendulumText ?? ''}`);
+    let at = 0;
+    for (const part of s.quote.split('…').map(norm).filter(Boolean)) {
+      const i = text.indexOf(part, at);
+      if (i < 0) { out.push(`${where}: quote not in the official text of ${s.ref}: "${part}"`); break; }
+      at = i + part.length;
+    }
+  }
+  return out;
+}
+
+/** Every card name (fields that hold card names) anywhere in a content value must be a card the engine knows. */
+const CARD_KEYS = new Set(['card', 'cards', 'combos', 'hand', 'gy', 'banished', 'deck', 'extra', 'materials', 'needs', 'set', 'hold', 'breakers', 'monsters', 'spellTraps']);
+function unknownCards(value: unknown, where: string, out: string[], key = ''): void {
+  if (typeof value === 'string') {
+    if (CARD_KEYS.has(key) && !TOKENS.has(value) && !BY_NAME.has(value)) out.push(`${where}: unknown card "${value}" (${key})`);
+    return;
+  }
+  if (Array.isArray(value)) { for (const v of value) unknownCards(v, where, out, key); return; }
+  if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) unknownCards(v, where, out, k);
+}
 
 export function validateContent(): string[] {
   const problems: string[] = [];
@@ -67,6 +67,7 @@ export function validateContent(): string[] {
   const checkSources = (sources: Source[] | undefined, where: string, required = false) => {
     if (required && (!sources || sources.length === 0)) problems.push(`${where}: no sources`);
     for (const s of sources ?? []) if (!s.ref || !s.ref.trim()) problems.push(`${where}: empty source ref`);
+    problems.push(...cardQuoteProblems(sources, where));
   };
   const checkJudgeCall = (flag: boolean | undefined, readings: JudgeCallReadings | undefined, where: string) => {
     if (flag && !readings) problems.push(`${where}: judgeCall without readings`);
@@ -133,35 +134,33 @@ export function validateContent(): string[] {
     if (m.tableScenario) checkScenario(m.tableScenario, `groundSchool ${m.id}`);
   });
 
-  // Odion Academy: every card of the 75 covered with the right copies
-  const covered = new Map<CardName, number>();
-  for (const c of ODION_CARDS) {
-    if (covered.has(c.name)) problems.push(`odionCards: ${c.name} listed twice`);
-    covered.set(c.name, c.copies);
-    checkSources(c.sources, `odionCards ${c.name}`);
-    checkJudgeCall(c.judgeCall, c.judgeCallReadings, `odionCards ${c.name}`);
+  // Deck Academy: every card of the Primite Traps 70 has exactly one entry, with the right copies per section.
+  const entries = new Map<string, Map<DeckSection, number>>();
+  for (const c of DECK_CARDS) {
+    if (entries.has(c.name)) problems.push(`deckCards: ${c.name} listed twice`);
+    const secs = new Map<DeckSection, number>([[c.section, c.copies], ...(c.alsoIn ?? []).map((x): [DeckSection, number] => [x.section, x.copies])]);
+    entries.set(c.name, secs);
+    checkSources(c.sources, `deckCards ${c.name}`, true);
+    checkJudgeCall(c.judgeCall, c.judgeCallReadings, `deckCards ${c.name}`);
+    if (c.section !== 'upgrade' && !DECK_LIST[c.section][c.name]) problems.push(`deckCards: ${c.name} is not in the ${c.section} of the Primite Traps list`);
   }
   for (const section of ['main', 'extra', 'side'] as const) {
-    const list = ODION_LIST[section];
     let total = 0;
-    for (const [name, n] of Object.entries(list) as [CardName, number][]) {
+    for (const [name, n] of Object.entries(DECK_LIST[section])) {
       total += n;
-      const entry = ODION_CARDS.find((c) => c.name === name);
-      if (!entry) problems.push(`odionCards: missing ${section} card ${name}`);
-      else {
-        if (entry.copies !== n) problems.push(`odionCards: ${name} copies ${entry.copies} != list ${n}`);
-        if (entry.section !== section) problems.push(`odionCards: ${name} section ${entry.section} != ${section}`);
-      }
+      const have = entries.get(name)?.get(section);
+      if (have === undefined) problems.push(`deckCards: no Academy entry for ${section} card ${name}`);
+      else if (have !== n) problems.push(`deckCards: ${name} ${section} copies ${have} != list ${n}`);
     }
     const want = section === 'main' ? 40 : 15;
-    if (total !== want) problems.push(`ODION_LIST.${section} totals ${total}, want ${want}`);
+    if (total !== want) problems.push(`DECK_LIST.${section} totals ${total}, want ${want}`);
   }
-  ODION_ACADEMY.forEach((st, i) => {
-    claim(st.id, 'odionAcademy');
-    if (st.order !== i + 1) problems.push(`odionAcademy ${st.id}: order ${st.order} != position ${i + 1}`);
-    st.lessons.forEach((b) => checkSources(b.sources, `odionAcademy ${st.id} "${b.heading}"`));
-    st.checks.forEach((q) => checkQuestion(q, `odionAcademy ${st.id}`));
-    st.scenarios.forEach((t) => checkScenario(t, `odionAcademy ${st.id}`));
+  DECK_ACADEMY.forEach((st, i) => {
+    claim(st.id, 'deckAcademy');
+    if (st.order !== i + 1) problems.push(`deckAcademy ${st.id}: order ${st.order} != position ${i + 1}`);
+    st.lessons.forEach((b) => checkSources(b.sources, `deckAcademy ${st.id} "${b.heading}"`));
+    st.checks.forEach((q) => checkQuestion(q, `deckAcademy ${st.id}`));
+    st.scenarios.forEach((t) => checkScenario(t, `deckAcademy ${st.id}`));
   });
 
   // Judge bank
@@ -187,7 +186,6 @@ export function validateContent(): string[] {
   if (MATCHUPS.map((m) => m.id).join() !== expectedIds.join()) problems.push('matchups: expected M1..M8 in order');
   const shareSum = MATCHUPS.reduce((s, m) => s + m.fieldShare, 0);
   if (Math.abs(shareSum - 1) > 0.001) problems.push(`matchups: fieldShare sums to ${shareSum}`);
-  const sideCopies = ODION_LIST.side;
   for (const m of MATCHUPS) {
     claim(`matchup-${m.id}`, 'matchups');
     checkSources(m.sources, `matchups ${m.id}`, true);
@@ -204,11 +202,11 @@ export function validateContent(): string[] {
     const outSum = m.sidePlan.out.reduce((s, x) => s + x.count, 0);
     if (inSum !== outSum) problems.push(`matchups ${m.id}: side plan in ${inSum} != out ${outSum}`);
     for (const x of m.sidePlan.in) {
-      const have = sideCopies[x.card] ?? 0;
+      const have = DECK_LIST.side[x.card] ?? 0;
       if (x.count > have) problems.push(`matchups ${m.id}: sides in ${x.count} ${x.card}, side deck has ${have}`);
     }
     for (const x of m.sidePlan.out) {
-      const have = ODION_LIST.main[x.card] ?? ODION_LIST.extra[x.card] ?? 0;
+      const have = DECK_LIST.main[x.card] ?? DECK_LIST.extra[x.card] ?? 0;
       if (x.count > have) problems.push(`matchups ${m.id}: sides out ${x.count} ${x.card}, deck has ${have}`);
     }
   }
@@ -228,9 +226,16 @@ export function validateContent(): string[] {
     if (!g.options.some((o) => o.grade === 'optimal')) problems.push(`gotchaSpecs ${g.id}: no optimal option`);
   }
 
-  // Every card name used exists in the index (guaranteed by types; cheap runtime guard for JSON edits).
-  const known = new Set(Object.keys(CARD_INDEX));
-  for (const c of ODION_CARDS) if (!known.has(c.name)) problems.push(`unknown card ${c.name}`);
+  // Every card named anywhere exists in the engine card data (the types guarantee it; this guards JSON edits and
+  // a stale cardIndex.ts), and every CARD_INDEX key is a real card.
+  unknownCards(GROUND_SCHOOL, 'groundSchool', problems);
+  unknownCards(DECK_ACADEMY, 'deckAcademy', problems);
+  unknownCards(DECK_CARDS, 'deckCards', problems);
+  for (const c of DECK_CARDS) if (!BY_NAME.has(c.name)) problems.push(`deckCards: unknown card ${c.name}`);
+  unknownCards(JUDGE_BANK, 'judgeBank', problems);
+  unknownCards(MATCHUPS, 'matchups', problems);
+  unknownCards(GOTCHA_SPECS, 'gotchaSpecs', problems);
+  for (const n of Object.keys(CARD_INDEX)) if (!BY_NAME.has(n)) problems.push(`cardIndex: ${n} is not in the engine card data (regenerate cardIndex.ts)`);
 
   return problems;
 }

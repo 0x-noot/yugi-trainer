@@ -10,8 +10,8 @@ export const TOPICS: { id: JudgeTopic; label: string; blurb: string }[] = [
   { id: 'psct', label: 'Reading card text', blurb: 'Colon/semicolon, "then", "and if you do", "also", costs, targeting.' },
   { id: 'chains', label: 'Chains & windows', blurb: 'Spell Speed, response windows, Summon negation, the Damage Step.' },
   { id: 'trap-timing', label: 'Trap timing', blurb: 'The turn it was Set, activating from the hand, phase limits.' },
-  { id: 'odion', label: 'Odion\'s cards', blurb: 'Temple, Apophis, Dominus, Verdict, Divine Serpent, Boarder.' },
-  { id: 'meta', label: 'Odion vs the meta', blurb: 'Your cards against M1–M8: what answers what.' },
+  { id: 'deck', label: 'Primite Traps\' cards', blurb: 'The Pendulum rule, Lordly Lode, your Traps, Bagooska, Eldlich, Paleozoic, Mask of Restrict.' },
+  { id: 'meta', label: 'Primite Traps vs the meta', blurb: 'Your cards against M1–M8: what answers what.' },
   { id: 'tournament', label: 'Tournament procedure', blurb: 'Side decking, match rules, shortcuts.' },
 ];
 export const topicLabel = (t: JudgeTopic) => TOPICS.find((x) => x.id === t)?.label ?? t;

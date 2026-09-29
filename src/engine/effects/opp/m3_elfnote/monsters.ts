@@ -65,7 +65,7 @@ registerProcedure([centerProcedure('lucina', ID.lucina), centerProcedure('tinia'
 const lucina: EffectDef[] = [
   {
     id: 'm3-lucina-search', cardId: ID.lucina, label: 'Add 1 "Elfnote" monster from your Deck to your hand, except "Elfnote Lucina"', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['search'], speed: 1,
-    rule: '"During your Main Phase: You can add 1 "Elfnote" monster from your Deck to your hand, except "Elfnote Lucina"." A search (Ash, Dominus Purge). Destroying Lucina in response does not stop it.',
+    rule: '"During your Main Phase: You can add 1 "Elfnote" monster from your Deck to your hand, except "Elfnote Lucina"." A search (Ash Blossom, or Infinite Impermanence on Lucina). Destroying Lucina in response does not stop it.',
     condition: (s, _c, p) => listCards(s, p, 'deck', (d) => isElfnoteMonster(d) && d.id !== ID.lucina).length > 0,
     resolve: (ctx) => { addFromDeck(ctx, (d) => isElfnoteMonster(d) && d.id !== ID.lucina, 'Elfnote Lucina: add 1 "Elfnote" monster from your Deck to your hand'); },
   },
@@ -85,7 +85,7 @@ registerDelayed('m3-tinia-return', (s, d) => { const c = s.cards[d.uid]; if (c &
 const tinia: EffectDef[] = [
   {
     id: 'm3-tinia-place', cardId: ID.tinia, label: 'Place 1 "Elfnote" Continuous Spell from your Deck face-up on your field', kind: 'ignition', from: ['field'], opt: 'hard', tags: [], speed: 1,
-    rule: 'Placing is neither activating nor adding: Ash, Droll, Dominus Purge and Verdict of Anubis cannot stop it (negate Tinia\'s effect instead).',
+    rule: 'Placing is neither activating nor adding: Ash and Droll cannot stop it (negate Tinia\'s effect instead: Infinite Impermanence).',
     condition: (s, _c, p) => placeable(s, p, 'spell', ['deck']),
     resolve: (ctx) => { placeFaceUp(ctx, 'spell', ['deck'], 'Elfnote Tinia: place 1 "Elfnote" Continuous Spell from your Deck face-up'); },
   },
@@ -125,7 +125,7 @@ const regina: EffectDef[] = [
   },
   {
     id: 'm3-regina-deck', cardId: ID.regina, label: 'Normal or Special Summoned to the center Main Monster Zone: Special Summon 1 "Elfnote" monster from your Deck, except "Elfnote Regina"', kind: 'trigger', from: ['field'], opt: 'hard', tags: ['specialSummon', 'ssFromDeck'], speed: 1,
-    rule: 'Their biggest choke point: Ash, Dominus Impulse, Solemn Warning, Imperm/Veiler stop it. Destroying Regina in response does not (it does not need to stay on the field).',
+    rule: 'Their biggest choke point: Ash, Infinite Impermanence and Effect Veiler stop it. Destroying Regina in response does not (it does not need to stay on the field).',
     trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind !== 'flip' && ev.zone.zone === 'mmz' && ev.zone.index === CENTER,
     condition: (s, _c, p) => freeMainZones(s, p).length > 0 && listCards(s, p, 'deck', (d) => isElfnoteMonster(d) && d.id !== ID.regina).length > 0,
     resolve: (ctx) => {
@@ -152,7 +152,7 @@ const fortuna: EffectDef[] = [
     resolve: (ctx) => { placeFaceUp(ctx, 'trap', ['hand', 'deck'], 'Elfnote Fortuna: place 1 "Elfnote" Continuous Trap from your hand or Deck face-up'); },
   },
   switchEffect('fortuna', ID.fortuna, "Opponent's turn: switch with your center monster, then you can return 1 face-up Spell/Trap on the field to the hand", ['bounce'],
-    'Not targeting. Your face-up Field Spell, Continuous Spells/Traps and Apophis Trap Monsters (still Traps) can be returned.',
+    'Not targeting. Your face-up Continuous Spells/Traps (Primite Lordly Lode, Call of the Haunted, Mask of Restrict, Swords of Revealing Light) can be returned.',
     (ctx) => {
       const s = ctx.s;
       const cands = [...spellTrapsControlled(s, other(ctx.player)), ...spellTrapsControlled(s, ctx.player)].filter((c) => c.faceUp && canAffect(ctx, c.uid)).map((c) => c.uid);
@@ -170,7 +170,7 @@ registerContinuous([{
 const epp: EffectDef[] = [
   {
     id: 'm3-epp-level', cardId: ID.epp, label: 'Target the monster in your center Main Monster Zone: its Level +3, then you can Synchro Summon 1 "Elfnote" Synchro Monster or "Junora"', kind: 'quick', from: ['field'], opt: 'hard', tags: ['synchroSummon'], speed: 2, phases: ['main1', 'main2'],
-    rule: 'A Quick Effect in either player\'s Main Phase. The Synchro Summon happens right after it resolves: as Chain Link 1 your opponent can still negate that Summon (Solemn Warning); chained to something else it cannot be negated. Its activation does not Special Summon (Dominus Impulse cannot answer it).',
+    rule: 'A Quick Effect in either player\'s Main Phase. The Synchro Summon happens right after it resolves: as Chain Link 1 the Summon happens in an open game state (Torrential Tribute / Bottomless Trap Hole answer it right after). Its activation does not Special Summon.',
     condition: (s, c, p) => { const t = s.players[p].mmz[CENTER]; return !!t && s.cards[t].faceUp && lvl(s, t) > 0 && hasTarget(s, p, c.uid, [t]); },
     activate: (ctx) => {
       const t = ctx.s.players[ctx.player].mmz[CENTER];
@@ -204,7 +204,7 @@ const mediusShuffleCands = (s: GameState, p: PlayerId) => [
 const medius: EffectDef[] = [
   {
     id: 'm3-medius-pp', cardId: ID.medius, label: 'Normal or Special Summoned: add to your hand, or Special Summon, 1 "Power Patron" monster from your Deck', kind: 'trigger', from: ['field'], opt: 'hard', tags: ['search', 'ssFromDeck', 'specialSummon'], speed: 1,
-    rule: 'The effect includes BOTH adding and Special Summoning from the Deck (chosen on resolution): Ash, Dominus Purge, Dominus Impulse and Solemn Warning can all answer it.',
+    rule: 'The effect includes BOTH adding and Special Summoning from the Deck (chosen on resolution): Ash Blossom answers it either way.',
     trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind !== 'flip',
     condition: (s, _c, p) => ppMonstersInDeck(s, p).length > 0,
     resolve: (ctx) => {
@@ -282,7 +282,7 @@ const junoraInExtra = (s: GameState, p: PlayerId) => s.players[p].extra.find((u)
 const junoldo: EffectDef[] = [
   {
     id: 'm3-junoldo-junora', cardId: ID.junoldo, label: 'Banish the top 3 cards of your Deck face-down; destroy this card, and if you do, Special Summon "Junora the Power Patron of Tuning" from your Extra Deck (treated as a Synchro Summon)', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['specialSummon', 'destroy'], speed: 1,
-    rule: 'The going-second breaker: Junora is treated as Synchro Summoned, so its "negate the effects of all face-up cards your opponent controls" triggers. It Special Summons (Dominus Impulse, Solemn Warning answer it). If Junoldo cannot be destroyed (Welcome Home in the center), Junora is not Summoned.',
+    rule: 'The going-second breaker: Junora is treated as Synchro Summoned, so its "negate the effects of all face-up cards your opponent controls" triggers. Junoldo\'s effect Special Summons from the Deck: Ash Blossom answers it. If Junoldo cannot be destroyed (Welcome Home in the center), Junora is not Summoned.',
     condition: (s, _c, p) => s.players[p].deck.length >= 3 && !!junoraInExtra(s, p),
     activate: (ctx) => {
       const s = ctx.s; const p = ctx.player;
@@ -313,7 +313,7 @@ const junoldo: EffectDef[] = [
   },
   {
     id: 'm3-junoldo-pend', cardId: ID.junoldo, label: 'Pendulum Effect: a "Power Patron" or "Elfnote" monster is Special Summoned to your field: destroy this card, draw 2, then discard 1', kind: 'trigger', from: ['pzone'], opt: 'hard', tags: ['draw'], speed: 1,
-    rule: 'Engine limitation: this Pendulum (Spell) effect is counted as a monster effect activation (Inspector Boarder, Dominus drawbacks).',
+    rule: 'Engine limitation: this Pendulum (Spell) effect is counted as a monster effect activation (player locks on monster effects apply to it).',
     trigger: (ev, c, s) => ev.t === 'summon' && ev.player === c.controller && ev.kind !== 'normal' && ev.kind !== 'tribute' && ev.kind !== 'flip' && !!s.cards[ev.uid] && (isPowerPatron(getCard(s.cards[ev.uid].cardId)) || isElfnoteCard(getCard(s.cards[ev.uid].cardId))),
     resolve: (ctx) => {
       const s = ctx.s; const c = s.cards[ctx.card.uid];
@@ -369,7 +369,7 @@ setSupport(ID.fortuna, 'full');
 setSupport(ID.epp, 'full', 'The +3 Level is an engine Level modifier (every Synchro/Xyz Summon sees it). As Chain Link 1 the Synchro Summon can be negated by Summon negation; chained to something it cannot (RULES_SCOPE §4).');
 setSupport(ID.medius, 'full');
 setSupport(ID.vidolium, 'partial', 'Pendulum Effect and "added to the Extra Deck face-up" search implemented. Its own Summon procedure (returning a Fusion, a Synchro and an Xyz) and "banish all GYs" are not (the Elfnote deck never Summons it). Placing it in the Pendulum Zone is not treated as a Spell Card activation (engine).');
-setSupport(ID.junoldo, 'full', 'Monster effect (Junora), Extra Deck add and Pendulum Effect (draw 2, discard 1). Activated in the Pendulum Zone it is a Spell effect (not a monster effect: Inspector Boarder and Dominus locks ignore it).');
+setSupport(ID.junoldo, 'full', 'Monster effect (Junora), Extra Deck add and Pendulum Effect (draw 2, discard 1). Activated in the Pendulum Zone it is a Spell effect (not a monster effect: locks on monster effects ignore it).');
 if (!claimed(ID.harmonia)) {
   register([harmonia]);
   setSupport(ID.harmonia, 'partial', 'Reveal/Summon/send/destroy implemented. The follow-up lock on non-Synchro Extra Deck monsters\' effects is not simulated.');

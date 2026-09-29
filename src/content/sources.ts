@@ -19,8 +19,11 @@ export const faq = (id: string, where: string, quote?: string): Source => ({ kin
 /** Konami Q&A id as cited in the research. */
 export const qa = (id: string, where: string, quote?: string): Source => ({ kind: 'konami-qa', ref: `QA ${id} (cited in ${where})`, quote });
 
-/** Player guide deliverables/odion/LEARN_THIS_FIRST.md. */
-export const guide = (section: string, quote?: string): Source => ({ kind: 'player-guide', ref: `LEARN_THIS_FIRST.md ${section}`, quote });
+/** Player guide ygo-meta-breaker/deliverables/collection_deck/PRIMITE_TRAPS.md (section heading). */
+export const guide = (section: string, quote?: string): Source => ({ kind: 'player-guide', ref: `PRIMITE_TRAPS.md: ${section}`, quote });
+
+/** The engine's rules scope (RULES_SCOPE.md), e.g. the judge calls it picked a reading for. */
+export const scope = (section: string, quote?: string): Source => ({ kind: 'research', ref: `RULES_SCOPE.md ${section}`, quote });
 
 /** Orchestrator-verified research (triage / red-team / meta_field.json). */
 export const research = (ref: string, quote?: string): Source => ({ kind: 'research', ref, quote });

@@ -1,5 +1,6 @@
 /** M2 Kewl Tune — lines (Matchup Lab) and side plan (games 2–3), from the verified map work/meta/M2_map.md. */
 import { metaDeck, type DeckList } from '../../cards/decks';
+import { vsPrimite } from '../primite';
 
 export interface KewlTuneLine { id: string; name: string; needs: string[]; steps: string[]; endBoard: string[]; notes?: string }
 /** The map's main going-first lines, as the AI plays them (post-Rotary-ban list). */
@@ -41,43 +42,45 @@ export const lines: KewlTuneLine[] = [
 ];
 
 export const goingSecondPlan: string[] = [
-  'Your turn: hand traps on your first search / Deck summon / on-field monster effect (Ash, Veiler, Impermanence, Belle, Droll after your first add, Harmonia).',
-  'Its turn: Harpie\'s Feather Duster / Lightning Storm (games 2–3) first, then Infinite Impermanence / The Fallen & The Virtuous / Kewl Tune RS on Inspector Boarder or TY-PHON.',
-  'Then the normal combo, choosing Synchros whose material triggers remove your cards: Mix destroys a monster, Reco a Spell/Trap (your Set cards), Track Maker bounces (no target: ignores The Man with the Mark\'s protection).',
-  'Battle: B2B 3200 (Tuners attack twice), Remix 3000 while you have a Tuner in field/GY, RS 1700 + 300 per Tuner in the GYs.',
+  'Your turn: hand traps on your first search / Deck summon / on-field monster effect (Ash on Lordly Lode, Veiler or Impermanence on Castel, Belle on Eldlich\'s GY return, Droll after your first add, Harmonia).',
+  'Its turn: Harpie\'s Feather Duster / Lightning Storm (games 2–3) first, then Infinite Impermanence / The Fallen & The Virtuous / Kewl Tune RS on a Defense-Position Bagooska (the lock negates its monsters\' effects and stops its attacks).',
+  'Then the normal combo, choosing Synchros whose material triggers remove your cards: Mix destroys a monster, Reco a Spell/Trap (your Set cards), Track Maker bounces (no target, no destruction: it gets past Eldlich\'s and Primite Roar\'s protection).',
+  'Battle: B2B 3200 (Tuners attack twice), Remix 3000 while you have a Tuner in field/GY, RS 1700 + 300 per Tuner in the GYs. Into your Set cards the smallest monster attacks first, and never into a lethal Magic Cylinder.',
 ];
 
 export interface SideSwap { card: string; count: number; why: string }
 export interface SidePlan { vs: string; goingFirst: boolean; in: SideSwap[]; out: SideSwap[]; deck: DeckList; notes: string }
 
 /** The side plan for games 2–3 (map §8: against stun/trap decks they add Spell-based backrow removal going second and
- *  Counter Traps going first, and take out hand traps that need searches / monster effects). */
+ *  Counter Traps going first, and take out hand traps that need searches / monster effects). Against Primite Traps
+ *  (Set Traps, one search per turn, few monster effects) that means Harpie's + Lightning Storm going second and the
+ *  Counter Traps going first; Droll and a Ghost Belle come out. Against the other meta decks: the combo plan. */
 export function sidePlan(vsDeck: string, opts: { goingFirst?: boolean } = {}): SidePlan {
   const goingFirst = !!opts.goingFirst;
   const base = metaDeck('M2').deck;
-  const trapDeck = /odion|trap|stun|control/i.test(vsDeck);
+  const trapDeck = vsPrimite(vsDeck);
   let inn: SideSwap[]; let out: SideSwap[]; let notes: string;
   if (trapDeck && !goingFirst) {
     inn = [
-      { card: 'harpies-feather-duster', count: 1, why: 'Destroys every Set Trap (Dominus, Solemn Warning, Songs, Verdict) and the Apophis Trap Monsters before the combo.' },
+      { card: 'harpies-feather-duster', count: 1, why: 'Destroys every Set Trap (Torrential Tribute, Bottomless Trap Hole, Storming Mirror Force, Magic Cylinder, Call of the Haunted) before the combo.' },
       { card: 'lightning-storm', count: 2, why: 'With no face-up cards: all their Spells/Traps (or all Attack Position monsters).' },
     ];
     out = [
-      { card: 'ghost-belle-and-haunted-mansion', count: 2, why: 'Odion barely uses the GY (Beryl, Drillbeam).' },
-      { card: 'fydraulis-harmonia', count: 1, why: 'Few on-field monster effects to answer (The Man with the Mark, Beryl, Divine Serpent).' },
+      { card: 'droll-and-lock-bird', count: 2, why: 'Primite Traps adds from the Deck once per turn (Lordly Lode).' },
+      { card: 'ghost-belle-and-haunted-mansion', count: 1, why: 'Few GY effects (Eldlich\'s return, Paleozoic Olenoides).' },
     ];
     notes = 'Going second against a Set-Trap deck: +3 Spell board wipes, −3 situational hand traps (map §8).';
   } else if (trapDeck) {
     inn = [
-      { card: 'solemn-judgment', count: 1, why: 'Negates Treasures of the Kings / Divine Serpent Apophis / Inspector Boarder.' },
-      { card: 'solemn-accusation', count: 1, why: 'Negates a Spell/Trap Card activation (Treasures, Lordly Lode, Verdict).' },
-      { card: 'mannadium-reframing', count: 1, why: 'With a Synchro on the field: negates a Spell/Trap Card or monster effect activation.' },
+      { card: 'solemn-judgment', count: 1, why: 'Negates Dark Ruler No More, Torrential Tribute or the Xyz Summon of Bagooska.' },
+      { card: 'solemn-accusation', count: 1, why: 'Negates a Spell/Trap Card activation (Primite Drillbeam, Torrential Tribute, Book of Moon).' },
+      { card: 'mannadium-reframing', count: 1, why: 'With a Synchro on the field: negates a Spell/Trap Card or monster effect activation (Drillbeam, Eldlich, Castel).' },
     ];
     out = [
-      { card: 'ghost-belle-and-haunted-mansion', count: 2, why: 'Odion barely uses the GY.' },
-      { card: 'fydraulis-harmonia', count: 1, why: 'Few on-field monster effects to answer.' },
+      { card: 'droll-and-lock-bird', count: 2, why: 'Primite Traps adds from the Deck once per turn.' },
+      { card: 'ghost-belle-and-haunted-mansion', count: 1, why: 'Few GY effects.' },
     ];
-    notes = 'Going first: Counter Traps that stop the Temple setup, out go the GY hand traps (map §8).';
+    notes = 'Going first: Counter Traps against their removal and board wipes; out go Droll and a Ghost Belle (map §8).';
   } else if (!goingFirst) {
     inn = [
       { card: 'mulcharmy-purulia', count: 2, why: 'Against combo decks going second.' },
@@ -93,7 +96,7 @@ export function sidePlan(vsDeck: string, opts: { goingFirst?: boolean } = {}): S
     out = [{ card: 'the-fallen-and-the-virtuous', count: 1, why: 'Weaker going first.' }];
     notes = 'Going first against combo: one extra Counter Trap.';
   }
-  const deck: DeckList = { name: `${base.name} (sided vs ${vsDeck}, ${goingFirst ? 'going first' : 'going second'})`, main: { ...base.main }, extra: { ...base.extra }, side: { ...base.side } };
+  const deck: DeckList = { name: `${base.name} (sided vs ${trapDeck ? 'Primite Traps' : vsDeck}, ${goingFirst ? 'going first' : 'going second'})`, main: { ...base.main }, extra: { ...base.extra }, side: { ...base.side } };
   for (const o of out) { deck.main[o.card] = (deck.main[o.card] ?? 0) - o.count; if (deck.main[o.card] <= 0) delete deck.main[o.card]; deck.side[o.card] = (deck.side[o.card] ?? 0) + o.count; }
   for (const i of inn) { deck.main[i.card] = (deck.main[i.card] ?? 0) + i.count; deck.side[i.card] = (deck.side[i.card] ?? 0) - i.count; if (deck.side[i.card] <= 0) delete deck.side[i.card]; }
   return { vs: vsDeck, goingFirst, in: inn, out, deck, notes };

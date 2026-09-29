@@ -1,6 +1,6 @@
 # Lite opponents — M4 Sky Striker · M5 Mitsurugi · M6 Blitzclique · M7 Despia Branded · M8 Invoked
 
-`docs/ODION_PLAN.md` §3 "Lite": real card data, simplified effects with correct tags, a scripted AI that builds the
+`docs/PRIMITE_PLAN.md` §3 "Lite": real card data, simplified effects with correct tags, a scripted AI that builds the
 map's typical end board and uses its going-second breakers. Sources: `work/meta/M4_map.md` … `M8_map.md`,
 `src/content/matchups.ts`, `META_DECKS` (`src/cards/decks.ts`).
 
@@ -11,14 +11,15 @@ map's typical end board and uses its going-second breakers. Sources: `work/meta/
 | AI framework | `ai.ts` — `createLiteAI(spec)`: ordered Main Phase rules + deck responses + prompt answers, plus generic trigger handling, hand-trap heuristics, battle, Setting, a per-phase action budget and `bruteAnswer` (= the engine's `validAnswer`: an answer the effect accepts) |
 | Module contract | `module.ts` — `LiteOpponent` (`id`, `ai`, `createAI()`, `fidelity: 'lite'`, `deck`, `lines`, `goingSecond`, `endBoard`, `sidePlan(vsDeck, { goingFirst })`, `prefersFirst`) and `applySide` |
 | Decks | `m4_skystriker/`, `m5_mitsurugi/`, `m6_blitzclique/`, `m7_despia/` (+ `sideCards.ts`), `m8_invoked/` — `effects.ts` (cards) + `index.ts` (AI spec, lines, side plan) |
-| Tests | `lite.test.ts` (20): contract, end boards, Odion's answers by the rules (incl. Magical Meltdown vs Verdict/Impulse, Super Polymerization's no-response lock, Coulomb's real Mech Beast Token), random-play robustness |
+| Tests | `lite.test.ts`: contract, end boards, Primite Traps' answers by the rules (Ash on each deck's choke point, the Bagooska lock vs Raye, Torrential Tribute after the Mitsurugi Ritual Summon, Super Polymerization's no-response lock, Magical Meltdown vs generic Counter Traps, Coulomb's real Mech Beast Token), random-play robustness. Checks: `src/engine/checks/opp/lite_primite.ts` (one AI reaction per deck: Zero dodges Drillbeam, Mask vs Mitsurugi, Blitzclique takes Bagooska first, Despia baits with the smaller attacker, Mechaba negates Drillbeam, no attack into a lethal Magic Cylinder) |
 
 ## How a Lite card works
 Every simplified effect is a real `EffectDef` on the real card: Spell/Trap card activations vs monster effects,
-location, Spell Speed and **tags** are faithful, so Dominus Purge (search), Dominus Impulse / Solemn Warning
-(Special Summon), Ash Blossom (search / Deck Summon / Deck send), Ghost Belle (GY), Verdict of Anubis (Spell/Trap
-Card), Songs / Impermanence (on-field monster effects) and Inspector Boarder's count all work by the engine's rules.
-Cards already implemented elsewhere (generic staples, Odion, M1–M3) are never re-registered (`liteCard` checks).
+location, Spell Speed and **tags** are faithful, so Ash Blossom (search / Deck Summon / Deck send), Droll & Lock Bird,
+Infinite Impermanence and the Bagooska lock (on-field monster effects), Called by the Grave / D.D. Crow (GY), Torrential
+Tribute / Bottomless Trap Hole (after a successful Summon) and the generic Dominus / Solemn cards all work by the
+engine's rules. Tribute costs check Mask of Restrict (`canTribute`). Cards already implemented elsewhere (generic
+staples, Primite Traps, M1–M3) are never re-registered (`liteCard` checks).
 Every Lite card is flagged `partial` with a `lite: …` note in the Library saying what is left out.
 
 ## Per deck (what is simulated; the rest is card data only)
@@ -39,7 +40,7 @@ Every Lite card is flagged `partial` with a `lite: …` note in the Library sayi
   when another card is destroyed), Coulomb (Special Summons the real Mech Beast Token to your field, and if it does, searches), Breakaway (both modes +
   GY recursion), Alternator. The Effect-Monster Summon lock is not enforced (the AI respects it). **AI:** Coulomb +
   Surge → Emi → Whisker (end board Whisker + Surge + Emi). Going second: reveals only at cards it can really destroy
-  (Temple + The Man with the Mark protection is checked), Whisker avalanche, Breakaway, F&V; Purge from the hand.
+  ("cannot be destroyed" is checked; a Defense-Position Bagooska first), Whisker avalanche, Breakaway, F&V; Purge from the hand.
 - **M7 Despia Branded** — Aluber, Fallen of Albaz (fuses with your monsters), Fallen of the White Dragon, Guiding Quem,
   Incredible Ecclesia, Blazing Cartesia, Branded Fusion, Branded Opening, Nadir Servant, Branded Retribution, Lubellion,
   Mirrorjade (non-targeting banish; End Phase float), Titaniklad, The Three Champions of Swordsoul; side cards Mistaken
@@ -47,15 +48,25 @@ Every Lite card is flagged `partial` with a `lite: …` note in the Library sayi
   Mirrorjade; Line B via Fallen of the White Dragon. Going second: Albaz / Super Polymerization on your monsters,
   Mirrorjade banish, F&V, Champions negate.
 - **M8 Invoked** — Aleister the Invoker/Reminiscent, Aiwass (search + extra Normal Summon; GY revive + Fusion), Virakam,
-  Crowley, Invocation, Invocation - "Sword", Sacred Spirit Sword Aiwass, Magical Meltdown (search + "the activation of your Fusion-Summon cards and effects cannot be negated": Verdict / Solemn fail, Dominus Impulse still negates the effect), Sorath,
+  Crowley, Invocation, Invocation - "Sword", Sacred Spirit Sword Aiwass, Magical Meltdown (search + "the activation of your Fusion-Summon cards and effects cannot be negated": Solemn Judgment fails, Dominus Impulse still negates the effect), Sorath,
   Baybarron, Mechaba, Augoeides, Madness; fusion bodies. **AI:** the map's Line A: Sacred Spirit Sword → Aiwass →
   Reminiscent → "Sword" → Sorath → Madness → Baybarron → Virakam (Set "Sword") → Invocation → Mechaba + S:P Little Knight.
   Going second: Super Polymerization (Baybarron takes an EARTH monster), Hyperinvoked Aeon, S:P Little Knight.
 
-## Side plans (games 2–3 vs Odion)
-Out: the Mulcharmys / Droll / Ghost Belle (Odion barely Special Summons from the Deck); in: Solemn Accusation / Judgment,
-Artifact Lancea, Return Stroke (going first) or Evenly Matched, Pot of Sloth, Lava Golem, Harpie's Feather Duster,
-Mistaken Arrest, Forbidden Droplet (going second). Against other decks: no change. See each `index.ts`.
+## Versus Primite Traps (framework heuristics, `ai.ts` + `src/opponents/primite.ts`)
+- Threats: Primite Traps' face-up cards (a Defense-Position Bagooska 95, Swords of Revealing Light 90, AA-ZEUS, Arc
+  Rebellion, Eldlich, Castel, Lordly Lode…) and its Set cards (76) drive every removal choice.
+- No own monster effect is activated into the Bagooska lock (it would be negated at resolution).
+- Battle: never a monster whose ATK would make Magic Cylinder lethal (unless the attack wins); into live Set cards the
+  least valuable monster (ATK, +15 for an Extra Deck monster) attacks first, baiting Storming Mirror Force.
+- Side Counter Traps answer Torrential Tribute, Storming Mirror Force, Dark Ruler No More, Primite Drillbeam (link
+  threat ≥ 55 for Traps, ≥ 80 for Spells) and the Bagooska / AA-ZEUS / Arc Rebellion / Absolute Dragon Summons.
+
+## Side plans (games 2–3 vs Primite Traps: any `vsDeck` that is not a meta deck id)
+Out: the Mulcharmys / Droll / Ghost Belle (Primite Traps Special Summons 1–2 times a turn and searches once); in:
+Solemn Accusation / Judgment, Artifact Lancea, Return Stroke, Mistaken Arrest, Impermanence, Ghost Ogre / Belle (going
+first) or Evenly Matched, Pot of Sloth, Lava Golem, Harpie's Feather Duster, Mistaken Arrest, Forbidden Droplet (going
+second). Against other decks: no change. See each `index.ts`.
 
 ## Known gaps
 - Lite = simplified: secondary clauses, player-level Summon locks, Lemnisgate!/Forbidden Crown and other listed cards

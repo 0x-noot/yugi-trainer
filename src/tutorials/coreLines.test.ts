@@ -3,9 +3,10 @@ import '../engine';
 import { replay, startDrill } from '../puzzles/drill';
 import { CORE_LINES, currentStep, lineSolution } from './coreLines';
 
-// Stage 1 (Primite Traps): the three lines below are the old Odion lines (their cards were removed). Curriculum A rewrites
-// them as the Primite Traps lines (docs/PRIMITE_PLAN.md §4.3); re-enable this suite then.
-describe.skip('Core Lines Lab', () => {
+describe('Core Lines Lab', () => {
+  it('has the three Primite Traps lines (docs/PRIMITE_PLAN.md §4 item 3)', () => {
+    expect(CORE_LINES.map((l) => l.id)).toEqual(['first', 'second', 'eldlich']);
+  });
   for (const line of CORE_LINES) {
     it(`${line.id}: the guided line replays on the engine to its end board`, () => {
       const start = startDrill(line.drill);

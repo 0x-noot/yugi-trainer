@@ -1,31 +1,36 @@
 # Curriculum content: notes for the wiring agents
 
-All curriculum content for V3 lives in `src/content/` as typed, pure data (no React, no engine imports).
+All curriculum content for V4 (Primite Traps) lives in `src/content/` as typed, pure data (no React, no engine
+imports; `validate.ts` reads the engine card data to check names and quotes).
 Import everything from `src/content/index.ts`.
 
 | File | Export | What it is | Count |
 |---|---|---|---|
 | `types.ts` | all schemas | Boards, questions, scenarios, matchups, gotcha specs | — |
-| `cardIndex.ts` | `CARD_INDEX`, `CardName`, `cardImageUrl` | Every card referenced, with passcode/type/stats/F&L status. **Generated** | 260 cards |
-| `groundSchool.ts` | `GROUND_SCHOOL` | Returner Ground School modules | 16 modules, 38 checks, 6 table scenarios |
-| `odionAcademy.ts` | `ODION_CARDS`, `ODION_ACADEMY` | Card-by-card entries (full 75 + 9 upgrades) and the Academy stages | 48 cards; 13 stages, 31 checks, 9 scenarios |
+| `cardIndex.ts` | `CARD_INDEX`, `CardName`, `cardImageUrl` | Every card the engine knows (`src/cards/cardData.ts`), with passcode/type/stats/F&L status. **Generated** | 471 cards |
+| `groundSchool.ts` | `GROUND_SCHOOL` | Returner Ground School modules (deck-agnostic; Primite Traps / meta examples) | 16 modules, 38 checks, 5 table scenarios |
+| `deckAcademy.ts` | `DECK_CARDS`, `DECK_ACADEMY` | Card-by-card entries (the Primite Traps 70) and the Deck Academy stages (PRIMITE_PLAN §4 item 2) | 52 cards; 12 stages, 35 checks, 6 scenarios |
 | `judgeBank.ts` | `JUDGE_BANK` | Judge Trainer: multiple choice + "can I respond?" drills | 142 (117 mc, 25 drills) |
 | `matchups.ts` | `MATCHUPS` | M1–M8: identity, main lines as tagged steps, choke points, what to Set/hold, side plans, their side-ins | 8 decks, 24 lines, 159 line steps |
 | `gotchaSpecs.ts` | `GOTCHA_SPECS` | Gotcha Gym puzzle specifications | 48 |
-| `boards.ts` | `templeBoard` | Shared board builder (your standard Temple board on their turn) | — |
-| `validate.ts` | `validateContent`, `ODION_LIST` | Runtime consistency checks | — |
-| `content.test.ts` | — | `npx vitest run src/content` | 3 tests |
+| `boards.ts` | `trapBoard` | Shared board builder (your going-first Bagooska board on their turn) | — |
+| `validate.ts` | `validateContent`, `DECK_LIST`, `cardQuoteProblems` | Runtime consistency checks: ids, options, judge calls, every deck card has an Academy entry, every card named exists in the engine data, every card-text quote is in the official text | — |
+| `content.test.ts` | — | `npx vitest run src/content` | 4 tests |
+
+> The sections below this line still describe the V3 judge bank, matchups and gotcha specs (Curriculum B's files);
+> they are refreshed by Curriculum B / Stage 4.
 
 Judge bank by topic: psct 15, chains 21, trap-timing 13, odion 30, meta 55, tournament 8.
 By difficulty: 1 → 46, 2 → 68, 3 → 28.
 
 ## Card names
 
-- Every card name in the content is typed as `CardName` (= the keys of `CARD_INDEX`), so a typo fails `tsc`.
+- Every card name in the content is typed as `CardName` (= the keys of `CARD_INDEX` = the engine card data), so a typo,
+  or a card the engine does not know, fails `tsc`. `validateContent` re-checks it at run time.
 - `CARD_INDEX[name].passcode` is the official passcode (same id the app uses for `public/cards/<id>.jpg` and
   `https://images.ygoprodeck.com/images/cards/<id>.jpg`). Map names to engine card ids through it.
 - Tokens are a separate `TokenName` type (`'Mech Beast Token' | 'Primal Being Token'`).
-- To reference a new card: add its exact official name to the lists in `docs/content/gen_card_index.py`, run
+- To reference a new card: it must be in the engine card data first (`node scripts/build-card-data.mjs`), then run
   `python3 docs/content/gen_card_index.py`. Do not hand-edit `cardIndex.ts`.
 
 ## Schemas in one paragraph each

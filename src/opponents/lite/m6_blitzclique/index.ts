@@ -1,10 +1,10 @@
 /**
- * M6 Blitzclique — Lite opponent (docs/ODION_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M6_map.md.
+ * M6 Blitzclique — Lite opponent (docs/PRIMITE_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M6_map.md.
  */
 import { metaDeck } from '../../../cards/decks';
 import type { GameState, PlayerId, Prompt } from '../../../engine/types';
 import { createLiteAI, byEffect, normalSummon, when, inHand, onField, bestTargets, threat, killable, type LiteSpec, type Rule } from '../ai';
-import { applySide, vsOdion, type LiteOpponent, type LiteLine } from '../module';
+import { applySide, vsPrimite, type LiteOpponent, type LiteLine } from '../module';
 import { M6, T6, m6Helpers } from './effects';
 import { faceUpOf } from '../common';
 
@@ -80,19 +80,19 @@ const lines: LiteLine[] = [
   {
     id: 'M6-1', name: 'Coulomb + Surge', needs: [M6.COULOMB, M6.SURGE],
     steps: [
-      { text: 'Activate Hideout in the Sky, Coulomb (Field Spell); Normal Summon Surge.', answers: ['Verdict of Anubis', 'Solemn Warning (Summon)'] },
-      { text: 'Coulomb adds Emi (the Mech Beast Token is not simulated).', answers: ['Dominus Purge', 'Dominus Impulse', 'Ash Blossom'] },
-      { text: 'Emi (added to the hand): destroy 1 card, Special Summon a Thunder from the hand; Surge searches Whisker.', answers: ['Solemn Warning', 'Dominus Impulse', 'Inspector Boarder', 'Dominus Purge (Surge)'] },
-      { text: 'Whisker (hand, Quick Effect): Special Summon Thunders from the hand, destroy up to that many cards.', answers: ['Solemn Warning', 'Dominus Impulse'] },
+      { text: 'Activate Hideout in the Sky, Coulomb (Field Spell); Normal Summon Surge.', answers: ['Primite Roar\'s GY effect (a Normal Summon)', 'Torrential Tribute after the Summon'] },
+      { text: 'Coulomb Special Summons a Mech Beast Token to your field and adds Emi.', answers: ['Ash Blossom'] },
+      { text: 'Emi (added to the hand): destroy 1 card, Special Summon a Thunder from the hand; Surge searches Whisker.', answers: ['Ash Blossom / Infinite Impermanence on Surge', 'Bottomless Trap Hole on the Thunder'] },
+      { text: 'Whisker (hand, Quick Effect): Special Summon Thunders from the hand, destroy up to that many cards.', answers: ['Torrential Tribute after the Summons', 'the Bagooska Defense lock (the AI removes Bagooska first)'] },
     ],
     endBoard: { monsters: ['Whisker Blitzclique', 'Surge Blitzclique', 'Emi Blitzclique'], spellTraps: ['Blitzclique Alternator (Set) if found'], hand: 'hand traps / Dominus Purge' },
   },
   {
     id: 'M6-2', name: 'Blitzclique - Breakaway', needs: [M6.BREAKAWAY],
     steps: [
-      { text: 'Breakaway places Blitzclique Alternator from the Deck (a placement: not a search).', answers: ['Verdict of Anubis'] },
-      { text: 'Alternator shuffles a spare Blitzclique card, adds Emi.', answers: ['Dominus Purge', 'Ash Blossom'] },
-      { text: 'Emi destroys a card and Special Summons a Thunder; Breakaway/Coulomb return from the GY.', answers: ['Solemn Warning', 'Dominus Impulse'] },
+      { text: 'Breakaway places Blitzclique Alternator from the Deck (a placement: not a search).', answers: ['Mystical Space Typhoon (side) / Paleozoic Olenoides on the Set Breakaway'] },
+      { text: 'Alternator shuffles a spare Blitzclique card, adds Emi.', answers: ['Ash Blossom'] },
+      { text: 'Emi destroys a card and Special Summons a Thunder; Breakaway/Coulomb return from the GY.', answers: ['Bottomless Trap Hole / Torrential Tribute after the Summon', 'Called by the Grave'] },
     ],
     endBoard: { monsters: ['Emi Blitzclique', 'Surge Blitzclique'], spellTraps: ['Blitzclique - Breakaway (Set)', 'Blitzclique Alternator'], hand: '3 cards' },
   },
@@ -104,21 +104,22 @@ export const opponent: LiteOpponent = {
   createAI: () => createLiteAI(spec),
   fidelity: 'lite',
   deck: metaDeck('M6').deck,
-  notes: 'Blitzclique (Lite): real card data; simplified effects with correct tags on every Blitzclique card, Coulomb and Breakaway. The Mech Beast Token is not simulated (no card data).',
+  notes: 'Blitzclique (Lite): real card data; simplified effects with correct tags on every Blitzclique card, Coulomb (with the real Mech Beast Token) and Breakaway.',
   lines,
   goingSecond: [
-    'Mulcharmy / Ash / Droll / 3 Dominus Purge on your searches (Purge from the hand costs them nothing: EARTH Thunders).',
-    'Destruction avalanche: Surge (monster) and Grain (Spell/Trap) reveals, Emi, Whisker (up to 3), Breakaway, The Fallen & The Virtuous.',
-    'The Man with the Mark + Temple leave only your Set cards exposed: "destroy it, and if you do" fails on protected cards (no Summon).',
+    'Mulcharmy / Ash / Droll / 3 Dominus Purge on your searches (Lordly Lode; Purge from the hand costs them nothing: EARTH Thunders).',
+    'Destruction avalanche: Surge (monster) and Grain (Spell/Trap) reveals, Emi, Whisker (up to 3), Breakaway, The Fallen & The Virtuous: a Defense-Position Bagooska and your Set cards first.',
+    '"Destroy it, and if you do" fails on protected cards (Eldlich after its GY return): no Summon follows.',
+    'Into your Set cards the smallest Thunder attacks first, never into a lethal Magic Cylinder.',
   ],
   endBoard: { monsters: [M6.WHISKER, M6.SURGE, M6.EMI], spellTraps: [] },
   sidePlan: (vsDeck, opts = {}) => {
-    if (!vsOdion(vsDeck)) return applySide('M6', [], [], 'No change.');
+    if (!vsPrimite(vsDeck)) return applySide('M6', [], [], 'No change.');
     return opts.goingFirst
-      ? applySide('M6', [{ card: 'solemn-accusation', count: 2, why: 'Negates Odion\'s Traps.' }, { card: 'blitzclique-return-stroke', count: 1, why: 'Protects the Blitzclique monsters from Odion\'s removal.' }],
-        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Odion barely Special Summons from the Deck/Extra Deck.' }], 'Going first vs Odion: Accusations + Return Stroke in, Fuwalos out.')
-      : applySide('M6', [{ card: 'lava-golem', count: 2, why: 'Tributes 2 protected monsters.' }, { card: 'pot-of-sloth', count: 1, why: 'Draws off Odion\'s board.' }],
-        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Weak against a Trap deck.' }], 'Going second vs Odion: Lava Golem + Pot of Sloth in, Fuwalos out.');
+      ? applySide('M6', [{ card: 'solemn-accusation', count: 2, why: 'Negates Torrential Tribute, Dark Ruler No More or Primite Drillbeam.' }, { card: 'blitzclique-return-stroke', count: 1, why: 'Protects the Blitzclique monsters from Dark Hole / Torrential Tribute destruction.' }],
+        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Primite Traps Special Summons 1–2 times a turn.' }], 'Going first vs Primite Traps: Accusations + Return Stroke in, Fuwalos out.')
+      : applySide('M6', [{ card: 'lava-golem', count: 2, why: 'Tributes 2 protected monsters (Eldlich, Bagooska); not under Mask of Restrict.' }, { card: 'pot-of-sloth', count: 1, why: 'Draws off their Set-heavy board.' }],
+        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Weak against a Trap deck.' }], 'Going second vs Primite Traps: Lava Golem + Pot of Sloth in, Fuwalos out.');
   },
   prefersFirst: true,
 };

@@ -1,20 +1,21 @@
 /**
- * Lite opponents (docs/ODION_PLAN.md §3, Stage 3): shared helpers for the simplified card effects of M4–M8.
+ * Lite opponents (docs/PRIMITE_PLAN.md §3): shared helpers for the simplified card effects of M4–M8.
  *
  * A Lite card effect is a REAL `EffectDef` registered on the real card: correct kind (Spell/Trap card activation,
  * monster Quick/Ignition/Trigger effect), location, Spell Speed and — most importantly — tags (`search`, `ssFromDeck`,
- * `specialSummon`, `sendDeckToGY`, …). Odion's Dominus Purge/Impulse, Solemn Warning, Ash Blossom, Verdict of Anubis,
- * Songs, Impermanence and Inspector Boarder therefore interact with them by the engine's own rules. What is simplified:
+ * `specialSummon`, `sendDeckToGY`, …). Primite Traps' Ash Blossom, Droll & Lock Bird, Infinite Impermanence, Called by
+ * the Grave, Torrential Tribute, Bottomless Trap Hole and the Bagooska lock (and the generic Dominus / Solemn cards the
+ * meta decks play) therefore interact with them by the engine's own rules. What is simplified:
  * secondary clauses, lingering restrictions, rare modes. Each card says what is missing via `setSupport(…, 'partial',
  * 'lite: …')`, which the Library shows.
  *
- * Cards already implemented by another module (generic staples, Odion, the Full M1–M3 decks) are never re-registered.
+ * Cards already implemented by another module (generic staples, Primite Traps, the Full M1–M3 decks) are never re-registered.
  */
 import '../../engine/effects';
 import { getCard, inArchetype } from '../../cards';
 import type { CardData } from '../../cards/types';
 import { register, setSupport, effectsOf, IllegalChoice, type EffectDef, type Ctx } from '../../engine/effects/types';
-import { registerContinuous, continuousOf, cannotBeDestroyed, isUnaffected, summonForbidden, type ContinuousDef } from '../../engine/continuous';
+import { registerContinuous, continuousOf, cannotBeDestroyed, isUnaffected, summonForbidden, tributeForbidden, type ContinuousDef } from '../../engine/continuous';
 import { registerFusion, registerLink, registerSynchro, registerProcedure, proceduresOf, FUSION_REQS, runMaterialHooks, type FusionReq, type LinkReq, type SynchroReq, type SummonProcedure } from '../../engine/summon';
 import {
   data, toGY, banish, toDeck, placeMonster, markSummon, emit, log, shuffleDeck, freeMainZones, usableExtraZones, fieldMonsters, faceUpMonsters, allFieldCards,
@@ -89,6 +90,8 @@ export const optsOf = (s: GameState, uids: string[], extra?: (u: string) => Part
 
 /** "If this card is Tributed" (as a cost, for a Tribute Summon, or as a Ritual Tribute). */
 export const tributed = (ev: GameEvent, uid: string) => ev.t === 'toGY' && ev.uid === uid && (ev.asMaterial === 'tribute' || ev.asMaterial === 'ritual');
+/** Can `p` Tribute cards right now? (Mask of Restrict: neither player can.) Tribute costs check it in their condition. */
+export const canTribute = (s: GameState, p: PlayerId): boolean => !tributeForbidden(s, p);
 /** Tribute a card (cost or Ritual/Tribute Summon material). */
 export function tribute(s: GameState, uid: string, by: PlayerId, asRitual = false) {
   toGY(s, uid, { asMaterial: asRitual ? 'ritual' : 'tribute', byPlayer: by });

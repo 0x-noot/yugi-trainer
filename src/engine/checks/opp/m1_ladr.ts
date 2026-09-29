@@ -257,7 +257,7 @@ export const checks: Check[] = [
     expectEq(m.fidelity, 'full');
     expectEq(m.ai.id, 'm1-ladr');
     for (const gf of [true, false]) {
-      const sp = sidePlan('odion', { goingFirst: gf });
+      const sp = sidePlan('primite', { goingFirst: gf });
       expectEq(deckSize(sp.deck.main), deckSize(M1.main), 'main size unchanged');
       expectEq(Object.values(sp.in).reduce((a, n) => a + n, 0), Object.values(sp.out).reduce((a, n) => a + n, 0), 'in = out');
       for (const [id, n] of Object.entries(sp.in)) expectTrue((M1.side[id] ?? 0) >= n, `${id} is in the side deck`);

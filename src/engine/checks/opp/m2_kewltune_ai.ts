@@ -162,10 +162,10 @@ export const checks: Check[] = [
   } },
   // ------------------------------------------------------------------ side plan and a full AI-vs-AI duel
   { id: 'm2-ai-side-plan', group: G, name: 'Side plan (vs a Trap deck): Harpie\'s + 2 Lightning Storm going second, Counter Traps going first; the sided deck stays 40 cards', run: () => {
-    const g2 = sidePlan('odion', { goingFirst: false });
+    const g2 = sidePlan('primite', { goingFirst: false });
     expectContains(g2.in.map((x) => x.card), 'harpies-feather-duster');
     expectEq(Object.values(g2.deck.main).reduce((a, b) => a + b, 0), 40, 'main deck size');
-    const g1 = sidePlan('odion', { goingFirst: true });
+    const g1 = sidePlan('primite', { goingFirst: true });
     expectContains(g1.in.map((x) => x.card), 'solemn-judgment');
     expectEq(Object.values(g1.deck.main).reduce((a, b) => a + b, 0), 40, 'main deck size');
   } },

@@ -16,8 +16,9 @@ import { effectsNegated } from '../../engine/continuous';
 import { getCard } from '../../cards';
 import {
   ID, CENTER, dataOf, isElfnoteCard, isElfnoteMonster, inHand, inDeck, inExtra, onField, centerFree, freeMMZ, freeSTZ, whUp,
-  used, actMove, actMoveOfCard, procMove, keepValue, oppCardValue, boardValue, centerJuneReady, lv, isCenter, DEAD_IF_BOARD,
+  used, actMove, actMoveOfCard, procMove, keepValue, oppCardValue, boardValue, centerJuneReady, lv, isCenter, DEAD_IF_BOARD, myMonsterValue,
 } from './know';
+import { withoutLocked, attackRisk } from '../primite';
 import { needTuner, fortunaWanted, welcomePlan, reginaCost, junoraWanted, answerPrompt } from './decisions';
 
 interface K { s: GameState; p: PlayerId; o: PlayerId; moves: LegalMove[]; first: boolean; oppCards: number }
@@ -342,7 +343,7 @@ function effAtkVs(s: GameState, a: string, t: string | null): number {
 }
 export function battleMove(s: GameState, p: PlayerId, moves: LegalMove[]): Command | null {
   const attacks = moves.filter((m) => m.kind === 'attack');
-  let bestM: LegalMove | null = null; let bestV = 0;
+  let bestM: LegalMove | null = null; let bestV = 0; let bestRisk = -Infinity;
   const battleSafe = faceUpMonsters(s, p).some((m) => m.cardId === ID.chaosAngel && !effectsNegated(s, m) && (m.summonMaterials ?? []).some((id) => getCard(id).attribute === 'DARK'));
   for (const m of attacks) {
     const a = m.uid!; const t = (m.cmd as { target: string | null }).target;
@@ -359,14 +360,19 @@ export function battleMove(s: GameState, p: PlayerId, moves: LegalMove[]): Comma
         else if (battleSafe && tc.position === 'attack' && atk < val) v = 0;
       }
     }
-    if (v > bestV) { bestV = v; bestM = m; }
+    if (v <= 0) continue;
+    // Live Set cards (Storming Mirror Force, Magic Cylinder): never into a lethal Cylinder; the smallest attacker first.
+    const risk = attackRisk(s, p, a, t, (u) => myMonsterValue(s, u));
+    if (risk === -Infinity) continue;
+    if (risk > bestRisk || (risk === bestRisk && v > bestV)) { bestRisk = risk; bestV = v; bestM = m; }
   }
   return bestM ? bestM.cmd : null;
 }
 
 // ================================================================================================================ entry
 export function openMove(s: GameState, p: PlayerId): Command {
-  const moves = legalMoves(s, p);
+  // Activations the Bagooska Defense lock would negate are never played (their cost would be wasted).
+  const moves = withoutLocked(s, p, legalMoves(s, p));
   const k: K = { s, p, o: other(p), moves, first: s.turn === 1, oppCards: allFieldCards(s, other(p)).length };
   if (s.phase === 'main1' || s.phase === 'main2') {
     for (const r of MAIN_RULES) { const c = r(k); if (c) return c; }

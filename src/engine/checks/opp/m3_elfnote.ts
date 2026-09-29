@@ -226,7 +226,7 @@ export const checks: Check[] = [
     expectEq(currentAtk(p.s, dd), 1500, 'Level 5 x 300');
   } },
   { id: 'm3-sideplan', group: G, name: 'Side plan (vs a Trap deck): Mulcharmys and Ghost Belle out, backrow/protection breakers in (40 cards kept)', run: () => {
-    const sp = opponentModule.sidePlan('odion');
+    const sp = opponentModule.sidePlan('primite');
     const n = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
     expectEq(n(sp.deck.main), n(M3.main), 'Main Deck size');
     expectEq(sp.deck.main['mulcharmy-fuwalos'] ?? 0, 0, 'no Fuwalos');

@@ -49,7 +49,7 @@ export interface Outcome {
 }
 export type SolutionStep =
   | { move: string | RegExp; picks?: Pick[]; hold?: boolean }
-  | { pass: true; picks?: Pick[] }
+  | { pass: true; picks?: Pick[]; hold?: boolean }
   | { finish: true };
 
 export interface EngineDrill {
@@ -323,7 +323,7 @@ export function replay(d: EngineDrill, steps: SolutionStep[] = d.solution): { s:
       if (s.lastError) throw new ReplayError(`Engine error answering ${String(pick)}: ${s.lastError}`);
     }
     if (s.pending && s.pending.prompt.player === 0) throw new ReplayError(`Still pending: ${s.pending.prompt.title} — options: ${s.pending.prompt.options.map(labelOf).join(' | ')}`);
-    const hold = 'move' in st && st.hold;
+    const hold = ('move' in st || 'pass' in st) && st.hold;
     if (!hold && s.window && s.window.player === 0 && s.window.kind !== 'trigger' && !decisionWindow(s)) {
       s = drillMove(s, { type: 'pass' }, d);
       if (s.pending && s.pending.prompt.player === 0) throw new ReplayError(`Chain resolution needs a choice: ${s.pending.prompt.title} — ${s.pending.prompt.options.map(labelOf).join(' | ')}`);
