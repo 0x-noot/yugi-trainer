@@ -69,7 +69,7 @@ export interface ContinuousDef {
   onActivation?: (s: GameState, self: CardInstance, link: ChainLink) => void;
   /** Negate a Chain Link when it resolves (Bagooska in Defense Position). */
   negateAtResolution?: (s: GameState, self: CardInstance, link: ChainLink) => boolean;
-  /** Neither monster is destroyed by this battle (Silhouhatte Rabbit). */
+  /** Neither monster is destroyed by this battle (a generic battle hook). */
   noBattleDestruction?: (s: GameState, self: CardInstance, attacker: CardInstance, target: CardInstance) => boolean;
   /** State-based effect applied after every action (Bagooska: change all face-up monsters to Defense Position). */
   stateEffect?: (s: GameState, self: CardInstance) => void;

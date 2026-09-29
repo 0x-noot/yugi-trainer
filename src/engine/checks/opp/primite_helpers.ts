@@ -27,14 +27,11 @@ export function drive(state: GameState, opponent: AI, stop: (s: GameState) => bo
 }
 export const activated = (s: GameState, effectId: string, player: PlayerId = 1) => s.events.some((e) => e.t === 'activate' && e.effectId === effectId && e.player === player);
 export const negatedBy = (s: GameState, by: string) => s.events.some((e) => e.t === 'negate' && e.by.includes(by));
-/**
- * How many of `player`'s on-field monster effects resolved negated (the Bagooska lock negates at resolution: there is no
- * "negate" event, only a negated resolution).
- */
+/** How many of `player`'s on-field monster effects were negated at resolution by a continuous lock (Bagooska). */
 export function negatedFieldEffects(s: GameState, player: PlayerId = 1): number {
   const ids = new Set<number>();
   for (const e of s.events) if (e.t === 'activate' && e.player === player && e.cardType === 'monster' && (e.fromZone === 'mmz' || e.fromZone === 'emz')) ids.add(e.linkId);
-  return s.events.filter((e) => e.t === 'resolve' && e.negated && ids.has(e.linkId)).length;
+  return s.events.filter((e) => e.t === 'negate' && e.atResolution && ids.has(e.linkId)).length;
 }
 export const attacks = (s: GameState) => s.events.filter((e): e is Extract<GameEvent, { t: 'attack' }> => e.t === 'attack');
 /** Pass your priority until you no longer hold it (the AI answers in between). */

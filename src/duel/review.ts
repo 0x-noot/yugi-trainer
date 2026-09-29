@@ -66,10 +66,10 @@ function nextUserTurn(events: GameEvent[], from: number, turn: number): number {
   for (let i = from; i < events.length; i++) { const e = events[i]; if (e.t === 'phase' && e.turn > turn && e.turnPlayer === 0) return i; }
   return events.length;
 }
-/** The log line just before a resolution, when the engine explains a negation ("— negated (Number 41: Bagooska …)"). */
-function negatedBy(events: GameEvent[], resolveAt: number): string {
-  const e = events[resolveAt - 1];
-  return e && e.t === 'log' ? e.text : '';
+/** Who negated a Chain Link: the engine's `negate` event (explicit, or `atResolution` for Bagooska's lock / a negated card). */
+function negatedBy(events: GameEvent[], resolveAt: number, linkId: number): string {
+  for (let i = resolveAt - 1; i >= 0; i--) { const e = events[i]; if (e.t === 'negate' && e.linkId === linkId) return e.by; }
+  return '';
 }
 const cardName = (id: string) => { try { return getCard(id).name; } catch { return id; } };
 
@@ -167,9 +167,8 @@ function reviewActions(c: Ctx) {
     const res = resolvedUnnegated(ev, l.at, l.id);
     const rAt = resolveIndex(ev, l.at, l.id);
     if (res === false) {
-      const why = negatedBy(ev, rAt);
-      // (Bagooska's own mandatory Standby Phase effect is not a play of yours: not flagged.)
-      if (/Bagooska/.test(why) && l.monsterEffect && l.effectId !== 'bagooska-standby') { c.rules.push({ turn, tag: 'bagooska', title: `Your own Bagooska negated ${card}`, body: 'Bagooska\'s lock negates activated effects of monsters that were in Defense Position: yours too. Use those effects before you make the lock, or from a monster it does not touch.' }); continue; }
+      const why = negatedBy(ev, rAt, l.id);
+      if (/Bagooska/.test(why) && l.monsterEffect) { c.rules.push({ turn, tag: 'bagooska', title: `Your own Bagooska negated ${card}`, body: 'Bagooska\'s lock negates activated effects of monsters that were in Defense Position: yours too. Use those effects before you make the lock, or from a monster it does not touch.' }); continue; }
       if (!negated.has(l.id) && (l.cardType === 'trap' || l.cardType === 'spell')) c.wasted.push({ turn, tag: 'removal', title: `${card} was negated`, body: `Their negation hit ${card}. When you can, lead with a card you care less about to draw it out.` });
       continue;
     }
@@ -248,7 +247,7 @@ function reviewActions(c: Ctx) {
     const e = ev[i];
     if (e.t === 'toExtra' && e.faceUp && e.player === 0 && c.s.cards[e.uid]?.cardId === MY.ARC && (e.from === 'mmz' || e.from === 'emz')) {
       pendulumNoted = true;
-      c.rules.push({ turn: turnOf(ev, i), tag: 'pendulum', title: 'Odd-Eyes Arc Pendulum Dragon went to your Extra Deck', body: 'A Pendulum Monster that leaves the field goes face-up to the Extra Deck, not the GY: it does not count for Lode\'s ATK bonus, and Call of the Haunted or Lode cannot bring it back. (Detached as Xyz Material, it goes to the GY.)' });
+      c.rules.push({ turn: turnOf(ev, i), tag: 'pendulum', title: 'Odd-Eyes Arc Pendulum Dragon went to your Extra Deck', body: 'A Pendulum Monster on the field that would be sent to the GY (destroyed, Tributed, used as material) goes face-up to the Extra Deck instead: it does not count for Lode\'s ATK bonus, and Call of the Haunted or Lode cannot bring it back. (Detached as Xyz Material, it goes to the GY.)' });
     }
   }
 }
@@ -266,7 +265,7 @@ function reviewTurns(c: Ctx) {
     if (t.turn === 1 && t.sets === 0) c.wasted.push({ turn: 1, tag: 'setup', title: 'Turn 1 with nothing Set', body: 'Going first, your Traps are your interaction on their turn: Set the ones the matchup plan names.' });
   }
   // Their effects that ran into your Bagooska lock.
-  const locked = c.sess.links.filter((l) => l.controller === 1 && /Bagooska/.test(negatedBy(c.ev, resolveIndex(c.ev, l.at, l.id))));
+  const locked = c.sess.links.filter((l) => l.controller === 1 && /Bagooska/.test(negatedBy(c.ev, resolveIndex(c.ev, l.at, l.id), l.id)));
   if (locked.length) c.good.push({ turn: locked[0].turn, tag: 'bagooska', title: `The Bagooska lock negated ${locked.length} of their effect${locked.length > 1 ? 's' : ''}`, body: [...new Set(locked.map((l) => l.label.split(':')[0]))].slice(0, 4).join(', ') });
 }
 

@@ -162,7 +162,7 @@ export type GameEvent =
   | { t: 'toDeck'; uid: string; from: ZoneKind; player: PlayerId }
   | { t: 'activate'; linkId: number; effectId: string; uid: string; player: PlayerId; label: string; cardActivation: boolean; cardType: 'monster' | 'spell' | 'trap'; fromZone: ZoneKind }
   | { t: 'resolve'; linkId: number; effectId: string; uid: string; negated: boolean }
-  | { t: 'negate'; linkId: number; by: string; kind?: 'activation' | 'effect' }
+  | { t: 'negate'; linkId: number; by: string; kind?: 'activation' | 'effect'; /** negated when it resolved (continuous lock / negated card), not by a Chain Link */ atResolution?: boolean }
   | { t: 'negateCard'; uid: string; by: string }
   | { t: 'draw'; player: PlayerId; uids: string[] }
   | { t: 'lp'; player: PlayerId; delta: number; reason: string }
@@ -187,7 +187,7 @@ export type EffectTag =
   | 'ssFromDeck'
   /** sends a card from the Deck to the GY (Ash Blossom) */
   | 'sendDeckToGY'
-  /** Special Summons a monster (Dominus Impulse, Solemn Warning, Solemn Strike, Retaliating "C") */
+  /** Special Summons a monster (Dominus Impulse, Solemn Warning, Solemn Strike) */
   | 'specialSummon'
   | 'fusionSummon'
   | 'ritualSummon'

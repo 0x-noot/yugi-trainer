@@ -436,11 +436,11 @@ export const GOTCHA_SPECS: GotchaSpec[] = [
     answerMode: 'choose-one',
     options: [
       { id: 'a', text: 'Magic Cylinder.', cards: ['Magic Cylinder'], grade: 'optimal', why: 'The attack is negated and they take 2500: 100 LP left, and you are untouched.' },
-      { id: 'b', text: 'Ring of Destruction on Diabellstar.', cards: ['Ring of Destruction'], grade: 'wrong', why: 'Legal (2500 ≤ their 2600 LP), but BOTH players take 2500: you drop to 0 and lose.' },
+      { id: 'b', text: 'Ring of Destruction on Diabellstar.', cards: ['Ring of Destruction'], grade: 'wrong', why: 'Legal (2500 ≤ their 2600 LP), but you take 2500 first, then they take 2500: you drop to 0 (they are still at 100) and lose.' },
       { id: 'c', text: 'Take the hit.', grade: 'wrong', why: '2500 damage: you lose.' },
     ],
     solution: 'Magic Cylinder.',
-    explanation: 'Ring of Destruction burns both players for the destroyed monster\'s original ATK. Use it as a finisher only when you have more LP than they do.',
+    explanation: 'Ring of Destruction: you take damage equal to the destroyed monster\'s original ATK first, then they take damage equal to the damage you took. Use it as a finisher only when you have more LP than they do.',
     sources: [cardText('Ring of Destruction', 'take damage equal to its original ATK, then inflict damage to your opponent, equal to the damage you took'), guide('Closing')],
   },
   // =========================================================================================== Targeted removal
@@ -587,7 +587,7 @@ export const GOTCHA_SPECS: GotchaSpec[] = [
       { id: 'c', text: 'Castel.', cards: ['Castel, the Skyblaster Musketeer'], grade: 'suboptimal', why: 'Lordly Lode\'s restriction: you cannot activate the effects of Special Summoned monsters this turn, and Castel has nothing that works on their turn.' },
     ],
     solution: 'Lode (search) → declare Gil Garth → Normal Summon Gemini Elf → Bagooska in Defense Position → Set Torrential and Impermanence.',
-    explanation: 'Your Normal Monsters have no effects, so Bagooska\'s lock only hurts the opponent. Summon it in Defense Position; keep Ash in your hand.',
+    explanation: 'Your Normal Monsters have no effects to negate: the lock only keeps them in Defense Position (no attacks while it is up), while their monsters lose their activated effects. Summon it in Defense Position; keep Ash in your hand. Upkeep: it detaches 1 material in each of your Standby Phases (not an effect, so its own lock does not stop it).',
     sources: [cardText('Number 41: Bagooska the Terribly Tired Tapir'), cardText('Primite Lordly Lode'), guide('Going first')],
   },
   {
@@ -820,12 +820,12 @@ export const GOTCHA_SPECS: GotchaSpec[] = [
     prompt: 'You hold priority as their Battle Phase starts. Win if you can.',
     answerMode: 'choose-one',
     options: [
-      { id: 'a', text: 'Ring of Destruction on Diabellstar.', cards: ['Ring of Destruction'], grade: 'optimal', why: 'Its ATK (2500) is ≤ their LP: both players take 2500. They drop to 0, you to 5500.' },
+      { id: 'a', text: 'Ring of Destruction on Diabellstar.', cards: ['Ring of Destruction'], grade: 'optimal', why: 'Its ATK (2500) is ≤ their LP: you take 2500, then they take 2500. They drop to 0, you to 5500.' },
       { id: 'b', text: 'Ring of Destruction on Black Luster Soldier.', grade: 'illegal', why: 'Its ATK (3000) is more than their LP (2500): not a legal target.' },
       { id: 'c', text: 'Wait for an attack and use Storming Mirror Force.', cards: ['Storming Mirror Force'], grade: 'suboptimal', why: 'Diabellstar goes back to the hand (BLS is unaffected); no win.' },
     ],
     solution: 'Ring of Destruction on Diabellstar.',
-    explanation: 'Ring of Destruction: their turn only, a monster whose ATK is at most their LP, and both players take its original ATK. With more LP than them, it is a finisher.',
+    explanation: 'Ring of Destruction: their turn only, a monster whose ATK is at most their LP; you take damage equal to its original ATK, then they take damage equal to the damage you took. With more LP than them, it is a finisher.',
     sources: [cardText('Ring of Destruction'), guide('Closing')],
   },
   // =========================================================================================== Side decking (decisions)

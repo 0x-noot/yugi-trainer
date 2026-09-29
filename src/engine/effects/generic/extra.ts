@@ -1,6 +1,7 @@
 /** Generic Extra Deck monsters (the Primite Traps toolbox and common meta staples). */
 import { getCard } from '../../../cards';
 import { register, setSupport, IllegalChoice, type EffectDef, type Ctx } from '../types';
+import { registerMaintenance } from '../registry';
 import { registerContinuous, registerSummonCondition, isUnaffected } from '../../continuous';
 import { targetFrom, opts, listCards, canAffect, hasTarget } from '../helpers';
 import { rememberTarget, sameTarget } from './handtraps';
@@ -8,7 +9,7 @@ import {
   data, toGY, toHand, banish, log, other, fieldMonsters, faceUpMonsters, isOnField, draw, currentAtk, currentName, inMonsterZone,
   pointedZones, zoneOccupant, allFieldCards, toDeck, destroy,
 } from '../../state';
-import { specialSummon, sourceOf, isMonsterEffect, summonAfterResolution } from '../../commands';
+import { specialSummon, isMonsterEffect, summonAfterResolution } from '../../commands';
 import { detach, detachCost, attachMaterials, performLink, validateLink, linkZones, linkReq, subsets, registerProcedure, registerMaterialHook, registerXyz, registerTributeRule } from '../../summon';
 import type { Location, PlayerId } from '../../types';
 import { zoneLabel } from '../../ctx';
@@ -90,11 +91,14 @@ const masquerena: EffectDef = {
 registerMaterialHook('ip-masquerena', (s, host, kind) => { if (kind === 'link') { const c = s.cards[host]; c.mem = { ...(c.mem ?? {}), immuneToOppDestroy: true }; } });
 
 // ---------------------------------------------------------------- Number 41: Bagooska
-const bagooska: EffectDef = {
-  id: 'bagooska-standby', cardId: 'number-41-bagooska-the-terribly-tired-tapir', label: 'Your Standby Phase: detach 1 material, or destroy this card', kind: 'trigger', from: ['field'], opt: 'soft', tags: [], speed: 1, mandatory: true,
-  trigger: (ev, c) => ev.t === 'phase' && ev.phase === 'standby' && ev.turnPlayer === c.controller,
-  resolve: (ctx) => { if (!inMonsterZone(ctx.card)) return; if (ctx.card.materials.length) detach(ctx.s, ctx.card.uid, 1); else destroy(ctx.s, ctx.card.uid, 'effect', { src: sourceOf(ctx) }); },
-};
+// "Once per turn, during your Standby Phase, detach 1 material from this card. If you cannot, destroy it." is NOT an
+// effect: Konami's OCG database (補足情報, 2021-04-28) calls it a condition for keeping the monster on the field that
+// builds no Chain Block. So it cannot be negated — not even by Bagooska's own Defense lock — and it is not optional.
+registerMaintenance('number-41-bagooska-the-terribly-tired-tapir', (s, uid) => {
+  const c = s.cards[uid];
+  if (c.materials.length) { detach(s, uid, 1); log(s, `Number 41: Bagooska detaches 1 material (Standby Phase upkeep)`); }
+  else { log(s, 'Number 41: Bagooska has no material to detach: it is destroyed'); destroy(s, uid, 'effect', { force: true }); }
+});
 registerContinuous([
   { id: 'bagooska-atk-protect', cardId: 'number-41-bagooska-the-terribly-tired-tapir', where: 'monsterZone', label: 'In Attack Position: cannot be destroyed by, or targeted by, your opponent\'s card effects',
     cannotBeDestroyed: (_s, self, t, by, src) => t.uid === self.uid && self.position === 'attack' && by === 'effect' && !!src && src.player !== self.controller,
@@ -206,10 +210,10 @@ const dugares: EffectDef = {
   },
 };
 
-register([...sp, masquerena, bagooska, typhonBounce, ...redoer, crossSheep, dugares]);
+register([...sp, masquerena, typhonBounce, ...redoer, crossSheep, dugares]);
 setSupport('sp-little-knight', 'full');
 setSupport('ip-masquerena', 'full', 'The Link Summon happens right after the effect resolves: negatable by Summon negation when the effect was Chain Link 1 (RULES_SCOPE §4).');
-setSupport('number-41-bagooska-the-terribly-tired-tapir', 'full');
+setSupport('number-41-bagooska-the-terribly-tired-tapir', 'full', 'The Standby Phase detach is upkeep, not an effect (Konami OCG database, 2021-04-28): no Chain, cannot be negated, so it still detaches in Defense Position.');
 setSupport(TYPHON, 'full', 'Alternative Xyz procedure, 3000+ ATK lock, bounce. The "your choice if tied" choice is offered.');
 setSupport('time-thief-redoer', 'full');
 setSupport('cross-sheep', 'full');

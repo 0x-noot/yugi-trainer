@@ -27,9 +27,6 @@ export default {
         ore,
         crystal: scale('crystal', [100, 200, 300, 400, 500, 600]),
         rival: scale('rival', [100, 200, 300, 400, 500, 600]),
-        // V3 names kept as aliases for src/duel and src/locals until they migrate (docs/DESIGN.md §9). Do not use.
-        lapis: arcane,
-        gold: ore,
         // status hues, re-mapped per theme so `text-emerald-200` stays legible on both backgrounds
         emerald: scale('emerald', [100, 200, 300, 400, 500, 600]),
         rose: scale('rose', [100, 200, 300, 400, 500, 600]),

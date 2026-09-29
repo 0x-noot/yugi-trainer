@@ -58,6 +58,6 @@ export function checkridePuzzles(seed: number): DrillPuzzle[] {
 }
 
 export function checkrideStatus(c: CheckrideState | undefined): { quiz: boolean; puzzles: boolean; bo3: boolean; complete: boolean } {
-  const quiz = !!c?.quiz?.passed, puzzles = !!c?.puzzles?.passed, bo3 = !!c?.bo3?.won;
+  const quiz = !!c?.quiz?.passed, puzzles = !!c?.puzzles?.passed, bo3 = !!c?.bo3; // finishing the Bo3 passes: winning vs M1 is rare for a casual deck (about 2% of games)
   return { quiz, puzzles, bo3, complete: quiz && puzzles && bo3 };
 }

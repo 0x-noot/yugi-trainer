@@ -160,14 +160,6 @@
   --zone-label: rgb(70 60 110 / 0.62);
 }
 
-/* Legacy aliases (V3 names) so src/duel and src/locals keep rendering until they switch to arcane / ore.
-   Remove in Stage 4 once `grep -r "lapis\|gold-" src` is empty outside this block and tailwind.config.js. */
-:root {
-  --lapis-50: var(--arcane-50); --lapis-100: var(--arcane-100); --lapis-200: var(--arcane-200); --lapis-300: var(--arcane-300);
-  --lapis-400: var(--arcane-400); --lapis-500: var(--arcane-500); --lapis-600: var(--arcane-600); --lapis-700: var(--arcane-700);
-  --gold-100: var(--ore-100); --gold-200: var(--ore-200); --gold-300: var(--ore-300); --gold-400: var(--ore-400); --gold-500: var(--ore-500); --gold-600: var(--ore-600);
-}
-
 /* motion tokens; Settings → animation speed scales every duel effect through --fx */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -250,10 +242,6 @@ button.chip:hover, a.chip:hover { @apply bg-white/[0.1]; }
 .chip-arcane { @apply chip bg-arcane-500/15 text-arcane-200; box-shadow: 0 0 0 1px rgb(var(--arcane-400) / 0.5); }
 .chip-ore { @apply chip bg-ore-400/10 text-ore-200; box-shadow: 0 0 0 1px rgb(var(--ore-400) / 0.5); }
 .chip-crystal { @apply chip bg-crystal-500/10 text-crystal-200; box-shadow: 0 0 0 1px rgb(var(--crystal-400) / 0.5); }
-/* V3 aliases for src/duel and src/locals (docs/DESIGN.md §9): remove when they use chip-arcane / chip-ore / btn-ore */
-.chip-lapis { @apply chip-arcane; }
-.chip-gold { @apply chip-ore; }
-.btn-gold { @apply btn-ore; }
 .chip-good { @apply chip bg-emerald-500/10 text-emerald-200; box-shadow: 0 0 0 1px rgb(var(--emerald-400) / 0.45); }
 .chip-bad { @apply chip bg-rose-500/10 text-rose-200; box-shadow: 0 0 0 1px rgb(var(--rose-400) / 0.45); }
 .chip-warn { @apply chip bg-amber-500/10 text-amber-200; box-shadow: 0 0 0 1px rgb(var(--amber-400) / 0.45); }

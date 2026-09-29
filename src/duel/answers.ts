@@ -91,7 +91,7 @@ export function relevance(s: GameState, m: LegalMove, user: PlayerId = 0, know?:
       case 'absolute-negate': return `negate the attack of ${name(s, a)}`;
       case 'book-of-moon': return `flip ${name(s, a)} face-down: the attack stops`;
       case 'drillbeam-activate': return `negate and banish ${name(s, a)} (it targets)`;
-      case 'ring-of-destruction': return originalAtk(s, a) <= s.players[opp].lp ? `destroy ${name(s, a)}; both players take ${originalAtk(s, a)} (its original ATK), you first` : null;
+      case 'ring-of-destruction': return aAtk <= s.players[opp].lp ? `destroy ${name(s, a)}; you take ${originalAtk(s, a)} (its original ATK), then they take the damage you took` : null;
       case 'roar-activate': return atk.target && s.cards[atk.target]?.controller === user ? 'Primite Roar: your declared Normal Monsters and "Primite" monsters survive the battle' : null;
       case 'zeus-wipe': return 'send every other card on the field to the GY';
     }
@@ -143,10 +143,11 @@ export function relevance(s: GameState, m: LegalMove, user: PlayerId = 0, know?:
     case 'droll': return 'they added from the Deck: no more adds from the Deck this turn';
     case 'fuwalos': case 'purulia': case 'meowls': return s.phase === 'main1' ? 'your Mulcharmy, before they start Summoning' : null;
     case 'ring-of-destruction': {
-      const t = faceUpMonsters(s, opp).filter((x) => originalAtk(s, x.uid) <= s.players[opp].lp).sort((x, y) => originalAtk(s, y.uid) - originalAtk(s, x.uid))[0];
+      // Legal target: its CURRENT ATK is at most their LP; the damage is its ORIGINAL ATK (you first, then them).
+      const t = faceUpMonsters(s, opp).filter((x) => currentAtk(s, x.uid) <= s.players[opp].lp).sort((x, y) => originalAtk(s, y.uid) - originalAtk(s, x.uid))[0];
       if (!t) return null;
       const d = originalAtk(s, t.uid);
-      return d >= s.players[opp].lp && d < s.players[user].lp ? `destroy ${name(s, t.uid)} and burn both players ${d}: lethal for them` : bosses.includes(t.uid) ? `destroy ${name(s, t.uid)} (both players take ${d}, you first)` : null;
+      return d >= s.players[opp].lp && d < s.players[user].lp ? `destroy ${name(s, t.uid)}: you take ${d}, then they take ${d}: lethal for them` : bosses.includes(t.uid) ? `destroy ${name(s, t.uid)} (you take ${d}, then they take the same)` : null;
     }
     case 'drillbeam-activate': return bosses.length ? `negate and banish ${name(s, bosses[0])} (their boss)` : null;
     case 'book-of-moon': return bosses.length && (s.phase === 'battle' || s.phase === 'main1') ? `flip ${name(s, bosses[0])} face-down before it attacks` : null;

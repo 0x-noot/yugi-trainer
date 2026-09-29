@@ -11,7 +11,7 @@ import { baselineAI, runAI } from '../ai';
 import { getEffect, NeedDecision } from '../effects/types';
 import type { GameState } from '../types';
 import type { Check } from './index';
-import { start, play, playHold, pass, opp, canPlay, fieldNames, gyNames, handNames, expectEq, expectTrue, expectFalse, expectContains, expectNotContains, expectMatch, CheckError, resolvePick, type Pick } from './harness';
+import { start, play, playHold, opp, canPlay, fieldNames, gyNames, handNames, expectEq, expectTrue, expectFalse, expectContains, expectNotContains, expectMatch, CheckError, resolvePick, type Pick } from './harness';
 
 const OPP_DECK = { main: ['gemini-elf', 'gemini-elf', 'kewl-tune-cue', 'kewl-tune-mix', 'opticlops', 'solemn-warning'] };
 const G = 'Engine';
@@ -133,16 +133,23 @@ export const engineChecks: Check[] = [
     p = play(p, 'Daigusto Emeral:', /non-Effect/, 'Gemini Elf', /Main Monster Zone/, 'Attack Position');
     expectTrue(canPlay(p, 'Daigusto Emeral:'), 'the second copy can still use it');
   } },
-  { id: 'mandatory-trigger', group: `${G}: Triggers`, name: 'A mandatory trigger cannot be declined (Bagooska must detach in your Standby Phase)', run: () => {
-    const s = scenario({ turn: 2, turnPlayer: 1, me: { field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', materials: ['gemini-elf'] }] }, opp: { fillDeck: OPP_DECK } });
-    let p = start(s);
+  { id: 'bagooska-upkeep', group: `${G}: Triggers`, name: 'Bagooska\'s Standby Phase detach is upkeep, not an effect: no Chain, not optional, and its own Defense lock does not negate it (Konami OCG database, 2021-04-28)', run: () => {
+    const s = scenario({ turn: 2, turnPlayer: 1, me: { field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', materials: ['gemini-elf'], position: 'defense' }] }, opp: { fillDeck: OPP_DECK } });
+    const p = start(s);
     expectEq(p.s.turn, 3, 'your turn');
-    expectEq(p.s.window?.kind, 'trigger');
-    let threw = false;
-    try { pass(p); } catch { threw = true; }
-    expectTrue(threw, 'cannot decline');
-    p = play(p, 'Number 41: Bagooska the Terribly Tired Tapir: Your Standby Phase');
-    expectEq(p.s.cards[fieldUid(p.s, 0, 'number-41-bagooska-the-terribly-tired-tapir')].materials.length, 0);
+    const b = p.s.cards[fieldUid(p.s, 0, 'number-41-bagooska-the-terribly-tired-tapir')];
+    expectEq(b.materials.length, 0, 'the material was detached even in Defense Position');
+    expectEq(b.position, 'defense');
+    expectContains(gyNames(p.s, 0), 'Gemini Elf');
+    expectFalse(p.s.events.some((ev) => ev.t === 'negate'), 'nothing was negated');
+    expectFalse(legalMoves(p.s, 0).some((m) => m.label.includes('Standby Phase: detach')), 'no activation to make or chain to');
+  } },
+  { id: 'bagooska-upkeep-destroy', group: `${G}: Triggers`, name: 'Bagooska with no material left is destroyed in your Standby Phase', run: () => {
+    const s = scenario({ turn: 2, turnPlayer: 1, me: { field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', materials: [], position: 'defense' }] }, opp: { fillDeck: OPP_DECK } });
+    const p = start(s);
+    expectEq(p.s.turn, 3, 'your turn');
+    expectEq(fieldNames(p.s, 0), [], 'destroyed');
+    expectContains(gyNames(p.s, 0), 'Number 41: Bagooska the Terribly Tired Tapir');
   } },
   { id: 'damage-step-trigger', group: `${G}: Triggers`, name: 'Start of the Damage Step triggers (Prohibited Power Patron Portal Terminus banishes the monster a Power Patron battles)', run: () => {
     let p = start(scenario({ turn: 3, phase: 'battle', me: { field: [{ id: 'elfnote-power-patron' }], gy: ['prohibited-power-patron-portal-terminus'] }, opp: { field: [{ id: 'gil-garth' }], fillDeck: OPP_DECK } }));

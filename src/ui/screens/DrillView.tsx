@@ -21,8 +21,11 @@ export function useDrill(d: EngineDrill) {
   const answer = useCallback((v: unknown) => { const next = drillAnswer(ref.current, v, d); if (next.lastError) setIllegal((n) => n + 1); commit(next); }, [d]);
   const cancel = useCallback(() => commit({ ...ref.current, pending: null, lastError: null }), []);
   const undo = useCallback(() => setHistory((h) => { if (!h.length) return h; const prev = h[h.length - 1]; commit(prev); return h.slice(0, -1); }), []);
-  const reset = useCallback((s?: GameState) => { commit(s ?? startDrill(d)); setHistory([]); setIllegal(0); }, [d]);
-  return { state, move, answer, cancel, undo, reset, illegal, canUndo: history.length > 0, startTurn: init.current.turn };
+  // The position the learner starts from (updated on reset): some drills open in a state that already looks
+  // "finished" (their Summon happened, you hold priority in an open window), so grading waits for the learner to act.
+  const start = useRef<GameState>(init.current);
+  const reset = useCallback((s?: GameState) => { const n = s ?? startDrill(d); start.current = n; commit(n); setHistory([]); setIllegal(0); }, [d]);
+  return { state, move, answer, cancel, undo, reset, illegal, canUndo: history.length > 0, startTurn: init.current.turn, atStart: state === start.current };
 }
 
 export const gradeTone = (g: Grade) => (g === 'optimal' ? 'text-emerald-300' : g === 'reasonable' ? 'text-sky-300' : g === 'suboptimal' ? 'text-amber-300' : 'text-rose-300');
@@ -42,7 +45,7 @@ export function DrillView(props: { drill: EngineDrill; guided?: boolean; onFinis
   const [result, setResult] = useState<DrillResult | null>(null);
   const [solutionShown, setSolutionShown] = useState(false);
   const [guidedOn, setGuidedOn] = useState(props.guided ?? false);
-  const complete = finished || drillComplete(g.state, d, g.startTurn);
+  const complete = finished || (!g.atStart && drillComplete(g.state, d, g.startTurn));
   useEffect(() => {
     if (!complete || result || solutionShown) return;
     const r = gradeDrill(g.state, d);

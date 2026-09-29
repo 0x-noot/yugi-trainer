@@ -99,7 +99,7 @@ const SEEDS: Puzzle[] = [
     policy: [doMove('bp', 'Go to Battle Phase')],
     prompt: 'They have 1800 LP and Gil Garth (1800 ATK). You have 8000 LP. Their Battle Phase starts.', goalText: 'Win the Duel.',
     goal: won, par: 1, solution: [{ label: 'Ring of Destruction (Set)', picks: ['Gil Garth'] }],
-    explanation: 'Ring of Destruction: during your opponent\'s turn, destroy a monster whose ATK is at most their LP; both players take its original ATK. With more LP, you win.' }),
+    explanation: 'Ring of Destruction: during your opponent\'s turn, destroy a monster whose ATK is at most their LP; you take damage equal to its original ATK, then they take damage equal to the damage you took. With more LP, you win.' }),
   // ------------------------------------------------------------------------------------------ Targeted removal
   IN({ id: 'seed-drillbeam', title: 'Drillbeam targets', category: 'board-breaking', book: 'Targeted Removal', stars: 1, rating: 750, skills: ['drillbeam'], tags: ['Primite', 'Primite Drillbeam', 'seed'], seconds: 30,
     scenario: { turn: 3, me: { hand: ['primite-drillbeam'], field: [{ id: 'gil-garth' }] }, opp: { field: [{ id: 'black-luster-soldier-soldier-of-light-and-darkness', summonKind: 'ritual', special: true }], fillDeck: FILL } },

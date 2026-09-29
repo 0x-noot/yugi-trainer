@@ -2,7 +2,7 @@
 
 Everything a Stage 2/3/4 agent needs to build on the engine without editing shared files. Contract: `docs/PRIMITE_PLAN.md`.
 Engine scope and judge calls: `RULES_SCOPE.md`. Per-card status: `docs/DECKLIST.md` and the Library (`#/library`).
-History: V3 (Odion) is preserved in git (tag `odion-v3`); this file replaces its Odion specifics.
+History: V3 (the previous deck) is preserved in git (see the README); this file replaces its V3 specifics.
 
 `yarn typecheck`, `yarn test` (201 rule checks + puzzle/curriculum tests + a random-play fuzz) and `yarn build` pass.
 
@@ -19,7 +19,7 @@ History: V3 (Odion) is preserved in git (tag `odion-v3`); this file replaces its
 | Card ids | kebab-case slug of the name: `odd-eyes-arc-pendulum-dragon`, `primite-lordly-lode`, `sp-little-knight`, `ip-masquerena`, `dd-crow`, `raiders-knight` … |
 | `CardData` extras | `materials`, `mentions`, `trapMonster` (+ `notTrap` set at run time for Paleozoic), `banStatus` (2026-09-21), `decks` (`primite`, `owned`, `M1`..`M8`, `M3-alt`…, `staple`, `token`), `abilities`, `monsterKind` includes `synchro`/`ritual`/`token`; `textSource` `S14` (legal pool) or `S14-dump` (full dump) |
 | Helpers | `getCard`, `hasCard`, `findCardByName`, `inArchetype(name, 'Primite')`, `mentions(card, …)`, `limitOf`, `isExtraDeckCard` (`src/cards/index.ts`) |
-| Decks | `src/cards/decks.ts`: `DEFAULT_DECK` = `PRIMITE_TRAPS_DECK`; `COLLECTION` (card id → copies owned), `ownedCount(id)`, `overOwned(list)` (cards a list uses more copies of than owned, Main+Extra+Side); `META_DECKS` (`id` M1..M8, `name`, `share`, `weight`, `fidelity`, `deck`, `representativeList`), `metaDeck(id)`. `ODION_DECK` / `ODION_UPGRADES` are gone |
+| Decks | `src/cards/decks.ts`: `DEFAULT_DECK` = `PRIMITE_TRAPS_DECK`; `COLLECTION` (card id → copies owned), `ownedCount(id)`, `overOwned(list)` (cards a list uses more copies of than owned, Main+Extra+Side); `META_DECKS` (`id` M1..M8, `name`, `share`, `weight`, `fidelity`, `deck`, `representativeList`), `metaDeck(id)`. The V3 deck constants are gone |
 | Library content | `src/cards/content.ts`: ROLE / WANTS / ENABLES / MISTAKE / IF INTERRUPTED / COMBOS for every Primite Traps card |
 | Engine support | each card module declares it with `setSupport(id, 'full' \| 'partial' \| 'data-only', notes)`; read it with `cardSupport(id)` (`src/engine/effects/registry.ts`). Owned cards outside the deck are `data-only` unless a module implements them |
 
@@ -209,10 +209,8 @@ Checks: `src/engine/checks/primite.ts` (28, per card), `rulings.ts` (24: the PRI
 - `forbidTribute` + `tributeForbidden` / `cannotTribute` (Mask of Restrict), `addTimedMod`, `registerStateHook`,
   `RestrictionDef.forbidAttack`, `forbidSummon(…, from)` (Summons "except from the GY"), `trapMonster.notTrap`,
   `CardInstance.lastSummonKind`, `link.data.remainOnField`, `changeToFaceDown`, `declareName`.
-- Removed with Odion: Songs of the Dominators' hand/GY lock (`flags.handGYBanishedLockUntilTurn`), Inspector Boarder,
-  Temple / Treasures / Apophis / Beryl / Anubis / Serket / Verdict modules, Link Spider, PSY-Framelord Lambda,
-  Silhouhatte Rabbit, Evolzar Lars, Ancient Fairy Life Dragon, Retaliating "C", PSY-Framegear Gamma/Delta, PSY-Frame
-  Driver, Anti-Spell Fragrance, Dominus Spiral (and their card data). Kept as generic primitives: Trap Monsters,
+- Removed with the V3 deck: its player-deck module folder, its hand/GY lock flag (`flags.handGYBanishedLockUntilTurn`),
+  its per-player activation counter, its Extra Deck and Side Deck cards that no opponent plays, and their card data. Kept as generic primitives: Trap Monsters,
   name changes, attribute locks (Dominus Purge/Impulse/Spark moved to `generic/dominus.ts`: M1/M5/M6 play them),
   set-turn permissions, activation counters, Summon negation, Counter Traps.
 - Staples verified against the official text; one fix: Mulcharmy's "You can only activate 1 other Mulcharmy monster
@@ -231,9 +229,8 @@ Checks: `src/engine/checks/primite.ts` (28, per card), `rulings.ts` (24: the PRI
 - Immunities go in `registerContinuous({ unaffected })`; Primite effects call `canAffect`, Drillbeam and Eldlich pass
   `targets: true`, Torrential / Dark Hole / Storming Mirror Force / Bottomless do not target.
 - Tribute costs: check `cannotTribute(s, p)` in `condition` (Mask of Restrict), or the AI's move is refused.
-- The AIs still carry Odion-era knowledge (threat tables keyed on Odion card/effect ids, `sidePlan('odion')`, "Odion
-  answers" in lines): replace it per PRIMITE_PLAN §3. Checks that depended on that knowledge were rewritten or removed
-  (see §8).
+- (Stage 1 note, since done in Stage 2) The AIs still carried V3-era knowledge (threat tables keyed on V3 card/effect
+  ids, the V3 side-plan id, V3 answers in lines): replaced per PRIMITE_PLAN §3 (`src/opponents/primite.ts`).
 - Already implemented generically (do NOT re-register): Ash Blossom, Effect Veiler, Infinite Impermanence, Droll & Lock
   Bird, Nibiru, Mulcharmy Fuwalos/Purulia/Meowls, Ghost Ogre, Ghost Belle, D.D. Crow, Bystial Magnamhut/Druiswurm,
   Artifact Lancea, Called by the Grave, Crossout Designator, Triple Tactics Talent/Thrust, Pot of Prosperity/Extravagance/
@@ -244,44 +241,33 @@ Checks: `src/engine/checks/primite.ts` (28, per card), `rulings.ts` (24: the PRI
   I:P Masquerena, Cross-Sheep, Number 41 Bagooska, Number 60 Dugares, Super Starslayer TY-PHON, Time Thief Redoer,
   The Winged Dragon of Ra - Sphere Mode (partial), plus the Primite Traps modules (`effects/primite`).
 
-## 8. Placeholders left for Stage 2 / 3 (minimal changes made only to keep typecheck, tests and build green)
-- **Gotcha Gym** (`src/puzzles/gotcha.ts`): specs whose board/options use cards no longer in the pool are gated out
-  automatically (`DROPPED_SPECS`, reason "Pending rewrite …") — today that is all 48 specs. Curriculum B rewrites
-  `src/content/gotchaSpecs.ts`. `src/puzzles/gotcha.ts` also had one Super Polymerization drill switched from Divine
-  Serpent Apophis to Odd-Eyes Arc Pendulum Dragon (placeholder).
-- **Curated warm-ups** (`src/puzzles/curated.ts`): the 4 seeds are Primite Traps placeholders (`seed-starter`,
-  `seed-bottomless`, `seed-cylinder`, `seed-lethal`); `curated.test.ts` expects ≥ 4 puzzles (restore ≥ 30 after the Gym).
-- **Judge Trainer respond drills** (`src/judge/respond.ts`): drills whose board or candidates use removed cards become
-  text-only automatically (`RESPOND_TEXT_ONLY`, "Pending rewrite …") — today all 25. One drill's Super Polymerization "your" monster was
-  switched to Gil Garth. The Judge bank itself (`src/content/judgeBank.ts`) is unchanged (Odion questions).
-- **Table drills** (`src/tutorials/tableDrills.ts`): Ground School / Academy tables using removed cards get no drill
-  (`TABLE_PENDING`) — today all 15 (Ground School examples included); the test accepts pending tables. `src/content/odionAcademy.ts` / `groundSchool.ts` unchanged.
-- **Core Lines Lab** (`src/tutorials/coreLines.ts`): still the three Odion lines (they cannot run); `coreLines.test.ts`
-  is `describe.skip` until Curriculum A writes the Primite lines (a)/(b)/(c).
-- **Matchup Lab practice** (`src/tutorials/matchupPractice.ts`): the 3 "your setup" boards are Primite placeholders
-  (`traps`, `second`, `bagooska`); the matchup content (`src/content/matchups.ts`) is unchanged, so the suggested side
-  plans (`src/duel/sides.ts`) may be empty — `match.test.ts` no longer requires ≥ 1 card in.
-- **Checkride** (`src/progression/checkride.test.ts`): the "3 engine gotcha puzzles" test is `it.skip` (no Gym puzzles yet).
-- **Opponent tests** (`src/opponents/lite/lite.test.ts`): the Inspector Boarder (M4) and Verdict of Anubis (M5) tests
-  are `it.skip`; the Murakumo / Super Polymerization / Magical Meltdown tests use Primite cards (Lode, Solemn Judgment).
-  AI code in `src/opponents/**` was not changed (no build break needed a stub).
-- **UI** (`src/ui/components/duel/info.ts`): the Songs of the Dominators restriction line was removed (its flag no
-  longer exists); `duelUi.test.ts` uses Gemini Elf / Gil Garth / Lordly Lode. The rest of the UI still names Odion cards
-  (Home, Welcome, Widgets, puzzleArt, Academy…): Stage 3.
-- **Duel tests** (`src/duel/duel.test.ts`): the coach test's Set Apophis became a Set Torrential Tribute.
-- `src/puzzles/board.ts` still names its deck-fill helper `odionMainFor` (it uses `DEFAULT_DECK`, i.e. Primite Traps).
-- `vite.config.ts`: `workbox.maximumFileSizeToCacheInBytes` raised to 4 MiB (the card data grew to 473 cards), manifest
+## 8. Placeholders left for Stage 2 / 3 (status after V4 Stage 4: all closed)
+Stage 1 left placeholders so typecheck, tests and build stayed green while the content was rewritten. Their status now:
+- **Gotcha Gym** (`src/puzzles/gotcha.ts`): Curriculum B rewrote `src/content/gotchaSpecs.ts` for Primite Traps;
+  `DROPPED_SPECS` is empty (every spec is on the table or an engine-verified decision).
+- **Curated warm-ups** (`src/puzzles/curated.ts`): the Primite seeds plus every Gym puzzle (`CURATED`).
+- **Judge Trainer respond drills** (`src/judge/respond.ts`): rewritten; `RESPOND_TEXT_ONLY` is empty (every "can I
+  respond?" drill's answer key is proven on the engine).
+- **Table drills** (`src/tutorials/tableDrills.ts`): Ground School and Deck Academy tables all run (`TABLE_PENDING` empty).
+- **Core Lines Lab** (`src/tutorials/coreLines.ts`): the three Primite lines (going first: the Bagooska lock; going
+  second: Drillbeam and a Rank 7; Eldlich); `coreLines.test.ts` replays each to its end board.
+- **Matchup Lab practice** (`src/tutorials/matchupPractice.ts`): Primite setups; `src/content/matchups.ts` rewritten
+  with side plans from the Side 15.
+- **Checkride**: the "3 engine gotcha puzzles" test runs again.
+- **Opponent tests** (`src/opponents/lite/lite.test.ts`): the V3-only tests were removed or rewritten with Primite cards.
+- **UI**: every screen, label and asset names Primite Traps (Stage 3); the temporary theme aliases (`lapis` / `gold`)
+  were removed in Stage 4.
+- `src/puzzles/board.ts`: the deck-fill helper was renamed with the rest of the V3 names.
+- `vite.config.ts`: `workbox.maximumFileSizeToCacheInBytes` 4 MiB (the card data has 473 cards); the manifest
   description says Primite Traps.
-- Persisted V3 data: a saved deck with unknown card ids falls back to the default (Primite Traps) list; unknown ids
-  anywhere else must be handled by Stage 3.
+- Persisted V3 data: a saved deck with unknown card ids falls back to Primite Traps; unknown badge / card ids in saved
+  progress are ignored; avatars that no longer exist fall back to Dark Magician.
+- **Stage 4 engine additions**: `registerMaintenance` (effects/registry.ts) for Standby Phase upkeep that is not an
+  effect (Bagooska); the `negate` event with `atResolution: true` for negations applied as a Chain Link resolves;
+  Mask of Restrict also refuses Tributes from the Deck.
 
 ## 9. Known gaps
-- **Card images for the new cards are not downloaded yet**: 237 cards (≈470 files, ≈85 MB) — run
-  `node scripts/fetch-card-images.mjs` once the user approves the download. Images of 25 cards no longer in the data were
-  pruned (they remain in git history).
-- AI heuristics that answered Odion (`src/opponents/**`) now face Primite Traps without knowing its cards (Stage 2).
-- The Gotcha Gym, Judge bank, Academy, Core Lines and Matchups content is still Odion's (Stage 2).
 - Pendulum Summoning is not simulated; Odd-Eyes Rebellion Dragon's Xyz-material wipe is implemented but unreachable in
   this deck (no rank-up into it).
-- A Tribute cost under Mask of Restrict is refused only when the cost is paid (opponent effects do not check it in
-  their `condition` yet).
+- Lite opponents (M4–M8) do not enforce their player-level Summon locks in the engine (their AIs respect them).
+- See `RULES_SCOPE.md` §4–5 for judge calls and simplifications.

@@ -441,7 +441,7 @@ export const GOTCHA_ENGINE: Record<string, Eng> = {
     script: [moveStep('bp', 'Go to Battle Phase')],
     task: 'You hold priority at the start of their Battle Phase. Act on the table (or pass).',
     match: { a: (h) => won(h.s) },
-    fallback: { grade: 'suboptimal', why: 'Ring of Destruction on Diabellstar: 2500 to both players ends the Duel in your favor.' },
+    fallback: { grade: 'suboptimal', why: 'Ring of Destruction on Diabellstar: you take 2500, then they take 2500, which ends the Duel in your favor.' },
     solution: [{ move: 'Ring of Destruction (Set)', picks: ['Diabellstar the Black Witch'] }],
   },
 };

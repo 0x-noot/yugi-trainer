@@ -6,7 +6,7 @@ import '../effects';
 import { scenario, fieldUid, findUid } from '../scenario';
 import { canActivate } from '../commands';
 import { getEffect } from '../effects/types';
-import { faceUpExtraCount, isTrapNow, spellTrapsControlled, currentAtk } from '../state';
+import { faceUpExtraCount, isTrapNow, spellTrapsControlled, currentAtk, toGY } from '../state';
 import { isUnaffected } from '../continuous';
 import type { GameState } from '../types';
 import type { Check } from './index';
@@ -230,6 +230,14 @@ export const rulingChecks: Check[] = [
     expectEq(canActivate(s2, findUid(s2, 1, 'hand', 'light-and-darkness-ritual'), getEffect('m1-ladr-ritual'), 1), null, 'without Mask it is legal');
     const s3 = scenario({ turn: 2, turnPlayer: 1, me: { spells: [{ id: 'mask-of-restrict' }] }, opp: { hand, gy: ['gil-garth', 'opticlops'], fillDeck: OPP } });
     expectEq(canActivate(s3, findUid(s3, 1, 'hand', 'light-and-darkness-ritual'), getEffect('m1-ladr-ritual'), 1), null, 'judge call: banishing Levels 4 + 4 from the GY is still allowed');
+  } },
+  { id: 'ruling-mask-deck-tribute', group: `${G}: Mask of Restrict`, name: 'Mask of Restrict: a Tribute from the Deck (Mitsurugi-style Ritual) is refused too; sending from the Deck without Tributing is not', run: () => {
+    const s = scenario({ turn: 3, me: { spells: [{ id: 'mask-of-restrict' }] }, opp: { fillDeck: OPP } });
+    const u = s.players[1].deck[0];
+    s.resolvingLink = 1;
+    expectEq(toGY(s, u, { asMaterial: 'ritual', byPlayer: 1 }), 'none', 'Ritual Tribute from the Deck refused');
+    expectEq(s.cards[u].loc.zone, 'deck');
+    expectEq(toGY(s, u, { byPlayer: 1 }), 'gy', 'a plain send is not a Tribute');
   } },
   // ------------------------------------------------------------------ Triple Tactics Talent / Nibiru
   { id: 'ruling-ttt', group: `${G}: Triple Tactics Talent`, name: 'Triple Tactics Talent needs your opponent to have activated a monster effect during YOUR Main Phase this turn (Ash on your Lode counts)', run: () => {

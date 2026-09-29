@@ -238,10 +238,8 @@ Chain / response window); icon-only buttons have `aria-label`; card buttons are 
 Escape; LP changes are announced (`aria-live`); contrast per §2; motion per §2 (Settings + OS).
 
 ## 9. Legacy
-The V3 temple names are gone from `src/ui`. Two aliases remain **only** so `src/duel` and `src/locals` keep rendering
-until they switch (then delete them): the Tailwind scales `lapis` (= `arcane`) and `gold` (= `ore`) in
-`tailwind.config.js`, the CSS variables `--lapis-*` / `--gold-*` and the classes `.chip-lapis`, `.chip-gold`,
-`.btn-gold` in `index.css`. New code uses `arcane`, `ore`, `crystal`, `rival`.
+The V3 temple names and their temporary aliases (`lapis` / `gold` scales, `--lapis-*` / `--gold-*` variables,
+`.chip-lapis` / `.chip-gold` / `.btn-gold`) were removed in V4 Stage 4. Use `arcane`, `ore`, `crystal`, `rival`.
 
 ## 10. Stage 4 additions
 - `ArtTile({ selected })` — a choice tile (arcane ring + check badge, `aria-pressed`); the Duel Mode opponent picker uses it.

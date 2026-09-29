@@ -21,7 +21,7 @@ export const DECK_POWER: Record<string, number> = { M1: 45, M2: 40, M3: 40, M4: 
  * The M4–M8 opponents are Lite (simplified effects), which flatters these numbers; a careful human pilot does somewhat
  * better than the autopilot. Either way this is a casual deck: it loses most games to the top decks.
  */
-export const PRIMITE_GAME_WIN: Record<string, number> = { M1: 0.02, M2: 0.06, M3: 0.06, M4: 0.36, M5: 0.22, M6: 0.28, M7: 0.32, M8: 0.08 };
+export const PRIMITE_GAME_WIN: Record<string, number> = { M1: 0.02, M2: 0.06, M3: 0.08, M4: 0.36, M5: 0.18, M6: 0.28, M7: 0.2, M8: 0.06 };
 /** The rating-scale edge of Primite Traps vs this deck (negative = you are the underdog). */
 export function primiteEdge(deck: string): number {
   const p = Math.min(0.95, Math.max(0.02, PRIMITE_GAME_WIN[deck] ?? 0.15));

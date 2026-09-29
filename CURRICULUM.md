@@ -1,8 +1,12 @@
-# Curriculum (V3: Odion Flight School)
+# Curriculum (V4: Primite Traps)
 
-Goal: take one returning player (last played ~2006, pre-Synchro) from zero to locals-ready with Primite Odion
-(docs/ODION_PLAN.md §1). The words live in `src/content/` (pure data, see docs/content/CONTENT_NOTES.md); this
-document describes how they are taught. Everything that happens "on the table" runs on the real rules engine.
+Goal: take one returning player (last played ~2006, pre-Synchro) from zero to playing a locals with **Primite Traps**
+(docs/PRIMITE_PLAN.md §1). The deck is a casual homebrew built from the player's own cards, and the curriculum says so.
+It teaches the deck as a stepping stone: how modern Yu-Gi-Oh! works, how to stop the meta's key plays, and how to close
+a game. It does not promise a winning record.
+
+The words live in `src/content/` as pure data (see docs/content/CONTENT_NOTES.md). This document describes how they are
+taught. Everything that happens "on the table" runs on the real rules engine.
 
 Learning loop: understanding → recognition → execution → adaptation → independent play.
 Assistance fades: watch me → do it with me → objectives → checkpoints → no hints → opponent interruptions → locals.
@@ -11,148 +15,233 @@ Assistance fades: watch me → do it with me → objectives → checkpoints → 
 
 | # | Step | Route | Done when |
 |---|---|---|---|
-| 0 | Orientation (Welcome) | `#/welcome` | the 7 orientation pages (or skipped) → "Wings" |
+| 0 | Orientation (Welcome) | `#/welcome` | the orientation pages (or skipped) → "Wings" |
 | 1 | Returner Ground School | `#/lesson?id=gs-…` | all 16 modules complete |
-| 2 | Odion Academy | `#/lesson?id=oa-…` | all 13 stages complete |
-| 3 | Core Lines Lab (+ Opening Hand Lab) | `#/combo?line=…&level=…`, `#/hands` | each line cleared at level 3+ |
+| 2 | Deck Academy | `#/lesson?id=da-…` | all 12 stages complete |
+| 3 | Core Lines Lab (+ Opening Hand Lab) | `#/combo?line=first\|second\|eldlich&level=…`, `#/hands` | each line cleared at level 3+ |
 | 4 | Gotcha Gym | `#/gym`, `#/daily`, `#/puzzle` | 20 gotcha puzzles solved |
 | 5 | Judge Trainer | `#/judge` | 60 answers at ≥ 75 % |
 | 6 | Matchup Lab | `#/matchups` | M1–M8 studied, at least one Full deck practiced |
 | 7 | Duel & Locals | `#/duel`, `#/locals` | 3 duels finished (any mode) and 1 Locals event played to the end |
-| 8 | Checkride | `#/checkride` | rules quiz + 3 gotchas + Bo3 vs M1 → **Locals-ready** badge |
+| 8 | Checkride | `#/checkride` | rules quiz + 3 gotchas + a Bo3 won vs M1 → **Locals-ready** badge |
 
-`src/progression/path.ts` computes the plan from the saved progress; Home shows it and "Continue" opens the first
+`src/progression/path.ts` computes the plan from the saved progress. Home shows it, and "Continue" opens the first
 unfinished step. Progress lives in the main store (`progress.curriculum`, `progress.judge`; types in
 `src/progression/curriculum.ts`), so profiles and export/import cover it.
 
-## 1. Returner Ground School — 16 modules, 38 checks, 6 tables
+The orientation ends with the **first-action widget**, a real engine table. You activate Primite Lordly Lode, add
+Primite Drillbeam, then declare Gil Garth and Special Summon it from the Deck in Defense Position. Every prompt answer
+is highlighted.
 
-The modern turn · the Extra Deck summons (Synchro/Xyz/Link/Pendulum, which ones Odion uses) · Master Rule zones / EMZ ·
-hand traps · once per turn · PSCT ×2 · chains and Spell Speed · summons that start no chain · costs vs effects · "When"
-vs "If" · activation vs effect negation · targeting · continuous vs activated · the Damage Step · Bo3 procedure.
+## 1. Returner Ground School: 16 modules, 38 checks, 5 tables
 
-Each module (`src/tutorials/lessons.ts` → `LessonView`): short explainers with the cards shown and sources, 1–3 check
-questions (single or multi answer, per-option explanation, judge-call readings), and — for 6 modules — a table
-exercise. A lesson completes when every check was answered correctly once and every table was passed.
+The modules cover:
+- The modern turn.
+- The Extra Deck summons: Synchro, Xyz, Link, Pendulum, and which ones Primite Traps uses.
+- Master Rule zones and the Extra Monster Zone.
+- Hand traps, once per turn, and PSCT (two modules).
+- Chains and Spell Speed, and summons that start no Chain.
+- Costs vs effects, and "When" vs "If".
+- Activation vs effect negation.
+- Targeting.
+- Continuous vs activated effects.
+- The Damage Step.
+- The Bo3 procedure.
 
-## 2. Odion Academy — 13 stages, 31 checks, 9 tables, 48 card entries
+The Ground School is deck-agnostic. Its examples use Primite Traps or generic cards, so a second pilot with no TCG
+background can take it too.
 
-Meet the deck · the Temple board · the Apophis traps · Primite · turn 1 · going second · the Dominus rules ·
-Solemn Warning · Verdict of Anubis · Divine Serpent Apophis · Inspector Boarder · the Extra Deck · siding.
-Each stage lists its cards (tap to read), explainers, checks and tables. The Library's card pages
-(`#/library?id=…`) show each Odion card's ROLE / WHAT IT WANTS / WHAT IT ENABLES / WHEN TO USE IT / COMMON MISTAKE /
-IF INTERRUPTED / beginner text / rules notes / judge call / sources from the Academy entries
-(`src/tutorials/cardEntries.ts`).
+Each module (`src/tutorials/lessons.ts` → `LessonView`) has:
+- Short explainers with the cards shown and their sources.
+- 1–3 check questions: single or multi answer, an explanation per option, and both readings for judge calls.
+- For 5 modules, a table exercise.
+
+A lesson completes when every check has been answered correctly once and every table has been passed.
+
+## 2. Deck Academy: 12 stages, 35 checks, 6 tables, 52 card entries
+
+1. **Meet the deck.** The 70 cards, their roles, and what this deck is: a casual homebrew.
+2. **Normal Monsters and why they matter.** Primite needs them, and with no effects, negation can't touch them.
+3. **The Primite engine.** Lordly Lode's search, its declare-a-name Summon and its +300 per different Normal Monster name in your GY; Roar; Drillbeam.
+4. **The Pendulum rule.** Arc Pendulum goes face-up to the Extra Deck, not the GY, when it would be sent there from the field. Detached Xyz Material goes to the GY.
+5. **The Lordly Lode restriction.** Only you are restricted, only activated effects of Special Summoned monsters on the field, and continuous effects still work.
+6. **Set traps and their timing.** "When Summoned" (Torrential, Bottomless; never after a negated Summon) vs "when an attack is declared" (Storming Mirror Force, Magic Cylinder) vs "during your opponent's turn" (Ring of Destruction).
+7. **Eldlich's loop.** It sends, it doesn't destroy. It returns as a 3500 that can't be destroyed by effects.
+8. **The Bagooska lock.** Defense Position only. It negates activated effects of monsters that were in Defense Position, yours included. Its Standby Phase detach is upkeep, not an effect, so the lock doesn't stop it: two materials means two more of your turns.
+9. **The Extra Deck toolbox.** Rank 7s, Rank 4s, Raider's Knight → Arc Rebellion, and AA-ZEUS (after any Xyz Monster battled).
+10. **Hand traps and when to hold them.**
+11. **Your two core turns.**
+12. **The Side Deck.**
+
+Each stage lists its cards (tap to read), explainers, checks and tables. The Library's card pages (`#/library?id=…`)
+show each deck card's Academy entry (`src/tutorials/cardEntries.ts`):
+- ROLE, WHAT IT WANTS, WHAT IT ENABLES, WHEN TO USE IT, COMMON MISTAKE, IF INTERRUPTED
+- beginner text, rules notes, judge call, sources
 
 ## Table exercises (Ground School + Academy)
 
 `src/tutorials/tableDrills.ts` turns each content `TableScenario` into an **engine drill** (`src/puzzles/drill.ts`):
 
-- The board is the content `BoardSpec` built through the engine's `scenario()` (`src/puzzles/board.ts`).
-- The opponent's declared action is put on the table exactly as the rules have it: a real Chain Link with the right
-  card, location, Spell Speed, "card activation vs effect", "monster effect vs Spell/Trap effect" and tags
-  (`src/puzzles/actions.ts`, `oppActions.ts`), or a Summon waiting in the Summon-negation window. So Ash, Dominus,
-  Solemn Warning, Verdict, Songs, Impermanence, Divine Serpent's trigger and Inspector Boarder all answer by the rules;
-  illegal answers are simply not offered.
-- The learner plays on the real table (guided steps shown the first time). The grade comes from the engine outcome:
-  each content `expected[i]` has a predicate over the resulting state and event log.
-- 14 of 15 tables are interactive. `gs-battle-table` (Serpent in the Battle Step) is answered as a decision on the
-  real board until the engine replays a direct attack when a monster appears (docs/ENGINE_REQUESTS.md); it turns
-  interactive by itself (a probe detects the fix). `gs-tgt-table` is gated the same way on the M1 module's Black Chaos /
-  Magician of Dark Chaos protections (now present: interactive).
+- The board is the content `BoardSpec`, built through the engine's `scenario()` (`src/puzzles/board.ts`).
+- The opponent's action is put on the table exactly as the rules have it (`src/puzzles/actions.ts`, `oppActions.ts`).
+  It is either a real Chain Link, or a Summon waiting in the Summon-negation window. A Chain Link has the right card,
+  location, Spell Speed, "card activation vs effect", "monster effect vs Spell/Trap effect" and tags. So Ash, Imperm,
+  Droll, Bottomless and Torrential all answer by the rules, and illegal answers are simply not offered.
+- The learner plays on the real table, with guided steps the first time. The grade comes from the engine outcome: each
+  content `expected[i]` has a predicate over the resulting state and event log. All 11 tables are interactive.
 
 ## 3. Core Lines Lab + Opening Hand Lab
 
-`src/tutorials/coreLines.ts`, screen `ComboLab` (`#/combo?line=first|serpent|second&level=1..4`):
+`src/tutorials/coreLines.ts`, screen `ComboLab` (`#/combo?line=first|second|eldlich&level=1..4`):
 
 | Line | What |
 |---|---|
-| Going first: the Temple board | Treasures → Set Apophis the Serpent → Set → search The Man with the Mark → Normal Summon → Verdict → Set Purge / Impermanence; hold Ash |
-| Their turn: the Apophis chain | let their Normal Summon happen (save Warning) → chain the Serpent to their first effect (it Sets the Swamp Deity, live this turn) → Swamp Deity negates their next monster → your turn: Divine Serpent Apophis, reload both Apophis, attack |
-| Going second | Ash their first search → Lordly Lode adds Ether Beryl → Drillbeam (reveal it) banishes Black Luster Soldier → Temple board |
+| Going first: the Bagooska lock | Lordly Lode (add Drillbeam) → Lode: declare Gil Garth, Summon it from the Deck → Normal Summon Gemini Elf → Xyz Summon Number 41: Bagooska in Defense Position → Set Drillbeam and Bottomless Trap Hole; keep Opticlops (Drillbeam's reveal) and Ash in hand |
+| Going second: Drillbeam and a Rank 7 | Lode (add Primite Roar) → Roar on your still-empty field: pay 2000, Summon an Arc Pendulum in Defense Position → Drillbeam Black Luster Soldier (no reveal: you control a Normal Monster) → Lode Summons a second Arc Pendulum → Xyz Summon Odd-Eyes Absolute Dragon in Attack Position → Normal Summon Gemini Elf → attack with both (the Arc Pendulums arrived in Defense Position and can't attack or change position this turn) |
+| Eldlich: remove, then return as a 3500 | Lode (add Drillbeam) → Eldlich from your hand sends Black Luster Soldier to the GY → Eldlich from the GY: send Lode, add Eldlich, Special Summon it with +1000 → Normal Summon Gemini Elf → Set Drillbeam and Magic Cylinder → attack |
 
-Four assistance levels (1 watch me / do it with me — every action highlighted; 2 objectives; 3 checkpoints; 4 no hints —
-goal with ≤ 1 hint and no illegal attempt). "Explain why" at every step: WHAT / WHY / RULE / IF INTERRUPTED.
-Progress through a line is read from the board, so any legal order that reaches the position counts.
+Each line runs at four assistance levels:
+1. Watch me / do it with me: every action is highlighted.
+2. Objectives.
+3. Checkpoints.
+4. No hints: reach the goal with at most 1 hint and no illegal attempt.
 
-Opening Hand Lab (`#/hands`): random 5-card hands; classify each card **Play / Set / Hold**, going first or second,
-against `src/tutorials/handClassifier.ts` (Dominus from-hand drawbacks, Songs and Impermanence from the hand,
-Quick-Play timing, Pot of Extravagance timing, five Spell & Trap Zones), then play the hand out.
+"Explain why" is available at every step: WHAT / WHY / RULE / IF INTERRUPTED. Progress through a line is read from the
+board, so any legal order that reaches the position counts.
 
-## 4. Gotcha Gym — 48 specs
+Opening Hand Lab (`#/hands`) deals random 5-card hands. You classify each card as **Play / Set / Hold**, going first or
+second, and `src/tutorials/handClassifier.ts` checks your answers. It covers:
+- The Lode → Roar order: Roar needs an empty field.
+- Hand traps to hold.
+- Traps to Set, and Infinite Impermanence from the hand.
+- Quick-Play timing.
+- Five Spell & Trap Zones.
+
+Then you play the hand out.
+
+## 4. Gotcha Gym: 35 specs + 16 warm-ups
 
 `src/puzzles/gotcha.ts` builds the Gym from `GOTCHA_SPECS`. Each engine puzzle keeps the spec's text and graded
-options (all shown in the debrief, including the ones the engine made impossible) and adds: board adjustments, the
-opponent's scripted action(s), and an engine-state predicate per reachable option.
+options. All options are shown in the debrief, including the ones the engine made impossible. Each puzzle adds board
+adjustments, the opponent's scripted action(s), and an engine-state predicate per reachable option.
 
-- **40 engine drills** — played on the table, graded by the outcome (Purge the first search 5, Impulse vs Warning 6,
-  Verdict 5, Drillbeam 5, Divine Serpent 3, Inspector Boarder 2, What to Set 4, Lethal 5, Songs 2, Hold your fire 2,
-  Protection 1). `gg-iw-05` (Magical Meltdown makes their Fusion activations un-negatable: only Dominus Impulse stops
-  "Sword") runs on the M8 Lite module's real Meltdown; `gg-verdict-04` (Super Polymerization: nothing can respond)
-  uses the engine's `noResponses` flag; `gg-purge-05` Summons the real Mech Beast Token. Three of them (`gg-drill-02`, `gg-serpent-01`, `gg-lethal-04`) are gated on the M1 module's
-  Black Chaos / Magician of Dark Chaos protections and join the Gym automatically when they are registered (they are).
-- **2 engine-verified decisions** — `gg-boarder-02` (Inspector Boarder count) and `gg-verdict-06` (Verdict vs Kewl Tune
-  Loudness War, gated on the M2 module): a question on the real board whose answer key the tests prove on the engine.
-- **3 decisions** — the between-games siding specs (`gg-side-01..03`): no table position by nature.
-- **Dropped (3)**: `gg-serpent-04` (Titaniklad's timing-limited immunity, M7 Lite); `gg-serpent-05` (Chaos Angel's
-  protection depends on its Synchro Materials, which a prepared board cannot reproduce); `gg-boarder-01` (a question
-  about the opponent's options, not a position you play). The reasons are in `DROPPED_SPECS`.
+- **32 engine drills** are played on the table and graded by the outcome. They cover hand traps (Ash the right search,
+  Imperm the right monster), summon traps (Bottomless their boss, Torrential), attack traps (Storming Mirror Force a
+  big attack, Magic Cylinder), targeted removal (Drillbeam an "unaffected unless targeted" boss, Book of Moon), the
+  Bagooska lock, "what do you Set?", holding your fire, and lethal.
+- **3 decisions**: the between-games siding specs (`gg-side-01..03`), whose answer keys are verified against the
+  matchup side plans.
+- **Dropped: none** (`DROPPED_SPECS` is empty).
 
-Plus 4 Odion Fundamentals warm-ups (the Stage 1 seeds). Books: Odion Fundamentals, Dominus, Summon Negation, Verdict of
-Anubis, Drillbeam, Divine Serpent, Inspector Boarder, Opening Hands, Hold Your Fire, Lethal, Side Decking.
+There are also 16 warm-ups: Primite Basics seeds, plus lethal and interactive puzzles such as Magic Cylinder, Lode
+buffs, and Castel or Book of Moon to clear a blocker.
 
-Kept from V2: Elo ratings per skill (the Gotcha skills) and globally, SM-2-lite spaced repetition (10 min → 1/3/7/21
-days), Daily Training (2 reviews · 2 at level · 1 harder · 1 lethal · 1 Dominus/Solemn/Verdict refresher), the mistake
-library (`gotcha-<skill>` tags), the Their Turn Lab and the Lethal Lab.
+The books are Primite Basics, Hand Traps, Summon Traps, Attack Traps, Targeted Removal, Bagooska Lock, Hold Your Fire,
+Opening Hands, Lethal and Side Decking.
 
-## 5. Judge Trainer — 142 questions (`#/judge`, `src/judge/`)
+Kept from V2:
+- Elo ratings, per skill and globally.
+- SM-2-lite spaced repetition (10 min → 1/3/7/21 days).
+- Daily Training.
+- The mistake library (`gotcha-<skill>` tags).
+- The Their Turn Lab and the Lethal Lab.
 
-117 multiple-choice rulings and 25 "can I respond?" drills over six topics (card text, chains & windows, Trap timing,
-Odion's cards, Odion vs the meta, tournament procedure), three difficulties. Sessions of 10 (mixed / quiz / drills /
-review) put due reviews first, then unseen questions, then the weakest. Every answer shows the explanation, the sources
-and — for judge calls — both readings and the practical advice. Missed questions are scheduled for review; progress is
-tracked per topic (mastered = last answer right and nothing due); answers feed the "Rules" competency rating.
+## 5. Judge Trainer: 110 questions (`#/judge`, `src/judge/`)
 
-"Can I respond?" drills show the real board with the declared action on it; for each listed card the learner answers
-"can I activate it?" and "does it stop it?", then can try any response on the real table. 24 of 25 drills' answer
-keys are proven on the engine by the tests (every `canActivate` against the legal moves, every `stopsIt` against the
-outcome), including Super Polymerization (`jb-resp-05`, nothing can respond) and the Damage Step (`jb-resp-14`, only
-the Counter Trap); 1 is text-only (`jb-resp-20`, a three-link Mitsurugi chain).
+There are 88 multiple-choice rulings and 22 "can I respond?" drills, over six topics: card text (12), Chains & windows
+(10), Trap timing (8), your deck (42), the meta (31) and tournament procedure (7). They come in three difficulties.
+
+It includes every ruling PRIMITE_PLAN §4.5 asks for:
+- the Pendulum-to-Extra-Deck rule, and that detached Xyz Material goes to the GY
+- Lode's restriction
+- Call of the Haunted linking both ways
+- Ring of Destruction: opponent's turn only; you take its original ATK, then they take the same
+- Storming Mirror Force returning Extra Deck monsters to the Extra Deck
+- Torrential / Bottomless timing
+- Book of Moon vs Flip effects
+- the Bagooska lock, and its upkeep: not an effect, not negated by its own lock (Konami OCG database)
+- Eldlich sends, it doesn't destroy
+- Paleozoic Olenoides
+- Mask of Restrict vs Ritual Summons (a judge call, with both readings)
+- Triple Tactics Talent's condition
+- Nibiru
+
+Seven questions are marked **judge call** and show both readings.
+
+Sessions of 10 (mixed / quiz / drills / review) put due reviews first, then unseen questions, then the weakest. Every
+answer shows the explanation, the sources, and for judge calls both readings and the practical advice.
+
+"Can I respond?" drills show the real board with the declared action on it. For each listed card, the learner answers
+"can I activate it?" and "does it stop it?", then can try any response on the real table. The tests prove all 22 drills'
+answer keys on the engine (`RESPOND_TEXT_ONLY` is empty).
 
 ## 6. Matchup Lab (`#/matchups`)
 
-Per deck M1–M8 (Full / Lite badge, field share): identity, their lines step by step (tags, chain or not, your
-answers, what they do if stopped, end board), their going-second plan, choke points with your answers, danger cards,
-your plan going first (Set / hold / plan) and second, the side plan and their side-ins, sources.
-**Practice their turn** (Full decks M1–M3): the opponent module's AI (`src/opponents/<deck>/`) plays from a hand
-built around a chosen line's starters, on a board where you hold a chosen setup (Temple board / going second with hand
-traps / Inspector Boarder lock), and you interrupt on their turn; a review lists what you stopped and what resolved.
-Missing or failing modules degrade to a message (`src/tutorials/matchupPractice.ts`).
+Each deck M1–M8 gets a page with a Full / Lite badge and its field share. The page covers:
+- Its identity and its lines step by step (24 lines, 159 tagged steps). Each step shows whether it starts a Chain,
+  your answers, what they do if stopped, and their end board.
+- Their going-second plan.
+- Choke points, with your answers.
+- Danger cards.
+- Your plan going first (Set / hold / which removal to save) and going second.
+- The side plan (in/out from the Side 15, balanced 1-for-1) and their side-ins against you.
+- Sources.
 
-"Duel this deck" (every deck, Full or Lite) opens Duel Mode with that opponent preselected; the Lite decks' practice
+**Practice their turn** is for the Full decks M1–M3. The opponent module's AI plays from a hand built around a chosen
+line's starters. You hold one of three setups:
+- Your Set Traps.
+- Going second with hand traps.
+- The Bagooska Defense lock.
+
+You interrupt on their turn, and a review lists what you stopped and what resolved.
+
+"Duel this deck" (every deck, Full or Lite) opens Duel Mode with that opponent preselected. The Lite decks' practice
 tab points there.
 
 ## 7. Duel Mode (`#/duel`) and the Locals Simulator (`#/locals`)
 
-Full duels against any of the eight meta decks (their real AI: Full M1–M3, Lite M4–M8), with the assistance still
-fading: **coach hints** ("Dominus Purge could negate that search", then "missed interrupt" notes), **auto-pass** (Smart
-skips only the windows where none of your cards answers what they do), **practice undo** in single duels, and a
-**post-game review** (missed interrupts, questionable negations, good interrupts, LP chart, replay log). Best-of-3 adds
-the tournament procedure: coin flip, loser chooses, side decking between games with the play guide's plan prefilled
-(editable 1-for-1) while their AI sides against you. The Locals Simulator is the final rehearsal: 16/24/32 players,
-5 rounds of Swiss, your matches are real Bo3s (or simulated on request: "Simulate this match" / "Simulate the rest of the
-event"), top cut, final standings and a "what to work on" review. See `src/duel/README.md`, `src/locals/README.md`.
+Full duels against any of the eight meta decks, using their real AI (Full M1–M3, Lite M4–M8). The assistance keeps
+fading:
+- **Coach hints.** "You can interrupt the …" lists which of your cards answer what they just did. There are also
+  own-turn notes: "Bagooska: Defense Position", "Lordly Lode: plan the Summon last", "Dark Ruler No More" (no damage
+  after it resolves), and "Their boss" (where to spend removal).
+- **Auto-pass.** Smart mode skips only the windows where none of your cards answers what they do.
+- **Practice undo** in single duels.
+- **Post-game review**: missed trap windows and interrupts, wasted removal, your own Bagooska negating you, the
+  Pendulum rule, an LP chart and the replay log.
+
+Best-of-3 adds the tournament procedure:
+- A coin flip, and the loser chooses.
+- Side decking between games, with the matchup's plan prefilled (editable 1-for-1) and "owned" warnings.
+- Their AI sides against you.
+
+The Locals Simulator is the final rehearsal: 16/24/32 players, 5 rounds of Swiss, and your matches are real Bo3s. You
+can also simulate them on request with "Simulate this match" or "Simulate the rest of the event". It ends with a top
+cut, final standings and a "what to work on" review.
+
+The lobby shows the honest expectation up front. The autopilot wins about 5% of its best-of-3s against this field. Its
+measured game-win rates are 2–8% vs M1–M3 and 6–36% vs M4–M8 (`src/locals/sim.ts`). See `src/duel/README.md` and
+`src/locals/README.md`.
 
 ## 8. Checkride (`#/checkride`)
 
-A 12-question rules quiz (2 per topic, pass 10), three gotcha drills of difficulty 2–3 with different skills (each must
-grade good or optimal), and a best-of-3 against M1 with side decking and no coach (Duel Mode's Checkride match,
-`#/duel?mode=checkride`, registered through `registerCheckrideDuel` in `src/progression/checkride.ts`). All three
-unlock the **Locals-ready** badge.
+The Checkride has three parts:
+1. A 12-question rules quiz: 2 per topic, pass mark 10.
+2. Three gotcha drills of difficulty 2–3, each with a different skill. Each must grade good or optimal.
+3. A best-of-3 against M1 with side decking and no coach. This is Duel Mode's Checkride match (`#/duel?mode=checkride`),
+   registered through `registerCheckrideDuel` in `src/progression/checkride.ts`.
+
+All three together unlock the **Locals-ready** badge. With a casual deck, M1 is by far the hardest matchup, so expect
+to retry the Bo3.
 
 ## Tests
 
-`yarn test` replays every engine gotcha solution (and alternative lines, and checks that every "illegal" option is
-not offered), every Ground School / Academy table (start position reachable, best line optimal, alternatives graded as
-the content says), every Core Line to its end board, the Judge bank answer keys (structure + engine verification of the
-respond drills), the hand classifier, the Checkride composition and the Matchup practice boards.
+`yarn test` replays and checks:
+- Every engine gotcha solution, the alternative lines, and that every "illegal" option is not offered.
+- Every Ground School and Academy table: the start position is reachable, the best line is optimal, and alternatives
+  are graded as the content says.
+- Every Core Line, replayed to its end board.
+- The Judge bank answer keys: structure, plus engine verification of the respond drills.
+- The hand classifier, the Checkride composition and the Matchup practice boards.
+- `validateContent()`: every deck card has an Academy entry, every card named exists, and every card-text quote is in
+  the official text.

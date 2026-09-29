@@ -7,7 +7,7 @@ generated into `src/cards/deckData.ts` by `scripts/build-card-data.mjs`; the pla
 (`collection.json`) is generated too (`COLLECTION`, `ownedCount`, `overOwned` in `src/cards/decks.ts`).
 
 Engine support is declared by each card module (`setSupport`) and shown in the Library. Every card below is checked
-by `primite-support` (`src/engine/checks/primite.ts`). The previous Odion list is preserved in git (tag `odion-v3`).
+by `primite-support` (`src/engine/checks/primite.ts`). The previous (V3) deck is preserved in git (see the README).
 
 ## Main Deck (40)
 
@@ -44,7 +44,7 @@ by `primite-support` (`src/engine/checks/primite.ts`). The previous Odion list i
 | 1 | Paleozoic Olenoides | full | GY effect once per Chain, optional (OCG text); Summoned it is a Normal Monster, not a Trap, unaffected by monster effects, banished when it leaves. |
 | 1 | Torrential Tribute | full | Only right after a successful Summon (either player). |
 | 1 | Bottomless Trap Hole | full | Only right after the opponent's successful Summon of a 1500+ ATK monster. |
-| 1 | Ring of Destruction | full | Opponent's turn, 1 per turn, original ATK; both at 0 LP = draw. |
+| 1 | Ring of Destruction | full | Opponent's turn, 1 per turn, their monster's ATK ≤ their LP; you take its original ATK, then they take the same; both at 0 LP = draw. |
 | 1 | Storming Mirror Force | full | Attack declaration. |
 | 1 | Magic Cylinder | full | Attack declaration; damage = the attacker's current ATK. |
 | 2 | Call of the Haunted | full | Both "linked" destruction clauses apply at once (no Chain). |
@@ -54,7 +54,7 @@ by `primite-support` (`src/engine/checks/primite.ts`). The previous Odion list i
 |----|------|--------|-------|
 | 1 | Odd-Eyes Absolute Dragon | full | |
 | 1 | Odd-Eyes Rebellion Dragon | partial | Pendulum Summoning it from the face-up Extra Deck is not simulated. Its wipe (needs an Xyz Monster as material), its move to the Pendulum Zone and its Pendulum Effect are implemented. |
-| 1 | Number 41: Bagooska the Terribly Tired Tapir | full | Xyz Summon it in Defense Position (`xyzSummon` with `position: 'defense'`). |
+| 1 | Number 41: Bagooska the Terribly Tired Tapir | full | Xyz Summon it in Defense Position (`xyzSummon` with `position: 'defense'`). The Standby Phase detach is upkeep, not an effect (Konami OCG database, 2021-04-28): it builds no Chain and its own lock does not negate it, so in Defense Position it still detaches every one of your Standby Phases and is destroyed when it has none. |
 | 1 | Time Thief Redoer | full | |
 | 1 | Castel, the Skyblaster Musketeer | full | |
 | 1 | Daigusto Emeral | full | If not all 3 shuffle targets remain, the rest are shuffled and you do not draw (engine reading). |
@@ -69,7 +69,7 @@ by `primite-support` (`src/engine/checks/primite.ts`). The previous Odion list i
 ## Side Deck (15)
 | Qty | Card | Engine | Notes |
 |----|------|--------|-------|
-| 1 | Mask of Restrict | full | Judge call: a Ritual Summon can still banish from the GY "instead of" Tributing. |
+| 1 | Mask of Restrict | full | No Tributes from the hand, field or Deck. Judge calls: a Ritual Summon can still banish from the GY "instead of" Tributing; Tributes from the Deck are refused (RULES_SCOPE §4). |
 | 1 | Swords of Revealing Light | full | Counts the opponent's turns; destroyed in the End Phase of their 3rd turn. |
 | 1 | The Black Goat Laughs | full | Both effects; 1 per turn. |
 | 2 | Effect Veiler | full | |

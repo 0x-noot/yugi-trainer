@@ -4,7 +4,7 @@ This is the contract for every agent working on branch `primite-traps`. Read it 
 authority: this plan → `RULES_SCOPE.md` → `docs/STAGE1_HANDOFF.md` (engine API) → existing code conventions.
 
 ## 1. Goal
-Replace the Odion trainer with a trainer for **Primite Traps**, a deck the player built entirely from cards they own.
+Replace the V3 trainer with a trainer for **Primite Traps**, a deck the player built entirely from cards they own.
 The app should still take them from zero to confident at a TCG locals (Forbidden & Limited list effective
 **2026-09-21**), against the real current meta (M1–M8), in best-of-3 with side decking.
 
@@ -61,8 +61,8 @@ preserved in git: tag `odion-v3` (commit 696dfec). At the end, nothing may refer
 ## 3. Opponents (unchanged meta)
 The M1–M8 decks, weights, fidelity (M1–M3 Full, M4–M8 Lite) and maps stay as they are
 (`~/ygo-meta-breaker/data/meta_field.json`, `work/meta/M*_map.md`).
-- **Remove all Odion-specific reasoning** from the AIs. For example: playing around Dominus Purge/Impulse, Solemn Warning, Verdict,
-  Apophis, Divine Serpent or Inspector Boarder; "baiting" Odion traps; values keyed on Odion card ids.
+- **Remove all V3-deck-specific reasoning** from the AIs. For example: playing around Dominus Purge/Impulse, Solemn Warning, Verdict,
+  Apophis, Divine Serpent or Inspector Boarder; "baiting" the V3 traps; values keyed on V3 card ids.
 - **Replace it with reasoning about Primite Traps' real threats:**
   - summon-response traps: Torrential Tribute and Bottomless Trap Hole (when a summon succeeds)
   - attack-declaration traps: Storming Mirror Force, Magic Cylinder
@@ -77,8 +77,8 @@ The M1–M8 decks, weights, fidelity (M1–M3 Full, M4–M8 Lite) and maps stay 
   They must still play their main lines vs a passive player.
 
 ## 4. Curriculum: zero to locals (in order)
-1. **Ground School** (keep; it is deck-agnostic). Swap every Odion example for a Primite Traps or generic example.
-2. **Deck Academy** (replaces Odion Academy), in stages:
+1. **Ground School** (keep; it is deck-agnostic). Swap every V3-deck example for a Primite Traps or generic example.
+2. **Deck Academy** (replaces the V3 deck's academy), in stages:
    - meet the cards and their roles
    - Normal Monsters and why they matter (Primite needs them; they have no effects, so negation can't touch them)
    - the Primite engine (Lordly Lode search + declare-a-name summon + ATK buff, Roar, Drillbeam)
@@ -133,7 +133,7 @@ Already implemented generically (reuse, don't re-register):
 - Ash, Veiler, Imperm, Droll, Nibiru, Mulcharmy ×3, D.D. Crow
 - Called by the Grave, Crossout, Triple Tactics Talent, Pot of Prosperity, MST, Dark Ruler No More
 - S:P Little Knight, I:P Masquerena, Bagooska, Dugares, Time Thief Redoer
-- Primite Lordly Lode and Primite Drillbeam (move them out of the Odion folder)
+- Primite Lordly Lode and Primite Drillbeam (move them out of the V3 deck folder)
 
 Check each against its official text anyway.
 
@@ -172,16 +172,16 @@ Check each against its official text anyway.
   or Flip Summon (by either player for Torrential; the opponent's for Bottomless), and never after a negated Summon.
 - "When an opponent's monster declares an attack" traps work in the attack window, including Magic Cylinder's burn.
 - Declare-a-name choices (Lode, Roar, Black Goat) offer only legal names that make sense, but must allow any legal name.
-- Remove the Odion modules (`effects/odion/*`), the Odion checks, Odion-only player restrictions and hooks
+- Remove the V3 deck modules, its checks, V3-only player restrictions and hooks
   (Dominus locks, Songs, Temple naming, Apophis trap monsters, Inspector Boarder) **unless** an opponent deck or a generic
   card still uses the primitive (keep generic primitives such as trap monsters, name changes and restrictions).
 - Regression checks for every new card and every ruling the curriculum teaches (`src/engine/checks/primite.ts`,
-  `rulings.ts`). Keep all opponent checks green (update the ones that used Odion cards as the "you" side, and use this
+  `rulings.ts`). Keep all opponent checks green (update the ones that used V3 cards as the "you" side, and use this
   deck's cards instead: for example Bottomless on Black Chaos, Drillbeam on Black Luster Soldier, Imperm on Kewl Tune).
 - `scenario({ fillDeck: true })` = the Primite Traps list.
 
 **Data:**
-- `scripts/build-card-data.mjs` reads the new list and the collection (instead of `ODION_real.json`).
+- `scripts/build-card-data.mjs` reads the new list and the collection (instead of the V3 list).
 - Card set = the Primite Traps 70 + M1–M8 lists + map rebuilds + common staples + every card in the collection
   (data-only where not implemented).
 - `src/cards/decks.ts`: `DEFAULT_DECK = PRIMITE_TRAPS_DECK`; add `COLLECTION` (owned counts).
@@ -192,12 +192,12 @@ Check each against its official text anyway.
 - **Theme:** retire the Egyptian-temple motifs. Keep the design system's structure and quality, but re-accent it for this deck:
   primal ore/crystal (Primite), dark magic (Dark Magician), dragon eyes (Odd-Eyes). Use restraint.
 - Keep it legible on a phone and in both themes.
-- Every screen, label, empty state and asset that names Odion or its cards is updated.
+- Every screen, label, empty state and asset that names the V3 deck or its cards is updated.
 
 ## 7. Module ownership (to avoid conflicts between parallel agents)
 - **Stage 1 (engine + data):**
   - `src/engine/**`, `src/cards/**`, `scripts/**`, `public/cards`, `public/art`
-  - plus `src/engine/checks/opp/*` only where a check used an Odion card
+  - plus `src/engine/checks/opp/*` only where a check used a V3 card
 - **Stage 2 (parallel):**
   - *Opponents agent:* `src/opponents/**`, `src/engine/effects/opp/**`, `src/engine/checks/opp/**`. Engine primitives it
     needs go in `docs/ENGINE_REQUESTS.md` (append-only), or in its own folder.
@@ -220,7 +220,7 @@ Nobody commits; the orchestrator commits at stage boundaries. Do not delete othe
 
 ## 8. Acceptance (definition of done)
 - `yarn typecheck`, `yarn test`, `yarn build` pass; `yarn test:e2e` passes.
-- Grep-clean: no "Odion", and no Odion-only card ids or names:
+- Grep-clean: no V3 deck name (§1), and no V3-only card ids or names:
   - Apophis (any), Dominus (any), Treasures of the Kings, The Man with the Mark, Verdict of Anubis, Songs of the Dominators
   - Inspector Boarder, Primite Dragon Ether Beryl, Angel Trumpeter, Divine Serpent, Temple of the Kings
   - Ancient Fairy Life Dragon, Evolzar Lars, Link Spider, PSY-Framelord Lambda, Silhouhatte Rabbit, TY-PHON

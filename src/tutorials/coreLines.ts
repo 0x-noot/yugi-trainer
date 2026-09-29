@@ -106,8 +106,8 @@ const FIRST: CoreLine = {
     {
       id: 'bagooska', checkpoint: 'The lock', objective: 'Stack them into the lock, in the right position.',
       what: 'Xyz Summon Number 41: Bagooska the Terribly Tired Tapir in Defense Position, using Gil Garth and Gemini Elf.',
-      why: 'In face-up Defense Position every face-up monster goes to Defense, and effects activated by Defense Position monsters are negated. Your Normal Monsters have no effects, so it only hurts them.',
-      rule: 'An Xyz Summon can be in face-up Attack or Defense Position. The lock needs Defense.',
+      why: 'In face-up Defense Position every face-up monster goes to Defense, and effects activated by Defense Position monsters are negated. Your Normal Monsters have no effects to negate: the lock only keeps them in Defense Position, so they cannot attack while it is up.',
+      rule: 'An Xyz Summon can be in face-up Attack or Defense Position. The lock needs Defense. Upkeep: in each of your Standby Phases Bagooska detaches 1 material, and is destroyed when it has none (2 materials = 2 more of your turns). That upkeep is not an effect: the lock does not stop it and nobody can respond to it.',
       ifInterrupted: 'If they negate the Xyz Summon, you still have your Traps and hand traps.',
       move: /Xyz Summon Number 41.*Defense/, picks: ['Main Monster Zone 3'], pickHint: 'The Defense Position option, then any zone.', done: bagooskaLocked,
     },

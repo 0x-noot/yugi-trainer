@@ -334,13 +334,13 @@ export function cannotTribute(s: GameState, player: PlayerId): boolean { return 
 
 /**
  * Send a card to the GY (Pendulum Monsters from the field go face-up to the Extra Deck; "banish if it leaves the field" is
- * honored). A Tribute (`asMaterial: 'tribute'`) while Tributing is forbidden (Mask of Restrict) is refused: outside a Chain
+ * honored). A Tribute (`asMaterial: 'tribute'`/'ritual', from the hand, field or Deck) while Tributing is forbidden (Mask of Restrict) is refused: outside a Chain
  * resolution (a cost, a Tribute Summon) the whole action is illegal; during a resolution the card simply stays ('none').
  */
 export function toGY(s: GameState, uid: string, opts: MoveOpts = {}): 'gy' | 'extra' | 'banished' | 'none' {
   const c = card(s, uid);
   const wasOnField = isOnField(c);
-  if ((opts.asMaterial === 'tribute' || opts.asMaterial === 'ritual') && (c.loc.zone === 'hand' || wasOnField) && tributeForbidden(s, opts.byPlayer ?? c.controller)) {
+  if ((opts.asMaterial === 'tribute' || opts.asMaterial === 'ritual') && (c.loc.zone === 'hand' || c.loc.zone === 'deck' || wasOnField) && tributeForbidden(s, opts.byPlayer ?? c.controller)) {
     if (s.resolvingLink == null) throw new EngineError('Neither player can Tribute cards (Mask of Restrict)');
     log(s, `${currentName(s, uid)} cannot be Tributed (Mask of Restrict)`);
     return 'none';

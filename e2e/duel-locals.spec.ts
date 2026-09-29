@@ -1,20 +1,11 @@
-import { test, expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { test, expect, seedPilot, animationsOff, expectNoHorizontalOverflow } from './helpers';
 
-// Duel Mode, best-of-3, Locals Simulator, Checkride hook and the Judge Trainer (V3 Stage 4 smoke tests).
+// Duel Mode, best-of-3, Locals Simulator, Checkride hook and the Judge Trainer (V4: you pilot Primite Traps).
 // Every test runs as a fresh, already-onboarded pilot with animations off (the AI replies at once).
 test.beforeEach(async ({ page }, info) => {
-  const id = `e2e-${info.title.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}-${info.project.name}`;
-  await page.addInitScript((pid) => {
-    if (localStorage.getItem('dfs-profiles')) return;
-    localStorage.setItem('dfs-profiles', JSON.stringify([{ id: pid, name: 'E2E Pilot', avatar: 'the-man-with-the-mark', createdAt: 1 }]));
-    localStorage.setItem('dfs-active-profile', pid);
-    localStorage.setItem('dfs-onboarded:' + pid, '1');
-  }, id);
+  await seedPilot(page, `e2e-${info.title.replace(/[^a-z0-9]+/gi, '-').slice(0, 40)}-${info.project.name}`);
 });
-async function animationsOff(page: Page) {
-  await page.goto('/#/settings');
-  await page.getByRole('radio', { name: 'Off' }).first().click();
-}
 async function concede(page: Page) {
   await page.getByRole('button', { name: 'Concede' }).first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'Concede' }).click();
@@ -30,18 +21,20 @@ test('Labs and Home list Duel Mode and the Locals Simulator', async ({ page }) =
   await expect(page.getByRole('list', { name: 'Learning path' }).getByText('Duel & Locals')).toBeVisible();
 });
 
-test('duel vs M1 going second: respond from the hand with Dominus Purge, then concede and read the review', async ({ page }) => {
+test('duel vs M1 going second: Ash Blossom their Ragged Records search from the hand, then concede and read the review', async ({ page }) => {
   await animationsOff(page);
-  await page.goto('/#/duel?opp=M1&seed=1');
+  await page.goto('/#/duel?opp=M1&seed=2');
   await expect(page.getByRole('button', { name: /Light and Darkness Ritual/ })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('radio', { name: 'I go second' }).click();
   await page.getByRole('button', { name: 'Start the duel' }).click();
-  // M1's first search: the response window offers Dominus Purge from the hand (drawback confirmed first).
+  // M1's first search: the response window offers your Ash Blossom from the hand.
   const dock = page.getByRole('region', { name: 'Response window' });
   await expect(dock).toBeVisible({ timeout: 15_000 });
-  await dock.getByRole('button', { name: /^Dominus Purge \(from hand\)/ }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Activate from hand' }).click();
-  await expect(page.getByRole('region', { name: 'Chain' }).getByText('Resolved — negated')).toBeVisible({ timeout: 15_000 });
+  await expect(dock.getByText(/Ragged Records of Rites/).first()).toBeVisible();
+  await dock.getByRole('button', { name: /^Ash Blossom & Joyous Spring:/ }).click();
+  const confirm = page.getByRole('dialog').getByRole('button', { name: /^Activate/ });
+  if (await confirm.isVisible().catch(() => false)) await confirm.click();
+  await expect(page.getByRole('region', { name: 'Chain' }).getByText('Resolved — negated').first()).toBeVisible({ timeout: 15_000 });
   await concede(page);
   await expect(page.getByText(/Post-game review/i).first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Rematch' })).toBeVisible();
@@ -115,18 +108,7 @@ test('checkride: the Bo3 part opens the Checkride match in Duel Mode', async ({ 
   await expect(page.getByText(/Checkride · best-of-3 against the most played deck/)).toBeVisible();
 });
 
-test('matchup lab: "Duel this deck" preselects the opponent', async ({ page }) => {
-  await page.goto('/#/matchups?id=M6');
-  await page.getByRole('link', { name: 'Duel this deck' }).click();
-  await expect(page.getByRole('button', { name: /^Blitzclique/ })).toHaveAttribute('aria-pressed', 'true');
-});
-
-test('judge trainer: a rulings quiz session grades an answer', async ({ page }) => {
-  await page.goto('/#/judge');
-  await page.getByRole('button', { name: /Rulings quiz/ }).click();
-  await page.locator('button.option').first().click();
-  await expect(page.getByRole('button', { name: /^(Next|Finish)$/ })).toBeVisible();
-});
+// Matchup Lab ("Duel this deck") and the Judge Trainer quiz are covered at both viewports in smoke.spec.ts.
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
@@ -137,5 +119,6 @@ test.describe('phone', () => {
     await page.getByRole('button', { name: 'Start the duel' }).click();
     await expect(page.getByRole('button', { name: 'Actions, Chain and log' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Tabs' })).toBeVisible();
+    await expectNoHorizontalOverflow(page);
   });
 });

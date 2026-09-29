@@ -18,7 +18,7 @@ import type {
   RespondCandidate,
   Source,
 } from './types';
-import { cardText, digest, guide, metaMap, psct, rulebook, scope } from './sources';
+import { BAGOOSKA_UPKEEP, cardText, digest, guide, metaMap, psct, rulebook, scope } from './sources';
 
 // ---------------------------------------------------------------------------------------------
 // Builders
@@ -489,9 +489,9 @@ const DECK_QUESTIONS: JudgeQuestion[] = [
 
   // Ring of Destruction
   mc('jb-deck-10', 'deck', 2,
-    'Their Gil Garth (original 1800 ATK) has 2300 ATK this turn. You Ring of Destruction it. How much damage?',
+    'Their monster (original ATK 1800) has 2300 ATK this turn. You Ring of Destruction it. How much damage?',
     [
-      ['1800 to each player: Ring uses the ORIGINAL ATK.', true, '"take damage equal to its original ATK".'],
+      ['1800 to you, then 1800 to them: Ring uses the ORIGINAL ATK.', true, '"take damage equal to its original ATK, then inflict damage to your opponent, equal to the damage you took".'],
       ['2300 to each player.', false, 'Boosts do not count.'],
     ],
     'Magic Cylinder, by contrast, uses the attacker\'s current ATK.',
@@ -565,7 +565,7 @@ const DECK_QUESTIONS: JudgeQuestion[] = [
     { judgeCall: { readingA: 'Not this turn: a monster changed to face-down this turn is treated like one whose position was changed (the engine\'s reading).', readingB: 'Allowed if it was not Summoned or Set this turn and its position was not changed by the player.', practical: 'Ask the judge. Using Book of Moon at the end of their turn avoids the question.' } }),
 
   mc('jb-deck-18', 'deck', 2,
-    'You Book of Moon their Bagooska (in Defense Position, 2 materials). What changes?',
+    'Your opponent\'s Book of Moon flips your Bagooska (in Defense Position, 2 materials) face-down. What changes?',
     [
       ['It is face-down: its lock stops, its materials stay attached.', true, 'A face-down monster has no active effects; Xyz Materials stay.'],
       ['Its materials go to the GY.', false, 'They stay attached.'],
@@ -582,7 +582,7 @@ const DECK_QUESTIONS: JudgeQuestion[] = [
       ['A monster\'s effect activated in the GY.', false, 'Not in Defense Position.'],
       ['An Ignition Effect of their Defense Position monster.', true, 'Any activated effect of a Defense Position monster.'],
     ],
-    'Your Normal Monsters have no effects, so the lock only hurts them.',
+    'Only activated effects of monsters that were in Defense Position on the field. Your Normal Monsters have no effects to negate: the lock only puts them in Defense Position, so they cannot attack while it is up.',
     [cardText('Number 41: Bagooska the Terribly Tired Tapir', 'negate the activated effects of monsters that were in Defense Position when that effect was activated'), guide('Gotchas (the fun part)')],
     { multi: true }),
 
@@ -590,10 +590,21 @@ const DECK_QUESTIONS: JudgeQuestion[] = [
     'Bagooska: "Once per turn, during your Standby Phase, detach 1 material from this card. If you cannot, destroy it." It has 2 materials. How long does it stay?',
     [
       ['Your next two Standby Phases take a material; the third time it has none and is destroyed.', true, 'It must detach, and is destroyed when it cannot.'],
+      ['Forever, as long as it stays in Defense Position.', false, 'Its lock does not stop the upkeep: it detaches in Defense Position too.'],
       ['Forever.', false, 'It uses up its materials.'],
     ],
-    'Plan to replace it (or to trade it) within three turns.',
-    [cardText('Number 41: Bagooska the Terribly Tired Tapir')]),
+    'Plan to replace it (or to trade it) within three turns. The detach happens in Attack or Defense Position alike.',
+    [cardText('Number 41: Bagooska the Terribly Tired Tapir'), BAGOOSKA_UPKEEP]),
+
+  mc('jb-deck-20b', 'deck', 3,
+    'Your Bagooska is in face-up Defense Position, so its lock negates activated effects of Defense Position monsters. In your Standby Phase, does the lock stop Bagooska\'s own "detach 1 material from this card. If you cannot, destroy it"? Can your opponent chain to it?',
+    [
+      ['No and no: the upkeep is not an effect. It builds no Chain Block, so nothing negates it and nobody can respond to it. Bagooska detaches (or is destroyed) anyway.', true, 'Konami database: it is a condition for keeping the monster on the field, not an effect.'],
+      ['Yes: the lock negates it, so Bagooska keeps its materials in Defense Position.', false, 'The lock negates activated effects; the upkeep is not an effect at all.'],
+      ['The lock does not stop it, but your opponent can chain to it like any mandatory trigger.', false, 'No Chain Block is made: there is nothing to chain to.'],
+    ],
+    'Konami\'s OCG database (supplementary ruling, 2021-04-28) says the Standby Phase detach "is not treated as an effect: it is a condition for keeping this monster on the field", and no Chain Block is made. So it cannot be responded to or negated, and Bagooska\'s own Defense lock does not stop it: 2 materials = 2 more of your turns.',
+    [cardText('Number 41: Bagooska the Terribly Tired Tapir', 'Once per turn, during your Standby Phase, detach 1 material from this card. If you cannot, destroy it.'), BAGOOSKA_UPKEEP]),
 
   mc('jb-deck-21', 'deck', 2,
     'Bagooska in ATTACK Position: what does it do?',
@@ -756,12 +767,13 @@ const DECK_QUESTIONS: JudgeQuestion[] = [
   mc('jb-deck-37', 'deck', 2,
     'Divine Arsenal AA-ZEUS: when can you Xyz Summon it on top of your Xyz Monster?',
     [
-      ['In a Main Phase of a turn in which an Xyz Monster battled (once per turn).', true, 'Battle first, then Main Phase 2.'],
+      ['In your Main Phase of a turn in which an Xyz Monster battled (once per turn).', true, 'Battle first, then Main Phase 2.'],
+      ['Only if the Xyz Monster you stack it on attacked this turn.', false, '"If an Xyz Monster battled this turn": any Xyz Monster, yours or theirs, attacking or being attacked.'],
       ['Any time.', false, 'It needs an Xyz Monster to have battled this turn.'],
       ['During the Battle Phase.', false, 'Xyz Summons need your Main Phase.'],
     ],
-    'Its wipe (detach 2) sends every other card to the GY, ignoring destruction protection.',
-    [cardText('Divine Arsenal AA-ZEUS - Sky Thunder'), scope('§3 Summon procedures')]),
+    'Any Xyz Monster that battled counts (their Xyz attacked by your monster, too); you then stack AA-ZEUS on an Xyz Monster you control. Its wipe (detach 2) sends every other card to the GY, ignoring destruction protection.',
+    [cardText('Divine Arsenal AA-ZEUS - Sky Thunder', 'if an Xyz Monster battled this turn, you can also Xyz Summon "Divine Arsenal AA-ZEUS - Sky Thunder" by using 1 Xyz Monster you control as material'), scope('§3 Summon procedures')]),
 
   mc('jb-deck-38', 'deck', 2,
     'Raider\'s Knight ranks up into Arc Rebellion Xyz Dragon: "destroy it during your opponent\'s next End Phase". What happens then?',
@@ -1063,7 +1075,7 @@ const RESPOND_DRILLS: JudgeQuestion[] = [
     [
       ['Storming Mirror Force', SET, true, 'Returns it to the Extra Deck.'],
       ['Magic Cylinder', SET, true, 'Negates the attack; they take 3200.'],
-      ['Ring of Destruction', SET, true, 'Their turn, 3200 ≤ their LP: destroyed (both players take 3200).'],
+      ['Ring of Destruction', SET, true, 'Their turn, 3200 ≤ their LP: destroyed (you take 3200, then they take 3200).'],
       ['Bottomless Trap Hole', SET, false, 'No Summon.'],
     ],
     'Three answers; the best one depends on the LP and what else they have.',

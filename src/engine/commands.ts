@@ -15,7 +15,7 @@ import {
   activationForbidden, summonForbidden, setTurnPermission, notifyActivation, negatedAtResolution, applyStateEffects, effectsNegated, runStateHooks,
   cannotBeDestroyed, noBattleDestruction, activationProtectedBy, attackForbidden, type SourceInfo,
 } from './continuous';
-import { delayedActions } from './effects/registry';
+import { delayedActions, maintenanceRules } from './effects/registry';
 import { cloneState } from './clone';
 
 export { NeedDecision, IllegalChoice };
@@ -681,6 +681,9 @@ export function resolveChain(s: GameState, stream: ChoiceStream) {
     const stillThere = c && isOnField(c) && c.entryId === link.entryId && link.fromZone !== 'hand' && link.fromZone !== 'gy' && link.fromZone !== 'banished';
     if (!negated && stillThere && eff.negatableOnField !== false && effectsNegated(s, c)) { negated = true; why = 'its effects are negated'; }
     if (!negated) { const by = negatedAtResolution(s, link); if (by) { negated = true; why = by; } }
+    // Negated only now, by a continuous effect (Bagooska's Defense lock) or because the card's effects are negated:
+    // emit the same `negate` event as an explicit negation, flagged `atResolution`, so reviews/coach/checks can see it.
+    if (negated && !link.negated) emit(s, { t: 'negate', linkId: link.id, by: why ?? 'its effects are negated', kind: 'effect', atResolution: true });
     s.resolvingLink = link.id;
     if (!negated) {
       const ctx = makeCtx(s, link.controller, c, stream, link);
@@ -928,6 +931,13 @@ function endTurn(s: GameState, me: PlayerId) {
   s.endTurnRequested = false;
   passTurn(s);
 }
+/** Standby Phase maintenance conditions of the turn player's face-up monsters (effects/registry registerMaintenance). */
+function applyMaintenance(s: GameState) {
+  for (const m of fieldMonsters(s, s.turnPlayer)) {
+    const fn = maintenanceRules.get(m.cardId);
+    if (fn && m.faceUp && isOnField(s.cards[m.uid])) fn(s, m.uid);
+  }
+}
 function passTurn(s: GameState) {
   for (const uid of Object.keys(s.cards)) {
     const c = s.cards[uid];
@@ -958,6 +968,8 @@ function passTurn(s: GameState) {
   if (np.flags.skipNextDraw) np.flags.skipNextDraw = false; else draw(s, s.turnPlayer, 1, false);
   if (s.result) return;
   setPhase(s, 'standby');
+  applyMaintenance(s);
+  if (s.result) return;
   finishOpen(s);
   if (!isOpen(s)) return;
   setPhase(s, 'main1');

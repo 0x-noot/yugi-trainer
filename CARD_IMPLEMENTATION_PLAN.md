@@ -1,4 +1,4 @@
-# Card Implementation Plan (V3)
+# Card Implementation Plan (V4: Primite Traps)
 
 Three layers, deliberately separated:
 
@@ -6,7 +6,7 @@ Three layers, deliberately separated:
    research data (official text, stats, Link Arrows, Konami id, F&L 2026-09-21, which lists use the card). Never
    hand-edited. Images: `scripts/fetch-card-images.mjs` → `public/cards`, `public/art`.
 2. **Executable logic** — one module per card family, registered by card id, no shared switch:
-   `src/engine/effects/odion/*` (the Odion deck), `src/engine/effects/generic/*` (hand traps, staples, generic Extra
+   `src/engine/effects/primite/*` (the Primite Traps deck), `src/engine/effects/generic/*` (hand traps, staples, generic Extra
    Deck monsters), `src/engine/effects/opp/<deck>/index.ts` (the Full meta decks M1–M3, auto-imported through
    `effects/oppModules.ts`), `src/opponents/lite/<deck>/effects.ts` (the Lite decks M4–M8, registered with `liteCard`).
 3. **Teaching content** — `src/cards/content.ts` (Library: role, wants, enables, mistake, if interrupted) and the
@@ -15,28 +15,26 @@ Three layers, deliberately separated:
 Engine support (`full` / `partial` / `data-only` + a note) is declared by each module with `setSupport` and shown in
 the Library (`cardSupport(id)`). The authoring API and checklist are in `docs/STAGE1_HANDOFF.md`.
 
-## Status (Odion list)
+## Status (Primite Traps list; full per-card notes in `docs/DECKLIST.md`)
 
 | Group | Cards | Status |
 |---|---|---|
-| Temple | Treasures of the Kings, The Man with the Mark, Verdict of Anubis | full |
-| Apophis | Apophis the Serpent, Apophis the Swamp Deity, Divine Serpent Apophis | full |
-| Primite | Primite Dragon Ether Beryl, Primite Drillbeam, Primite Lordly Lode, Angel Trumpeter | full |
-| Dominus | Dominus Purge, Dominus Impulse, Songs of the Dominators | full |
-| Floodgate / Counter | Inspector Boarder, Solemn Warning, Infinite Impermanence | full |
-| Staples | Ash Blossom, Called by the Grave, Terraforming, Pot of Extravagance, Pot of Prosperity | full |
-| Extra Deck | Divine Serpent Apophis, Evolzar Lars (judge call), Bagooska, TY-PHON, Time Thief Redoer, Link Spider, S:P Little Knight, Silhouhatte Rabbit | full |
-| Extra Deck | Ancient Fairy Life Dragon, PSY-Framelord Lambda, I:P Masquerena | partial (see Library notes) |
-| Side Deck | Ghost Belle, PSY-Frame Driver/Delta/Gamma, Anti-Spell Fragrance, Solemn Judgment | full |
-| Side Deck | Retaliating "C", Artifact Lancea | partial |
-| Upgrades | Solemn Accusation, Dominus Spark, Dominus Spiral, Embodiment of Apophis, Rainbow Bridge Bifrost, Gemini Elf | full |
-| Upgrades | Anubis the Last Judge, Merciless Scorpion of Serket, Temple of the Kings | partial |
+| Normal Monsters | Odd-Eyes Arc Pendulum Dragon (Pendulum rule; its Pendulum Effect in a Pendulum Zone), Dark Magician, Gemini Elf, Gil Garth, La Jinn, Opticlops | full |
+| Primite engine | Primite Lordly Lode, Primite Roar (judge call on the protection scope), Primite Drillbeam | full |
+| Monsters | Eldlich the Golden Lord, Ash Blossom, Droll & Lock Bird, Nibiru | full |
+| Spells | Dark Ruler No More, Book of Moon, Called by the Grave, Triple Tactics Talent, Pot of Prosperity | full |
+| Traps | Infinite Impermanence, Paleozoic Olenoides, Torrential Tribute, Bottomless Trap Hole, Ring of Destruction, Storming Mirror Force, Magic Cylinder, Call of the Haunted | full |
+| Extra Deck | Odd-Eyes Absolute Dragon, Bagooska (Standby detach = maintenance, no Chain), Time Thief Redoer, Castel, Daigusto Emeral, Raider's Knight, Arc Rebellion Xyz Dragon, Divine Arsenal AA-ZEUS, I:P Masquerena, S:P Little Knight, A Bao A Qu | full |
+| Extra Deck | Odd-Eyes Rebellion Dragon (no Pendulum Summon from the Extra Deck), Number 60: Dugares (skipped phase not enforced) | partial |
+| Side Deck | Mask of Restrict, Swords of Revealing Light, The Black Goat Laughs, Effect Veiler, Nibiru, Mulcharmy Fuwalos / Purulia / Meowls, Crossout Designator, D.D. Crow, Dark Hole, Mystical Space Typhoon, Galaxy Cyclone | full |
+| Side Deck | Skull Invitation (one damage instance per owner per action) | partial |
+| Collection | every other owned card | data-only unless another module implements it (the Library says so) |
 
 ## Effect authoring checklist
 - [ ] Read the official text in `cardData.ts`; split CONDITION : COST/TARGET ; RESOLUTION.
 - [ ] Costs and targets go in `activate`, the effect in `resolve`; use `ctx.choose` for every decision.
 - [ ] Once per turn: `opt: 'hard'` (names the card) / `'soft'` ("Once per turn:") / `oncePerTurnCard` ("activate 1 X per turn").
-- [ ] Tags: everything the effect INCLUDES (`search`, `ssFromDeck`, `sendDeckToGY`, `specialSummon`, …) — hand traps and Dominus read them.
+- [ ] Tags: everything the effect INCLUDES (`search`, `ssFromDeck`, `sendDeckToGY`, `specialSummon`, …) — hand traps and the AIs read them.
 - [ ] Continuous effects via `registerContinuous`, Summon procedures via `registerProcedure`, materials via `registerFusion/Synchro/Xyz/Link`.
 - [ ] `setSupport(id, level, notes)` with an honest note for anything not simulated.
 - [ ] At least one regression check (positive + a negative case) in `src/engine/checks/`.

@@ -53,9 +53,9 @@ swaps rejected, the Bo3 state machine, a headless Bo3 vs M1, the Checkride Bo3 v
 ## Gaps
 - The review is heuristic (board at the moment of each play, the guide's boss list, later events), not an evaluation
   of the whole turn. "Boss" = a monster the matchup's `saveRemoval` / `dangerCards` names, or original ATK 2500+.
-- The engine negates Bagooska's own Standby Phase detach while it is in Defense Position (so it keeps its materials);
-  the Judge bank question jb-deck-20 says it uses them up. The review does not comment on it either way.
-- The autopilot is a plain player (wins ≈ 2–36% of games depending on the matchup): it is a floor, not a model of you.
+- Bagooska's Standby Phase detach is upkeep, not an effect (Konami OCG database, 2021-04-28): it builds no Chain and its
+  own Defense lock does not negate it. Engine, Judge bank (jb-deck-20) and Academy agree: two materials = two more turns.
+- The autopilot is a plain player (wins ≈ 2–36% of games depending on the matchup, `PRIMITE_GAME_WIN` in src/locals/sim.ts): it is a floor, not a model of you.
 - The AI's turn is stepped with a delay per visible event; there is no separate animation layer beyond GameTable's.
 - Game-state resume replays the command log: an engine/AI change between sessions can make an old log diverge (the
   game then resumes at the last consistent point).

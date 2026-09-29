@@ -3,7 +3,7 @@
 // PRIMITE_TRAPS.md next to it, and the engine's readings in RULES_SCOPE.md. Every claim quotes the official card text
 // (src/cards/cardData.ts) or a rulebook section; judge calls say so and give both readings.
 import type { AcademyStage, DeckCardEntry } from './types';
-import { cardText, digest, guide, metaMap, psct, rulebook, scope } from './sources';
+import { BAGOOSKA_UPKEEP, cardText, digest, guide, metaMap, psct, rulebook, scope } from './sources';
 
 const PENDULUM_RULE = rulebook('Pendulum Monster Cards', 'Whenever one of your Pendulum Monster Cards on the field (regardless of which Zone it is in, or even if it is a monster or not) would be sent to the Graveyard, place it face-up on your Extra Deck instead.');
 const LODE_LOCK = cardText('Primite Lordly Lode', 'also you cannot activate the effects of Special Summoned monsters on the field this turn');
@@ -412,7 +412,7 @@ export const DECK_CARDS: DeckCardEntry[] = [
     section: 'main',
     copies: 1,
     roles: ['removal', 'burn'],
-    role: 'On their turn: destroy a monster whose ATK is at most their LP, and both players take its original ATK as damage.',
+    role: 'On their turn: destroy a monster whose ATK is at most their LP; you take damage equal to its original ATK, then they take damage equal to the damage you took.',
     wants: 'More LP than your opponent, and their monster with enough ATK to finish them.',
     enables: 'Removal that closes the game.',
     whenToUse: 'On their turn only, as a finisher when their LP is low and yours is higher, or as removal when you can afford the damage.',
@@ -511,17 +511,18 @@ export const DECK_CARDS: DeckCardEntry[] = [
     roles: ['extra-toolbox', 'floodgate'],
     role: 'Your going-first lock: in Defense Position it turns every face-up monster to Defense and negates effects activated by Defense Position monsters.',
     wants: 'Two Level 4 monsters: Lode\'s Gil Garth + your Normal Summon.',
-    enables: 'Their monsters land in Defense (no attacks) and their activated monster effects on the field are negated. Your Normal Monsters have no effects, so the lock never hurts you.',
+    enables: 'Their monsters land in Defense (no attacks) and their activated monster effects on the field are negated. Your Normal Monsters have no effects to negate: the lock only keeps them in Defense Position too, so they cannot attack while it is up.',
     whenToUse: 'Going first. Xyz Summon it in Defense Position.',
-    mistake: 'Summoning it in Attack Position (the lock needs face-up Defense), or forgetting its Standby Phase detach: with no material left, it destroys itself.',
+    mistake: 'Summoning it in Attack Position (the lock needs face-up Defense), or forgetting its Standby Phase upkeep: it detaches 1 in each of your Standby Phases, even in Defense Position, and is destroyed when it has none.',
     interrupted: 'Monster effects activated in the hand or GY are not negated; Spells/Traps (their Harpie\'s Feather Duster, Book of Moon-type flips) and monsters unaffected by monster effects ignore it.',
     combos: ['Gil Garth', 'Gemini Elf', 'Primite Lordly Lode'],
     beginner: 'Rank 4 EARTH Fiend Xyz, 2100/2000. Detach 1 in your Standby Phase or destroy it. In Attack Position: cannot be destroyed or targeted by their card effects. In face-up Defense Position: all face-up monsters become Defense Position, and activated effects of monsters that were in Defense Position when activated are negated.',
     rulesNotes: [
       'It is a continuous effect: Lode\'s restriction does not stop it.',
+      'The Standby Phase detach is not an effect (Konami database): a condition for keeping it on the field, with no Chain Block. Nobody can respond to it or negate it, and its own lock does not stop it.',
       'Detached materials (Gil Garth, Gemini Elf) go to the GY: two more Normal Monster names for Lode\'s +300s.',
     ],
-    sources: [cardText('Number 41: Bagooska the Terribly Tired Tapir'), LODE_LOCK, guide('Gotchas 1'), XYZ_MATERIALS],
+    sources: [cardText('Number 41: Bagooska the Terribly Tired Tapir'), LODE_LOCK, guide('Gotchas 1'), XYZ_MATERIALS, BAGOOSKA_UPKEEP],
   },
   {
     name: 'Time Thief Redoer',
@@ -626,11 +627,11 @@ export const DECK_CARDS: DeckCardEntry[] = [
     section: 'extra',
     copies: 1,
     roles: ['extra-toolbox', 'removal'],
-    role: 'Placed on an Xyz that battled this turn, it can send every other card on the field to the GY.',
-    wants: 'An Xyz Monster of yours that battled this turn, and 2 materials to detach (they transfer).',
+    role: 'Placed on an Xyz Monster you control, on a turn in which any Xyz Monster battled; it can send every other card on the field to the GY.',
+    wants: 'Any Xyz Monster (yours or theirs) to have battled this turn, attacking or attacked; then an Xyz Monster of yours to stack it on, with 2 materials to detach (they transfer).',
     enables: 'A board wipe that is not destruction (send to GY), on either player\'s turn (Quick Effect).',
     whenToUse: 'After your Rank 4/7 attacked, in Main Phase 2, when their board is bigger than yours.',
-    mistake: 'Forgetting that it sends YOUR other cards too (your Set Traps, Lode). And the alternative Summon is once per turn and needs an Xyz that battled.',
+    mistake: 'Forgetting that it sends YOUR other cards too (your Set Traps, Lode). And the alternative Summon is once per turn and needs an Xyz Monster to have battled this turn (it need not be the one you stack it on).',
     interrupted: 'Its wipe is a Quick Effect: monster-effect negation.',
     combos: ['Time Thief Redoer', 'Odd-Eyes Absolute Dragon'],
     beginner: 'Rank 12 LIGHT Machine Xyz, 3000/3000. Once per turn, if an Xyz Monster battled this turn, you can also Xyz Summon it using 1 Xyz Monster you control (transfer its materials). Quick Effect: detach 2; send all other cards on the field to the GY. If another card you control is destroyed by battle or an opponent\'s card effect: attach 1 card from hand, Deck or Extra Deck.',
@@ -914,7 +915,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
       {
         heading: 'How it wins',
         body:
-          'Going first, Lode + a Normal Summon make Number 41: Bagooska in Defense Position, a lock on their monster effects, with your Traps behind it. Going second, you break their board and hit with a Rank 7 or Eldlich the Golden Lord.\n\nYou close with damage: Magic Cylinder turns their attack against them, Ring of Destruction burns both players.',
+          'Going first, Lode + a Normal Summon make Number 41: Bagooska in Defense Position, a lock on their monster effects, with your Traps behind it. Going second, you break their board and hit with a Rank 7 or Eldlich the Golden Lord.\n\nYou close with damage: Magic Cylinder turns their attack against them, Ring of Destruction burns you first, then them for the same amount.',
         sources: [guide('How a turn goes')],
       },
       {
@@ -967,7 +968,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
       {
         heading: 'Nothing to negate',
         body:
-          'Infinite Impermanence, Effect Veiler, Dark Ruler No More and Bagooska\'s lock all switch off effects. Your Normal Monsters have none, so those cards do nothing to them. Your own Bagooska lock hurts only your opponent.\n\nThe flip side: Normal Monsters have no protection either. Removal, battle and Torrential Tribute hit them like anything else.',
+          'Infinite Impermanence, Effect Veiler, Dark Ruler No More and Bagooska\'s lock all switch off effects. Your Normal Monsters have none, so those cards do nothing to them. Your own Bagooska lock only puts them in Defense Position (no attacks while it is up); their monsters lose their effects.\n\nThe flip side: Normal Monsters have no protection either. Removal, battle and Torrential Tribute hit them like anything else.',
         cards: ['Infinite Impermanence', 'Number 41: Bagooska the Terribly Tired Tapir'],
         sources: [cardText('Effect Veiler', 'target 1 Effect Monster your opponent controls'), guide('Gotchas 1')],
       },
@@ -1291,7 +1292,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
       {
         heading: '"During your opponent\'s turn": Ring of Destruction',
         body:
-          'Any time on their turn. Target their face-up monster whose ATK is at most their LP: destroy it, you take damage equal to its original ATK, then they take the same. Only 1 Ring per turn. If both players hit 0, the Duel is a draw.',
+          'Any time on their turn. Target their face-up monster whose ATK is at most their LP: destroy it, you take damage equal to its original ATK, then they take damage equal to the damage you took. Only 1 Ring per turn. If both players hit 0, the Duel is a draw.',
         cards: ['Ring of Destruction'],
         sources: [cardText('Ring of Destruction')],
       },
@@ -1497,7 +1498,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
       {
         heading: 'What the lock does',
         body:
-          'Every face-up monster on the field is changed to Defense Position: their monsters cannot attack. And activated effects of monsters that were in Defense Position when they were activated are negated.\n\nA monster they Summon lands in Defense, so its "if Summoned" or field effects are negated when they resolve. Your Normal Monsters have no effects, so the lock never costs you anything.',
+          'Every face-up monster on the field is changed to Defense Position: their monsters cannot attack. And activated effects of monsters that were in Defense Position when they were activated are negated.\n\nA monster they Summon lands in Defense, so its "if Summoned" or field effects are negated when they resolve. Your Normal Monsters have no effects to negate: the lock only keeps them in Defense Position, so they cannot attack while it is up. Your Effect Monsters (a Rank 7, Castel) are locked like theirs.',
         sources: [cardText('Number 41: Bagooska the Terribly Tired Tapir'), guide('Gotchas 1')],
       },
       {
@@ -1508,8 +1509,8 @@ export const DECK_ACADEMY: AcademyStage[] = [
       },
       {
         heading: 'Keeping it alive',
-        body: 'In your Standby Phase it must detach 1 material, or it is destroyed. Two materials = two more of your turns. The detached Normal Monsters go to your GY: more +300s for Lode.',
-        sources: [cardText('Number 41: Bagooska the Terribly Tired Tapir', 'Once per turn, during your Standby Phase, detach 1 material from this card. If you cannot, destroy it.'), XYZ_MATERIALS],
+        body: 'In your Standby Phase it must detach 1 material, or it is destroyed. Two materials = two more of your turns. The detached Normal Monsters go to your GY: more +300s for Lode.\n\nThis upkeep is not an effect: it is a condition for keeping Bagooska on the field and makes no Chain Block. Nobody can respond to it or negate it, and Bagooska\'s own lock does not stop it: in Defense Position it still detaches.',
+        sources: [cardText('Number 41: Bagooska the Terribly Tired Tapir', 'Once per turn, during your Standby Phase, detach 1 material from this card. If you cannot, destroy it.'), XYZ_MATERIALS, BAGOOSKA_UPKEEP],
       },
     ],
     checks: [
@@ -1536,7 +1537,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
         id: 'da-bag-q3',
         prompt: 'Why is Bagooska\'s lock good in this deck in particular?',
         options: [
-          { id: 'a', text: 'Your Normal Monsters have no effects, so the lock only hurts the opponent.', correct: true, why: 'A symmetrical lock that is one-sided for you.' },
+          { id: 'a', text: 'Your Normal Monsters have no effects to negate, so the lock costs you little: it only keeps them in Defense Position.', correct: true, why: 'A symmetrical lock that is nearly one-sided for you.' },
           { id: 'b', text: 'It protects your Traps from being destroyed.', correct: false, why: 'It does nothing for Spells/Traps.' },
         ],
         sources: [guide('Gotchas 1')],
@@ -1605,7 +1606,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
       {
         heading: 'AA-ZEUS: the reset button',
         body:
-          'Once per turn, if one of your Xyz Monsters battled this turn, Xyz Summon Divine Arsenal AA-ZEUS on top of it (materials transfer). Then, as a Quick Effect, detach 2 to send every other card on the field to the GY, yours included.',
+          'Once per turn, if an Xyz Monster battled this turn (any Xyz Monster, yours or theirs, attacking or being attacked), you can Xyz Summon Divine Arsenal AA-ZEUS in your Main Phase on top of an Xyz Monster you control (materials transfer). Then, as a Quick Effect, detach 2 to send every other card on the field to the GY, yours included.',
         cards: ['Divine Arsenal AA-ZEUS - Sky Thunder'],
         sources: [cardText('Divine Arsenal AA-ZEUS - Sky Thunder'), guide('How a turn goes: closing')],
       },
@@ -1774,7 +1775,7 @@ export const DECK_ACADEMY: AcademyStage[] = [
       {
         heading: 'Closing',
         body:
-          'Magic Cylinder turns their attack into damage equal to its ATK. Ring of Destruction, on their turn, destroys a monster whose ATK is at most their LP and burns both of you for its original ATK: finish with it only when you have more LP than they do.\n\nIf one of your Xyz Monsters attacked, AA-ZEUS can land on top of it and send every other card on the field to the GY.',
+          'Magic Cylinder turns their attack into damage equal to its ATK. Ring of Destruction, on their turn, destroys a monster whose ATK is at most their LP: you take damage equal to its original ATK, then they take damage equal to the damage you took. Finish with it only when you have more LP than they do.\n\nIf an Xyz Monster battled this turn (yours or theirs), AA-ZEUS can land on top of an Xyz Monster you control in Main Phase 2 and send every other card on the field to the GY.',
         cards: ['Magic Cylinder', 'Ring of Destruction', 'Divine Arsenal AA-ZEUS - Sky Thunder'],
         sources: [guide('How a turn goes: closing'), cardText('Ring of Destruction')],
       },

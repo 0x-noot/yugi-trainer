@@ -27,7 +27,8 @@ What the deterministic engine (`src/engine`) supports, how it models it, and wha
 - **Continuous effects** (`continuous.ts`) are registered per card and queried by the engine: name changes, ATK/DEF
   modifiers, "cannot be destroyed", "cannot be targeted", "unaffected" (Paleozoic: unaffected by monster effects),
   activation restrictions, Summon restrictions, permissions ("activate 1 Trap the turn it was Set"), bookkeeping hooks,
-  "negate at resolution" (Bagooska), battle hooks, state effects (Bagooska's position change — monsters unaffected by
+  "negate at resolution" (Bagooska; the engine emits a `negate` event flagged `atResolution`, so reviews and checks see
+  who negated it), battle hooks, state effects (Bagooska's position change — monsters unaffected by
   monster effects keep their position), Level modifiers, "cannot be banished by your opponent's card effects"
   (`cannotBeBanished`, Magician of Dark Chaos), "the activation … cannot be negated" (`protectActivation`, Magical
   Meltdown), attack bans (`forbidAttack`, Swords of Revealing Light) and Tribute bans (`forbidTribute`, Mask of
@@ -83,6 +84,7 @@ performed "immediately after this effect resolves" follow §4a.
 | Mechanic | Notes |
 |---|---|
 | Duel start, draw, phases, turn 1 (no draw, no Battle Phase for the first player) | Standby Phase stops only if something triggers there; the End Phase runs delayed actions, then offers a quick window |
+| Maintenance conditions (`registerMaintenance`) | applied to the turn player's face-up monsters at the start of their Standby Phase, before any trigger: no Chain Block, cannot be responded to or negated. Number 41: Bagooska's "detach 1 material … If you cannot, destroy it" — Konami's OCG database (card FAQ 補足情報, 2021-04-28): "効果として扱いません。このモンスターをフィールドに維持するための条件です" (not treated as an effect; a condition for keeping it on the field) and "チェーンブロックは作られません" (no Chain Block). So Bagooska's own Defense lock does **not** negate it: in Defense Position it still uses a material every one of your Standby Phases and is destroyed when it has none |
 | Normal Summon / Set, Tribute Summon / Tribute Set (Level 5–6: 1, Level 7+: 2), Flip Summon | per-card Tribute rules (`registerTributeRule`): count, Tributes from either side, "to that side of the field", cannot be Set — e.g. The Winged Dragon of Ra - Sphere Mode. Mask of Restrict: no Tribute Summons |
 | "Cannot be Normal Summoned/Set" monsters, Ritual and Extra Deck monsters | never offered as a Normal Summon |
 | Special Summon by effect | zone rules (Link/face-up Pendulum from the Extra Deck need the EMZ or a linked zone); printed Summon conditions (`registerSummonCondition`) |
@@ -108,10 +110,10 @@ performed "immediately after this effect resolves" follow §4a.
 | Costs vs effects | everything done in `activate` (discard, Tribute, detach, LP, reveal, banish) is a cost and stays paid if negated |
 | LP costs | `payLP` — cannot be activated without enough LP (Solemn Warning 2000, Solemn Strike 1500, Cosmic Cyclone 1000, Solemn Judgment half) |
 | Once per turn | hard (per player, per card name, per effect), soft ("Once per turn:", per card — resets when it leaves the field), "You can only activate 1 X per turn" |
-| Tags (what an effect *includes*) | search, ssFromDeck, sendDeckToGY (Ash, Dominus Purge, Droll), specialSummon (Dominus Impulse, Solemn Warning, Retaliating "C"), ssFromGY / gyToHand / banishFromGY (Ghost Belle)… decided at activation |
+| Tags (what an effect *includes*) | search, ssFromDeck, sendDeckToGY (Ash, Dominus Purge, Droll), specialSummon (Dominus Impulse, Solemn Warning), ssFromGY / gyToHand / banishFromGY (Ghost Belle)… decided at activation |
 | Summon negation | Solemn Warning (any Summon or an activation that Special Summons), Solemn Judgment (any Summon or a Spell/Trap Card activation), Solemn Strike (Special Summons or monster effects); a negated Summon is destroyed, does not count as Summoned, Tributes/materials stay used, a negated Normal Summon still uses the Normal Summon |
 | Persistent restrictions | Dominus drawbacks (rest of the Duel), Primite Lordly Lode (YOU cannot activate the effects of Special Summoned monsters on the field this turn; continuous effects still apply), TY-PHON (no Summons), Artifact Lancea (no banishing), Called by the Grave / Crossout Designator (those names' activations are negated), The Black Goat Laughs (no Special Summons of a name except from the GY / no effects of a name on the field), Arc Rebellion Xyz Dragon (no attacks with other monsters), Kewl Tune's "except Tuners" / "except Synchro Monsters" locks and Fydraulis Harmonia (`registerRestriction`) |
-| Tribute ban | Mask of Restrict (`forbidTribute`): no Tribute Summons, no Tribute costs (the action is refused), no Ritual Tributes from the hand or field, Nibiru cannot be activated; a Tribute made while an effect resolves simply does not happen |
+| Tribute ban | Mask of Restrict (`forbidTribute`): no Tribute Summons, no Tribute costs (the action is refused), no Ritual Tributes from the hand, field **or Deck** (§4), Nibiru cannot be activated; a Tribute made while an effect resolves simply does not happen |
 | Banish protection | "cannot be banished by your opponent's card effects" (Magician of Dark Chaos protects its controller's Spells/Traps): Primite Drillbeam still negates Mind Shuffle but cannot banish it; banishing that is not "by a card effect" (Evenly Matched's own procedure, QA 21194 / 21243) ignores it |
 | Damage | Pot of Prosperity halving, "no damage this turn" (Dark Ruler No More), and one-shot shields: "the next battle or effect damage you take this turn becomes 0" (Griffoh, `shieldNextDamage`) is used up by the next instance and expires at the end of the turn |
 | Infinite Impermanence column rider | Set before activation and still on the field: other Spell/Trap effects in its column are negated this turn |
@@ -130,11 +132,13 @@ performed "immediately after this effect resolves" follow §4a.
 | Primite Roar vs Ash Blossom when you control monsters (the "then … you can Special Summon from your Deck" clause will not apply) | Ash can be chained: the effect includes a Special Summon from the Deck | Ash cannot, because the Summon cannot happen |
 | "When a monster is Summoned" Traps after a Summon made during a Chain | only the Summons of the Chain Link that resolved LAST count; if another Chain Link resolved after the Summon, Torrential / Bottomless missed the timing — the conservative reading | any Summon during the Chain counts once the Chain is over |
 | Mask of Restrict vs a Ritual Summon that banishes monsters from the GY "instead of" Tributing (Light and Darkness Ritual) | GY banishes are not Tributes: that part is allowed; Tributes from the hand/field are not | the whole Ritual Summon is "a Tribute" and cannot be performed |
+| A face-down Bagooska (Book of Moon) in your Standby Phase | no upkeep: a face-down monster's text does not apply, so nothing is detached | the upkeep is "not an effect", so it still applies face-down (no source found) |
+| Mask of Restrict vs a Tribute from the Deck (Mitsurugi Rituals that can Tribute from the Deck) | refused like any other Tribute ("Neither player can Tribute cards" names no location); the M5 Lite AI does not try a Ritual under Mask | only Tributes from the hand/field are stopped |
 | Book of Moon: Flip Summoning the monster the same turn | not allowed (treated like a position change this turn) — conservative | allowed if it was not Summoned/Set this turn |
 | Daigusto Emeral's shuffle effect when a target left the GY | the remaining targets are shuffled, no draw | shuffle and draw anyway / nothing happens |
 | Paleozoic Olenoides' GY effect (the TCG print omits "you can") | optional (the OCG text says "can activate") | mandatory |
 | Harpie's Feather Duster / "Spells and Traps you control" vs Trap Monsters | Trap Monsters are Traps (destroyed / counted); Paleozoic Summoned as a monster is not ("NOT treated as a Trap Card") | only cards in the Spell & Trap Zone |
-| Effects that negate an activation (Ghost Belle, Stardust Dragon, PSY-Framegear Gamma) or an effect (Ash Blossom) in the Damage Step | not allowed: the TCG rulebook lists only Counter Traps and ATK/DEF changers (cards that also change ATK, such as Crystal Wing Synchro Dragon, are allowed) | the OCG rules also allow effects that negate the activation of a card or effect during the Damage Step |
+| Effects that negate an activation (Ghost Belle, Stardust Dragon) or an effect (Ash Blossom) in the Damage Step | not allowed: the TCG rulebook lists only Counter Traps and ATK/DEF changers (cards that also change ATK, such as Crystal Wing Synchro Dragon, are allowed) | the OCG rules also allow effects that negate the activation of a card or effect during the Damage Step |
 
 ### 4a. Summons "immediately after this effect resolves" (resolved — no longer a judge call)
 Cards: I:P Masquerena ("immediately after this effect resolves, Link Summon…"), Elfnote Power Patron (→ Elfnote June

@@ -118,8 +118,8 @@ function second(ids: string[]): HandPlan {
       case 'eldlich-the-golden-lord': return { cardId: id, action: 'play', why: 'Your turn 2: send their boss to the GY, then bring Eldlich back as a 3500.' };
       case 'primite-lordly-lode':
         lodeSeen++;
-        return lodeSeen === 1 ? { cardId: id, action: 'play', why: 'Your turn 2: add Roar, Summon an Arc Pendulum; with Roar a second one, and a Rank 7 attacks.' } : { cardId: id, action: 'hold', why: 'Once per turn: keep the second copy (or use it as Eldlich\'s cost).' };
-      case 'primite-roar': return { cardId: id, action: 'play', why: 'Your turn 2 on an empty field: pay 2000 and Summon an Arc Pendulum from the Deck.' };
+        return lodeSeen === 1 ? { cardId: id, action: 'play', why: 'Your turn 2: add Roar and activate Roar while your field is still empty (it Summons an Arc Pendulum), then use Lode\'s Summon for a second one: a Rank 7 in Attack Position attacks.' } : { cardId: id, action: 'hold', why: 'Once per turn: keep the second copy (or use it as Eldlich\'s cost).' };
+      case 'primite-roar': return { cardId: id, action: 'play', why: 'Your turn 2 while your field is still empty (before Lode\'s Summon): pay 2000 and Summon an Arc Pendulum from the Deck in Defense Position.' };
       case 'pot-of-prosperity': return { cardId: id, action: 'play', why: 'Your turn 2: dig for a breaker. Your opponent takes half damage that turn.' };
       case 'triple-tactics-talent': return { cardId: id, action: 'play', why: 'Your turn 2, after they use a hand trap on you: draw 2.' };
       case 'called-by-the-grave': return { cardId: id, action: 'hold', why: 'Your turn 2: chain it to their hand trap (Quick-Play from the hand only on your turn).' };
@@ -131,7 +131,7 @@ function second(ids: string[]): HandPlan {
   const handTraps = advice.filter((a) => a.action === 'hold' && (HAND_TRAPS.has(a.cardId) || a.cardId === 'infinite-impermanence')).length;
   const breakers = ids.filter((i) => BREAKERS.has(i));
   const starters = ids.filter((i) => STARTERS.has(i));
-  const plan = `${handTraps ? 'Their turn 1: use your hand traps on their first search or Deck summon. ' : 'Their turn 1: you have no hand trap — let them build. '}Your turn 2: ${breakers.length ? 'break their board (Dark Ruler No More, Drillbeam, Book of Moon or Eldlich)' : 'break what you can'}, then ${starters.length ? 'Lode → Arc Pendulum (→ Roar for a second one → Rank 7) and attack' : 'Normal Summon and Set your Traps'}.`;
+  const plan = `${handTraps ? 'Their turn 1: use your hand traps on their first search or Deck summon. ' : 'Their turn 1: you have no hand trap — let them build. '}Your turn 2: ${breakers.length ? 'break their board (Dark Ruler No More, Drillbeam, Book of Moon or Eldlich)' : 'break what you can'}, then ${starters.length ? 'Lode (add Roar) → Roar on your still-empty field Summons an Arc Pendulum → Lode\'s Summon brings a second one → Xyz Summon a Rank 7 in Attack Position, Normal Summon, and attack (both Arc Pendulums arrive in Defense Position)' : 'Normal Summon and Set your Traps'}.`;
   const verdict = handTraps >= 1 && (starters.length || breakers.length) ? 'strong' : handTraps >= 1 || starters.length || breakers.length >= 2 ? 'playable' : 'bricky';
   return { goingFirst: false, advice, plan, verdict, starters };
 }

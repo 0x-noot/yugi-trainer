@@ -499,4 +499,11 @@ export const requestChecks: Check[] = [
       expectEq(v.pending, null, 'settle() recovers too');
     } finally { unregisterEffect(eff.id); }
   } },
+  { id: 'req-negate-at-resolution', group: `${G}: V4`, name: 'A continuous lock that negates at resolution emits a `negate` event (Bagooska negates a Defense Position Daigusto Emeral)', run: () => {
+    let p = start(scenario({ turn: 3, me: { field: [{ id: 'number-41-bagooska-the-terribly-tired-tapir', position: 'defense', materials: ['gemini-elf'] }, { id: 'daigusto-emeral', position: 'defense', materials: ['opticlops'] }], gy: ['gil-garth', 'la-jinn-the-mystical-genie-of-the-lamp', 'dark-magician'] }, opp: { fillDeck: OPP_DECK } }));
+    p = play(p, 'Daigusto Emeral:', /non-Effect/, 'Gil Garth');
+    const neg = p.s.events.find((e) => e.t === 'negate');
+    expectTrue(!!neg && neg.t === 'negate' && neg.atResolution === true && /Bagooska/.test(neg.by), 'negate event from Bagooska, flagged atResolution');
+    expectContains(gyNames(p.s, 0), 'Gil Garth', 'nothing was Summoned');
+  } },
 ];

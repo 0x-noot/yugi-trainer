@@ -222,6 +222,6 @@ setSupport('ring-of-destruction', 'full');
 setSupport('storming-mirror-force', 'full');
 setSupport('magic-cylinder', 'full');
 setSupport('call-of-the-haunted', 'full', 'The two "destroy" clauses apply at once (they start no Chain).');
-setSupport('mask-of-restrict', 'full', 'Judge call: a Ritual Summon can still banish monsters from the GY "instead of" Tributing (RULES_SCOPE §4).');
+setSupport('mask-of-restrict', 'full', 'No Tributes of any kind, from the hand, field or Deck. Judge call: a Ritual Summon can still banish monsters from the GY "instead of" Tributing (RULES_SCOPE §4).');
 setSupport(GOAT, 'full');
 setSupport('skull-invitation', 'partial', 'Cards sent to the GY during one action or Chain are counted together (one damage instance per owner).');
