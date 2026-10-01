@@ -34,6 +34,12 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="blue-eyes-launch relative isolate overflow-hidden rounded-3xl p-5 sm:p-7">
+        <img src="/art/89631139.jpg" alt="" className="absolute inset-y-0 right-0 h-full w-[58%] object-cover opacity-70 [mask-image:linear-gradient(90deg,transparent,#000_55%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(100deg,#07152d_25%,rgb(7_21_45/.94)_58%,rgb(7_21_45/.28))]" />
+        <div className="relative z-10 max-w-2xl"><div className="flex flex-wrap gap-2"><span className="chip-sky chip-sm">Tonight</span><span className="chip chip-sm">Physical deck built</span></div><h2 className="mt-3 font-display text-2xl text-white sm:text-3xl">Blue-Eyes practice room</h2><p className="mt-2 max-w-xl text-sm leading-relaxed text-sky-100/70 sm:text-base">Put your phone beside the mat. See the exact card, hear one instruction, perform it, then continue.</p><button className="btn-blue mt-5" onClick={() => navigate('blue-eyes')}><Icon name="sparkle" size={17} />Train the deck you built</button></div>
+      </section>
+
       <section aria-labelledby="choose-session"><div className="flex items-end justify-between gap-3"><div><div className="eyebrow">Choose a session</div><h2 id="choose-session" className="mt-1 font-display text-3xl text-ink-100">One clear objective.</h2></div><span className="hidden text-sm text-ink-400 sm:block">No mode is locked.</span></div>
         <div className="mt-4 grid gap-3 lg:grid-cols-3">{routes.map((x, i) => <button key={x.title} onClick={x.go} className="session-card group rise text-left" style={{ ['--i' as string]: i }}><CardArt cardId={x.art} className="absolute inset-y-0 right-0 h-full w-[52%] transition-transform duration-700 ease-out group-hover:scale-105" opacity={0.54} fade /><div className="session-scrim absolute inset-0" /><div className="relative flex h-full min-h-[13.5rem] flex-col p-5"><div className="flex items-center justify-between"><span className="session-icon"><Icon name={x.icon} size={20} /></span><span className="chip chip-sm">{x.badge}</span></div><div className="mt-auto"><h3 className="font-display text-2xl text-ink-100">{x.title}</h3><p className="mt-1 max-w-[80%] text-sm leading-relaxed text-ink-300">{x.subtitle}</p><span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-gold-300">Enter session<Icon name="arrow-right" size={14} className="transition-transform group-hover:translate-x-1" /></span></div></div></button>)}</div>
       </section>

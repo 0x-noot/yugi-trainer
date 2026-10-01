@@ -25,6 +25,22 @@ test('home renders and navigation works', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Play, Set or Hold?' })).toBeVisible();
 });
 
+test('Blue-Eyes Tonight walks the physical Sage line one action at a time', async ({ page }) => {
+  await page.goto('/#/blue-eyes');
+  await expect(page.getByRole('heading', { name: 'Your real deck. One move at a time.' })).toBeVisible();
+  await page.getByRole('button', { name: /Start the guided line/ }).click();
+  await expect(page.getByRole('heading', { name: 'Call the Sage' })).toBeVisible();
+  for (let i = 0; i < 9; i++) await page.getByRole('button', { name: /I did it/ }).click();
+  await expect(page.getByRole('heading', { name: 'Spirit Dragon + True Light' })).toBeVisible();
+});
+
+test('Blue-Eyes timing lab grades a hold decision', async ({ page }) => {
+  await page.goto('/#/blue-eyes');
+  await page.getByRole('button', { name: /When do I interrupt/ }).click();
+  await page.getByRole('button', { name: 'Hold Impermanence' }).click();
+  await expect(page.getByText(/Good timing/)).toBeVisible();
+});
+
 test('first flight is a real guided engine lesson', async ({ page }) => {
   await page.goto('/#/quickstart');
   await expect(page.getByRole('heading', { name: 'Find the Temple.' })).toBeVisible();
@@ -144,6 +160,13 @@ test.describe('phone layout', () => {
     await expect(more).toBeVisible();
     await more.getByRole('link', { name: /Card Library/ }).click();
     await expect(page.getByRole('heading', { name: 'Every card, explained' })).toBeVisible();
+  });
+  test('Blue-Eyes physical coach keeps its primary action in reach', async ({ page }) => {
+    await page.goto('/#/blue-eyes');
+    await expect(page.getByRole('button', { name: /Start the guided line/ })).toBeVisible();
+    await page.getByRole('button', { name: /Start the guided line/ }).click();
+    await expect(page.getByRole('button', { name: /I did it/ })).toBeVisible();
+    await expect(page.getByAltText('Sage with Eyes of Blue')).toBeVisible();
   });
   test('the duel table answers a response window from the action bar', async ({ page }) => {
     await page.goto('/#/combo?line=serpent&level=1');

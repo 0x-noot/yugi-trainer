@@ -26,6 +26,7 @@ import Quickstart from './screens/Quickstart';
 import DeckProfiles from './screens/DeckProfiles';
 import MatchJournal from './screens/MatchJournal';
 import TrainerStatus from './screens/TrainerStatus';
+import BlueEyesTonight from './screens/BlueEyesTonight';
 import { activeProfile } from './profiles';
 import { configureSound, unlockAudio } from './sound';
 import { Icon, Mark, type IconName } from './components/Icon';
@@ -50,6 +51,7 @@ const TABS: { p: string; l: string; i: IconName; tab: Tab }[] = [
   { p: 'home', l: 'Train', i: 'home', tab: 'home' }, { p: 'labs', l: 'Practice', i: 'target', tab: 'labs' }, { p: 'profiles', l: 'Deck', i: 'deck', tab: 'profiles' }, { p: 'journal', l: 'Journal', i: 'book', tab: 'journal' },
 ];
 const MORE: { p: string; l: string; d: string; i: IconName; params?: Record<string, string> }[] = [
+  { p: 'blue-eyes', l: 'Blue-Eyes Tonight', d: 'Use beside your physical deck', i: 'sparkle' },
   { p: 'academy', l: 'Deck School', d: 'Rules and deck lessons', i: 'learn' },
   { p: 'matchups', l: 'Matchup Lab', d: 'Kewl Tune, LADR and Elfnote', i: 'swords' },
   { p: 'judge', l: 'Judge Trainer', d: 'Rulings and response windows', i: 'scale' },
@@ -88,6 +90,7 @@ export default function App() {
       case 'profiles': return <DeckProfiles />;
       case 'journal': return <MatchJournal />;
       case 'status': return <TrainerStatus />;
+      case 'blue-eyes': return <BlueEyesTonight />;
       case 'welcome': return <Welcome force={route.params.force === '1'} step={route.params.step ? Number(route.params.step) : undefined} />;
       case 'glossary': return <Glossary />;
       case 'academy': return <Academy />;
@@ -112,7 +115,7 @@ export default function App() {
       default: return <Home />;
     }
   })();
-  const activeTop: string = ['quickstart'].includes(path) ? 'home' : ['combo', 'hands', 'interruption', 'lethal', 'sandbox', 'checkride', 'puzzle', 'daily', 'gym', 'duel', 'locals'].includes(path) || !!extra ? 'labs' : path;
+  const activeTop: string = ['quickstart'].includes(path) ? 'home' : ['blue-eyes', 'combo', 'hands', 'interruption', 'lethal', 'sandbox', 'checkride', 'puzzle', 'daily', 'gym', 'duel', 'locals'].includes(path) || !!extra ? 'labs' : path;
   const activeTab: Tab = (['home', 'labs', 'profiles', 'journal'] as string[]).includes(activeTop) ? (activeTop as Tab) : 'more';
   const welcome = path === 'welcome';
   return (

@@ -2,6 +2,15 @@
 
 Status: binding requirements for the replacement trainer.
 
+## Blue-Eyes physical companion addendum (2026-10-01)
+
+The active Blue-Eyes Attrition list may be taught through a separate physical-deck companion at `#/blue-eyes` while
+the deterministic simulator remains scoped to Primite Odion. That companion must identify itself as non-simulation,
+show the exact built 40/15/15 list, keep each physical action on one screen, provide optional spoken instructions, and
+teach the opening line, interaction timing, opening-hand roles and side-deck swap without requiring the player to move
+back and forth between prose and the real deck. Its advice is deterministic and covered by data and browser tests; it
+must never present an unimplemented Blue-Eyes card effect as engine-validated.
+
 ## Goal
 
 Build a local-first trainer that feels as clear, trustworthy and assisted as Master Duel for the player's actual physical Primite/Apophis/Odion deck. It is not a simulator for every Yu-Gi-Oh! card. Its engine must be complete for the selected 40-card Main Deck, 15-card Extra Deck, 15-card Side Deck and every supported matchup scenario.

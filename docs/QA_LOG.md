@@ -1,5 +1,16 @@
 # QA log — V3 Stage 4 (integration & QA), 2026-09-27
 
+## Blue-Eyes Tonight addendum — 2026-10-01
+
+- Added the `#/blue-eyes` physical companion for the completed Blue-Eyes Attrition 40/15/15 list: nine guided physical
+  actions with optional speech, five timing decisions, a real-hand picker/analyzer, visual card-role coaching and the
+  exact four-card going-second swap.
+- Visually reviewed the dashboard and guided card step in the in-app browser; the primary action remains reachable in
+  the phone layout and card art expands without leaving the exercise.
+- Gates: `yarn typecheck` ✓ · `yarn test` 22 files / 629 tests ✓ · `yarn build` ✓ · `yarn test:e2e` 29 tests ✓.
+- Scope remains honest: Blue-Eyes is a deterministic physical teaching companion, not an extension of the Primite
+  Odion rules engine.
+
 Branch `odion-flight-school`, on top of the Stage 3 commit `9cbe458`. Scope: wire Duel Mode and the Locals Simulator,
 close the Stage 3 engine requests, enable the content they blocked, bound the AI's decision time, and walk the whole
 zero → locals-ready path in the browser at phone (390 px) and desktop (1440 px) widths, light and dark.

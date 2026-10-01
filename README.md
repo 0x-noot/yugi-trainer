@@ -8,6 +8,14 @@ The first exercise takes about two minutes and needs no setup. Assistance then f
 to objectives, checkpoints, no hints, opponent interruptions and full matches. Every supported rule is decided by a
 deterministic engine; there is no LLM anywhere at runtime. Owned, ordered and missing cards are never conflated.
 
+## Blue-Eyes Tonight
+
+`#/blue-eyes` is a phone-first physical practice room for the completed **Blue-Eyes Attrition** 40/15/15 list. Put the
+phone beside the mat and follow one card-sized instruction at a time. It includes a narrated nine-action Sage → Spirit
+Dragon line, five hold/fire timing decisions, a physical five-card hand coach, a visual role guide and the exact
+going-second side swap. Progress stays on the device. This room is explicitly labeled as a physical companion: it does
+not route Blue-Eyes cards through the Primite Odion engine or imply rules-engine coverage that does not exist.
+
 ## Quick start
 
 On this Mac, double-click **`Launch Temple Lab.command`** for a one-step launch. The app opens locally in the browser;
@@ -18,7 +26,7 @@ PWA, with progress stored only on this device.
 yarn install --ignore-engines
 yarn dev          # http://localhost:5173
 yarn test         # Vitest: 219 engine rule checks, every drill/line/answer key replayed on the engine, AI and locals tests
-yarn test:e2e     # Playwright smoke tests (starts the dev server if needed)
+yarn test:e2e     # Playwright smoke tests, including the Blue-Eyes phone flow
 yarn typecheck
 yarn build        # production PWA in dist/ (static; Vercel-ready)
 ```

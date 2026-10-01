@@ -229,6 +229,8 @@ img { -webkit-user-drag: none; }
 .btn-quiet:hover:not(:disabled) { @apply bg-white/[0.06] text-ink-100; }
 .btn-danger { @apply btn bg-rose-600 text-on-accent; }
 .btn-danger:hover:not(:disabled) { @apply bg-rose-500; }
+.btn-blue { @apply btn text-white; background-image: linear-gradient(180deg, #4199dc, #1e5da5); box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 0 0 1px rgb(125 211 252 / 0.34), 0 10px 26px rgb(30 93 165 / 0.28); }
+.btn-blue:hover:not(:disabled) { background-image: linear-gradient(180deg, #5bace8, #286db8); }
 .btn-sm { min-height: 34px; @apply rounded-lg px-3 py-1.5 text-xs; }
 .btn-icon { @apply btn px-0; width: 40px; }
 
@@ -242,6 +244,7 @@ button.chip:hover, a.chip:hover { @apply bg-white/[0.1]; }
 .chip-bad { @apply chip bg-rose-500/10 text-rose-200; box-shadow: 0 0 0 1px rgb(var(--rose-400) / 0.45); }
 .chip-warn { @apply chip bg-amber-500/10 text-amber-200; box-shadow: 0 0 0 1px rgb(var(--amber-400) / 0.45); }
 .chip-opp { @apply chip bg-carnelian-500/10 text-carnelian-200; box-shadow: 0 0 0 1px rgb(var(--carn-400) / 0.5); }
+.chip-sky { @apply chip bg-sky-500/15 text-sky-200; box-shadow: 0 0 0 1px rgb(var(--sky-400) / 0.5); }
 
 /* inputs */
 .input { @apply w-full rounded-xl bg-base-900 px-4 py-3 text-base text-ink-100 placeholder:text-ink-500; box-shadow: 0 0 0 1px var(--hairline-strong); transition: box-shadow 150ms; }
@@ -367,6 +370,43 @@ button.card-btn:active { transform: scale(0.97); }
   background-size: 78% auto, 100% 100%, 100% 100%;
 }
 .card-back::before { content: ''; position: absolute; inset: 7%; border-radius: 3px; box-shadow: inset 0 0 0 1px rgb(219 175 76 / 0.75), inset 0 0 0 3px rgb(20 37 90), inset 0 0 0 4px rgb(219 175 76 / 0.35); pointer-events: none; }
+
+/* =================================================================================================================
+   Blue-Eyes Tonight — a cool, high-contrast physical-deck companion nested inside Temple Lab.
+   ================================================================================================================= */
+.blue-eyes-room { --blue-line: rgb(125 211 252 / 0.16); }
+.blue-eyes-hero,
+.blue-eyes-launch {
+  background:
+    radial-gradient(circle at 78% 18%, rgb(125 211 252 / 0.15), transparent 36%),
+    linear-gradient(145deg, #0b2447, #07152d 60%, #050d1b);
+  box-shadow: 0 0 0 1px var(--blue-line), 0 24px 70px rgb(0 0 0 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.04);
+}
+.blue-mode-card {
+  @apply relative flex min-h-[13rem] flex-col overflow-hidden rounded-2xl p-5;
+  background:
+    radial-gradient(circle at 92% 8%, rgb(125 211 252 / 0.13), transparent 34%),
+    linear-gradient(145deg, rgb(19 52 91 / 0.92), rgb(7 21 45 / 0.96));
+  box-shadow: 0 0 0 1px var(--blue-line), 0 14px 34px rgb(0 0 0 / 0.2);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .blue-mode-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgb(125 211 252 / 0.36), 0 18px 42px rgb(14 85 150 / 0.22); }
+}
+.blue-mode-card:active { transform: scale(0.985); }
+.blue-mode-icon { @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sky-200; background: rgb(125 211 252 / 0.1); box-shadow: inset 0 0 0 1px rgb(125 211 252 / 0.17); }
+.blue-step-card,
+.blue-advice,
+.blue-complete {
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(circle at 15% 10%, rgb(125 211 252 / 0.08), transparent 35%),
+    linear-gradient(145deg, rgb(15 42 76 / 0.96), rgb(6 18 39 / 0.98));
+  box-shadow: 0 0 0 1px var(--blue-line), 0 22px 54px rgb(0 0 0 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.035);
+}
+.blue-step-number { @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-num text-sm font-bold text-[#07152d]; background: linear-gradient(180deg, #d8f2ff, #7dd3fc); box-shadow: 0 0 22px rgb(125 211 252 / 0.2); }
+.blue-card-row { @apply flex min-h-[9.5rem] items-center gap-4 rounded-2xl p-4; background: linear-gradient(145deg, rgb(18 48 86 / 0.88), rgb(7 21 45 / 0.94)); box-shadow: 0 0 0 1px var(--blue-line), 0 12px 28px rgb(0 0 0 / 0.18); transition: box-shadow 160ms, transform 160ms; }
+@media (hover: hover) and (pointer: fine) { .blue-card-row:hover { box-shadow: 0 0 0 1px rgb(125 211 252 / 0.34), 0 16px 34px rgb(0 0 0 / 0.24); transform: translateY(-2px); } }
 
 /* stat plate on field monsters */
 .stat-plate { @apply pointer-events-none absolute bottom-0 left-0 right-0 z-10 flex items-center justify-center gap-1 px-0.5 font-bold leading-none tabular-nums; background: linear-gradient(180deg, rgb(0 0 0 / 0), rgb(0 0 0 / 0.78) 38%); color: #fff; padding-top: 6px; padding-bottom: 2px; border-radius: 0 0 5px 5px; }
