@@ -1,5 +1,5 @@
 /**
- * Lite opponents M4–M8 (docs/PRIMITE_PLAN.md §3). Discovered by src/engine/opponents.ts through this file's `opponents`
+ * Lite opponents M4–M8 (docs/ODION_PLAN.md §3). Discovered by src/engine/opponents.ts through this file's `opponents`
  * export (the registry globs one level of src/opponents, i.e. this index file). Each deck folder also exports `opponent`.
  * See README.md.
  */

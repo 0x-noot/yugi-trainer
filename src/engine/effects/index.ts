@@ -6,10 +6,11 @@ import './generic/handtraps';
 import './generic/counters';
 import './generic/staples';
 import './generic/extra';
-import './generic/dominus';
-import './generic/traps';
-import './generic/spells';
-import './primite';
+import './odion/temple';
+import './odion/apophis';
+import './odion/primite';
+import './odion/dominus';
+import './odion/boarder';
 
 // Opponent deck modules (./opp/<deck>/index.ts), imported last: see ./oppModules.ts.
 export { OPPONENT_EFFECT_MODULES } from './oppModules';

@@ -1,5 +1,5 @@
 /**
- * M7 side-deck cards the Lite AI sides in against Primite Traps: Mistaken Arrest and Forbidden Droplet (Lite versions).
+ * M7 side-deck cards the Lite AI sides in against Odion: Mistaken Arrest and Forbidden Droplet (Lite versions).
  */
 import { getCard } from '../../../cards';
 import { negateCardEffects } from '../../../engine/effects/helpers';
@@ -13,7 +13,7 @@ liteCard({
   effects: [{
     id: 'm7-mistaken-arrest', cardId: 'mistaken-arrest', label: 'Until the end of your next turn, neither player can add cards from their Deck to their hand except by drawing them', kind: 'spell', from: ['hand', 'set'], opt: 'none',
     tags: [], speed: 2,
-    rule: 'It stops Primite Lordly Lode\'s search and Pot of Prosperity\'s add. It is a Quick-Play Spell Card.',
+    rule: 'It stops Treasures of the Kings, The Man with the Mark and Primite Lordly Lode searches. It is a Quick-Play Spell Card: Verdict of Anubis can negate it.',
     resolve: (ctx) => {
       const s = ctx.s; const p = ctx.player;
       const until = s.turnPlayer === p ? s.turn + 2 : s.turn + 1;
@@ -38,7 +38,7 @@ liteCard({
     id: 'm7-forbidden-droplet', cardId: 'forbidden-droplet', label: 'Send any number of other cards from your hand/field to the GY; that many Effect Monsters your opponent controls have their ATK halved and effects negated this turn', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true,
     tags: ['negate'], speed: 2,
     condition: (s, c, p) => dropletTargets(s, p).length > 0 && dropletPool(s, p, c.uid).length > 0,
-    rule: 'In response, you cannot activate cards of the same original type as the cards they sent: if they sent only monsters and Spells, your Traps (Torrential Tribute, Infinite Impermanence) can still respond.',
+    rule: 'In response, you cannot activate cards of the same original type as the cards they sent: if they sent only monsters and Spells, your Traps (Verdict of Anubis) can still respond.',
     activate: (ctx) => {
       const s = ctx.s; const n = Math.min(dropletTargets(s, ctx.player).length, dropletPool(s, ctx.player, ctx.card.uid).length);
       const pick = pickMany(ctx, 'Forbidden Droplet: send which cards to the GY (cost)?', optsOf(s, dropletPool(s, ctx.player, ctx.card.uid)), 1, n);

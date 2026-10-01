@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { expandDeck } from '../../cards/decks';
 import { createGame } from '../../engine/state';
-import type { GameState } from '../../engine/types';
 import { useGame } from '../useGame';
 import { GameTable, type CoachMessage } from '../components/GameTable';
 import { CardTile } from '../components/CardTile';
@@ -15,13 +14,6 @@ import { fieldMonsters } from '../../engine/state';
 import { classifyHand, type HandAction } from '../../tutorials/handClassifier';
 
 const ACTION_LABEL: Record<HandAction, string> = { play: 'Play', set: 'Set', hold: 'Hold' };
-const BAGOOSKA = 'number-41-bagooska-the-terribly-tired-tapir';
-/** Your end board after playing the hand: a monster on the field and 2+ Set cards counts as solid. */
-function boardOf(s: GameState) {
-  const mons = fieldMonsters(s, 0);
-  const setCount = s.players[0].stz.filter((u) => u && !s.cards[u].faceUp).length;
-  return { monsters: mons.map((m) => getCard(m.cardId).name), setCount, bagooska: mons.some((m) => m.cardId === BAGOOSKA), solid: mons.length > 0 && setCount >= 2 };
-}
 
 /** Opening Hand Lab: classify each card (Play / Set / Hold, going first or second), then play the hand out. */
 export default function HandLab(props: { seed?: string; second?: string }) {
@@ -54,13 +46,14 @@ export default function HandLab(props: { seed?: string; second?: string }) {
   if (game.state.lastError) coach.push({ category: 'LEGALITY', title: 'Not allowed', body: game.state.lastError });
   if (phase === 'play') coach.push({ category: 'OBJECTIVE', title: 'Play the hand (going first)', body: plan.plan });
   if (phase === 'review') {
-    const b = boardOf(game.state);
-    coach.push({ category: b.solid ? 'FOLLOW-UP' : 'STRATEGY', title: `Board: ${b.monsters.length ? b.monsters.join(', ') : 'no monster'}, ${b.setCount} Set card(s)`, body: b.bagooska && b.setCount >= 2 ? 'The core board: Bagooska in Defense Position shuts off their monster effects that were in Defense, with Traps Set behind it.' : b.solid ? 'A solid board: a monster to hold the field and Traps Set for their turn.' : `Reference plan: ${plan.plan}` });
+    const setCount = game.state.players[0].stz.filter((u) => u && !game.state.cards[u].faceUp).length;
+    const temple = !!game.state.players[0].field;
+    coach.push({ category: temple ? 'FOLLOW-UP' : 'STRATEGY', title: `Board: ${temple ? 'Temple of the Kings, ' : ''}${setCount} Set card(s)${fieldMonsters(game.state, 0).length ? `, ${fieldMonsters(game.state, 0).map((m) => getCard(m.cardId).name).join(', ')}` : ''}`, body: temple && setCount >= 3 ? 'A full Odion board: Temple up and 3+ Set cards (Verdict of Anubis is live).' : `Reference plan: ${plan.plan}` });
   }
   const correctN = hand.filter((u) => answers[u] === truth[u]?.action).length;
   return (
     <div className="space-y-5">
-      <PageHeader eyebrow="Opening Hand Lab" title="Play, Set or Hold?" art="primite-lordly-lode" compact
+      <PageHeader eyebrow="Opening Hand Lab" title="Play, Set or Hold?" art="treasures-of-the-kings" compact
         subtitle="Five random cards from your deck. Decide what each card does this turn, check it against the plan, then play the hand out on the real table.">
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Segmented label="Turn order" value={goingFirst ? 'first' : 'second'} onChange={(v) => { setGoingFirst(v === 'first'); setChecked(false); setAnswers({}); if (v === 'second') setPhase('classify'); }} options={[{ value: 'first', label: 'Going first' }, { value: 'second', label: 'Going second' }]} />
@@ -75,19 +68,19 @@ export default function HandLab(props: { seed?: string; second?: string }) {
           <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">{hand.map((u, i) => { const id = game.state.cards[u].cardId; const ok = answers[u] === truth[u]?.action; return (
             <div key={u} className="rise flex flex-col items-center gap-2" style={{ ['--i' as string]: i }}>
               <CardTile cardId={id} size="lg" className="!w-full max-w-[9rem]" static />
-              <div className="grid w-full max-w-[9rem] grid-cols-3 gap-1 rounded-xl bg-white/[0.04] p-1 shadow-[0_0_0_1px_var(--hairline)]" role="radiogroup" aria-label={`${getCard(id).name}: play, Set or hold`}>{(['play', 'set', 'hold'] as HandAction[]).map((a) => { const on = answers[u] === a; return <button key={a} role="radio" aria-checked={on} disabled={checked} onClick={() => setAnswers((prev) => ({ ...prev, [u]: a }))} className={`min-h-[36px] rounded-lg text-xs font-semibold transition-colors duration-150 ${on ? (checked ? (ok ? 'bg-emerald-500 text-on-accent' : 'bg-rose-500 text-on-accent') : 'bg-arcane-500 text-on-accent') : 'text-ink-300 hover:bg-white/[0.07]'}`}>{ACTION_LABEL[a]}</button>; })}</div>
+              <div className="grid w-full max-w-[9rem] grid-cols-3 gap-1 rounded-xl bg-white/[0.04] p-1 shadow-[0_0_0_1px_var(--hairline)]" role="radiogroup" aria-label={`${getCard(id).name}: play, Set or hold`}>{(['play', 'set', 'hold'] as HandAction[]).map((a) => { const on = answers[u] === a; return <button key={a} role="radio" aria-checked={on} disabled={checked} onClick={() => setAnswers((prev) => ({ ...prev, [u]: a }))} className={`min-h-[36px] rounded-lg text-xs font-semibold transition-colors duration-150 ${on ? (checked ? (ok ? 'bg-emerald-500 text-on-accent' : 'bg-rose-500 text-on-accent') : 'bg-lapis-500 text-on-accent') : 'text-ink-300 hover:bg-white/[0.07]'}`}>{ACTION_LABEL[a]}</button>; })}</div>
               {checked && <div className={`pop w-full max-w-[9rem] text-xs leading-snug ${ok ? 'text-emerald-200' : 'text-rose-200'}`}><b>{ok ? '✓ ' : `→ ${ACTION_LABEL[truth[u].action]}. `}</b>{truth[u].why}</div>}
             </div>); })}</div>
           <div className="mt-6 flex flex-wrap items-center gap-3">{!checked ? <><button className="btn-primary" disabled={hand.some((u) => !answers[u])} onClick={check}>Check</button><span className="text-sm tabular-nums text-ink-400">{Object.keys(answers).filter((k) => hand.includes(k)).length}/{hand.length} decided</span></> : <>
             <span className={`font-num text-lg ${correctN === hand.length ? 'text-emerald-300' : 'text-ink-100'}`}>{correctN}/{hand.length}</span><span className="text-sm text-ink-300">correct · hand: <b className="text-ink-100">{plan.verdict}</b></span>
-            {goingFirst && <button className="btn-ore" onClick={() => setPhase('play')}>Play the hand<Icon name="arrow-right" size={16} /></button>}
+            {goingFirst && <button className="btn-gold" onClick={() => setPhase('play')}>Play the hand<Icon name="arrow-right" size={16} /></button>}
           </>}</div>
           {checked && <div className="pop mt-4 rounded-2xl bg-white/[0.04] p-4 text-base leading-relaxed text-ink-100 shadow-[0_0_0_1px_var(--hairline)]"><div className="eyebrow mb-1">The plan</div>{plan.plan}</div>}
         </section>
       )}
       {phase !== 'classify' && (
         <>
-          <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Hand controls">{phase === 'play' && <button className="btn-primary btn-sm" onClick={() => { setPhase('review'); bump('combosAttempted'); if (boardOf(game.state).solid) bump('combosDone'); }}><Icon name="flag" size={15} />Evaluate my board</button>}<button className="btn-ghost btn-sm" onClick={() => { game.reset(build()); setPhase('play'); }}><Icon name="refresh" size={15} />Replay same hand</button><button className="btn-quiet btn-sm" onClick={() => setPhase('classify')}><Icon name="arrow-left" size={15} />Back to classify</button></div>
+          <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Hand controls">{phase === 'play' && <button className="btn-primary btn-sm" onClick={() => { setPhase('review'); bump('combosAttempted'); if (game.state.players[0].field) bump('combosDone'); }}><Icon name="flag" size={15} />Evaluate my board</button>}<button className="btn-ghost btn-sm" onClick={() => { game.reset(build()); setPhase('play'); }}><Icon name="refresh" size={15} />Replay same hand</button><button className="btn-quiet btn-sm" onClick={() => setPhase('classify')}><Icon name="arrow-left" size={15} />Back to classify</button></div>
           <GameTable state={game.state} onMove={(c) => game.move(c)} onAnswer={game.answer} onCancelPrompt={game.cancel} coach={coach} onUndo={game.undo} canUndo={game.canUndo} showAllMoves />
         </>
       )}

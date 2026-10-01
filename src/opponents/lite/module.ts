@@ -11,7 +11,7 @@ export interface LiteLine {
   name: string;
   /** Cards that start the line. */
   needs: string[];
-  /** What the Lite AI does, in order, with the Primite Traps answers at each choke point. */
+  /** What the Lite AI does, in order, with the Odion answers at each choke point. */
   steps: { text: string; answers: string[] }[];
   endBoard: { monsters: string[]; spellTraps: string[]; hand: string };
 }
@@ -49,5 +49,4 @@ export function applySide(id: MetaDeckId, inn: SideSwap[], out: SideSwap[], note
   }
   return { in: realIn, out: realOut, deck: { name: `${base.name} (sided)`, main, extra: { ...base.extra }, side }, notes };
 }
-/** Is `vsDeck` the user's deck (Primite Traps or an edit of it: anything but a meta deck id)? */
-export { vsPrimite } from '../primite';
+export const vsOdion = (vsDeck: string) => /odion|primite|apophis|trap|stun|control|default/i.test(vsDeck);

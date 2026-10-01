@@ -1,32 +1,26 @@
-# Duel Flight School: Product Specification (V4: Primite Traps)
+# Duel Flight School — Product Specification (V3: Odion Flight School)
 
-> A local-first Yu-Gi-Oh! trainer that takes one returning player (last played ~2006, pre-Synchro) from zero to
-> playing a locals with **Primite Traps**, a casual trap deck built from cards they own, under the Forbidden &
-> Limited list of 2026-09-21. It plays against the real current meta, in best-of-3 with side decking. Not a Master
-> Duel clone: a *flight-school* program whose assistance fades.
+> A local-first Yu-Gi-Oh! trainer that takes one returning player — last played ~2006, pre-Synchro — from zero to
+> locals-ready with **Primite Odion** under the Forbidden & Limited list of 2026-09-21, against the real current meta,
+> in best-of-3 with side decking. Not a Master Duel clone: a *flight-school* program whose assistance fades.
 
-Status: **V4 implemented** (see `ROADMAP.md`). Contract: `docs/PRIMITE_PLAN.md`. Sources: `docs/SOURCES.md`.
-
-**Honesty rule.** The deck is for learning and for playing at locals, not for win rate. The app says so wherever
-results are discussed: the Academy's first stage, the Matchup Lab, the Locals lobby (the expected record is shown up
-front) and the review. Measured with the autopilot, it wins 2–8% of games against the Full decks M1–M3 and 6–36%
-against the Lite decks M4–M8.
+Status: **V3 implemented** (see `ROADMAP.md`). Contract: `docs/ODION_PLAN.md`. Sources: `docs/SOURCES.md`.
 
 ## 1. The player (binding)
-Loves trap-heavy decks that punish and lock opponents; enjoys attacking and closing; dislikes long Special Summon
+Loves trap-heavy decks that punish and lock opponents; enjoys attacking and denial; dislikes long Special Summon
 combos (1–2 per turn); likes tricky rulings only when they create "gotcha" moments; does not want to memorize long
 lines. Phone layout and a zero-knowledge onboarding are first-class (a second pilot with no TCG background also uses
 the app). Everything is local (no account, no backend).
 
 ## 2. Pillars
 
-| Pillar | Purpose | V4 status |
+| Pillar | Purpose | V3 status |
 |---|---|---|
-| **Ground School** | What changed since ~2006, taught on the real table (deck-agnostic) | 16 modules, 38 checks, 5 tables on the engine |
-| **Deck Academy** | Primite Traps card by card and its two core turns | 12 stages, 35 checks, 6 tables, 52 card entries |
-| **Core Lines Lab** | The 3 core lines with fading assistance | Going first (Bagooska lock), going second (Drillbeam + a Rank 7), Eldlich; × 4 levels, Explain Why at every step; + Opening Hand Lab |
-| **Gotcha Gym** | Respond correctly on their turn | 35 gotcha positions (32 played on the engine, 3 siding decisions) + 16 warm-up / lethal / "what do you Set?" puzzles; Elo, spaced repetition, Daily Training |
-| **Judge Trainer** | Rulings with sources; "can I respond?" | 110 questions (88 rulings, 22 "can I respond?" drills, all proven on the engine); 7 judge calls with both readings |
+| **Ground School** | What changed since ~2006, taught on the real table | 16 modules, 38 checks, 6 tables |
+| **Odion Academy** | The deck card by card and its two core turns | 13 stages, 31 checks, 9 tables, 48 card entries |
+| **Core Lines Lab** | The 3 core lines with fading assistance | 3 lines × 4 levels, Explain Why at every step; + Opening Hand Lab |
+| **Gotcha Gym** | Respond correctly on their turn | 45 positions (40 played on the engine), Elo, spaced repetition, Daily Training |
+| **Judge Trainer** | Rulings with sources; "can I respond?" | 142 questions; 24 of 25 respond drills proven on the engine |
 | **Matchup Lab** | The eight meta decks | M1–M8 study pages; practice their turn vs the Full AIs; "Duel this deck" |
 | **Duel Mode** | Full games vs the meta | M1–M3 Full, M4–M8 Lite; coach, auto-pass, practice undo, review; Bo3 with side decking |
 | **Locals Simulator** | The final rehearsal | 5-round Swiss (16/24/32), Bo3 + siding, top cut, standings, review |
@@ -65,8 +59,7 @@ the app). Everything is local (no account, no backend).
   standings (points, W-L-D, OMW%), top cut (play or simulate), final placements, record by matchup, "what to work on",
   past events.
 - **Library / Deck Editor**: official text, roles, engine status per card, F&L validation (40–60 / ≤15 / ≤15).
-- **Rules Test Dashboard** (`#/rules`): the 231 Vitest rule checks, run in the browser.
-- **Collection**: the Library and Deck Editor show "owned: N" and warn when a list uses more copies than owned.
+- **Rules Test Dashboard** (`#/rules`): the 219 Vitest rule checks, run in the browser.
 - **Settings**: theme (system/light/dark), animations (normal/fast/off, reduced motion respected), sound, auto-pass of
   open windows, pilots.
 
@@ -80,7 +73,4 @@ idb-keyval. Architecture and folders: `README.md`. Engine scope: `RULES_SCOPE.md
 - Engine gaps: missing the timing of "When … you can", no separate "during damage calculation" window, Evenly Matched
   timing approximated (`RULES_SCOPE.md` §5).
 - The Locals Simulator decides other tables with a rating model, and shows your opponent's deck before game 1.
-- The autopilot (used for "simulate" and for the measured win rates) is a plain player: a floor, not a model of you.
-- Pendulum Summoning is not simulated (the deck does not use it); Odd-Eyes Rebellion Dragon, Number 60: Dugares and
-  Skull Invitation are partial (`docs/DECKLIST.md`).
 - The production bundle is a single ~2 MB script (~550 KB gzipped); card images (~95 MB) are cached as they are seen.

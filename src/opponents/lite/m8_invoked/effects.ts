@@ -94,7 +94,7 @@ liteCard({ cardId: M8.AIWASS, note: 'Banish itself: add an "Aleister" monster (f
     id: 'm8-aiwass-search', cardId: M8.AIWASS, label: 'Banish this card from your hand or field; add 1 "Aleister" monster from your Deck (from the field: then you can Normal Summon 1 Spellcaster)', kind: 'ignition', from: ['hand', 'field'], opt: 'hard', optKey: 'aiwass-1',
     tags: ['search'], speed: 1,
     condition: (s, _c, p) => inZone(s, p, 'deck', aleisterMonD).length > 0,
-    rule: 'Aiwass is banished as the COST: Infinite Impermanence and Effect Veiler have nothing to target. Ash Blossom on the search stops the combo.',
+    rule: 'Aiwass is banished as the COST: Infinite Impermanence and Effect Veiler have nothing to target. Dominus Purge / Ash on the search stop the combo.',
     activate: (ctx) => { ctx.data.field = inMonsterZone(ctx.card); banish(ctx.s, ctx.card.uid, { byPlayer: ctx.player }); },
     resolve: (ctx) => {
       addFromDeck(ctx, aleisterMonD, T8.aiwassAdd);
@@ -132,7 +132,7 @@ liteCard({ cardId: M8.VIRAKAM, note: 'Hand Summon (an "Aleister" in your field/G
     tags: ['setFromDeck'], speed: 1,
     trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind !== 'normal' && ev.kind !== 'tribute' && ev.kind !== 'flip',
     condition: (s, _c, p) => inZone(s, p, 'deck', invocationD).length > 0,
-    rule: 'A Set, not a search: Ash Blossom cannot stop it.',
+    rule: 'A Set, not a search: Ash Blossom and Dominus Purge cannot stop it.',
     resolve: (ctx) => { setFromDeck(ctx, invocationD, T8.virakamSet); },
   },
 ] });
@@ -168,7 +168,7 @@ liteCard({ cardId: M8.INVOCATION, note: 'Fusion from the hand (an "Invoked" can 
     id: 'm8-invocation', cardId: M8.INVOCATION, label: 'Fusion Summon 1 Fusion Monster using monsters from your hand (for an "Invoked": also banish monsters from your field and/or either GY)', kind: 'spell', from: ['hand', 'set'], opt: 'none',
     tags: ['fusionSummon', 'specialSummon'], speed: 1,
     condition: (s, _c, p) => invocationPlans(s, p, 1).length > 0,
-    rule: 'Under Magical Meltdown its activation cannot be negated (Counter Traps that negate the activation fail); negating the effect still works.',
+    rule: 'Under Magical Meltdown its activation cannot be negated (Verdict / Solemn Warning fail); Dominus Impulse negates the effect either way.',
     resolve: (ctx) => { chooseAndFuse(ctx, T8.invocation, invocationPlans(ctx.s, ctx.player), mode(ctx.s)); },
   },
   {
@@ -202,7 +202,7 @@ liteCard({ cardId: M8.SACRED, note: 'Modes 1–2 (Special Summon Aiwass from Dec
     id: 'm8-sacred-ss', cardId: M8.SACRED, label: 'Special Summon 1 "Aiwass, Divine Spirit of the Law" from your Deck or GY', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true,
     tags: ['specialSummon', 'ssFromDeck', 'ssFromGY'], speed: 1,
     condition: (s, _c, p) => freeMainZones(s, p).length > 0 && aiwassSources(s, p).length > 0,
-    rule: 'It Special Summons from the Deck: Ash Blossom answers it.',
+    rule: 'It Special Summons from the Deck: Ash Blossom, Dominus Impulse, Solemn Warning and Verdict of Anubis all answer it.',
     resolve: (ctx) => { const u = aiwassSources(ctx.s, ctx.player)[0]; if (u && freeMainZones(ctx.s, ctx.player).length) specialSummon(ctx, u, {}); },
   },
   {
@@ -220,7 +220,7 @@ liteCard({ cardId: M8.SACRED, note: 'Modes 1–2 (Special Summon Aiwass from Dec
 liteCard({ cardId: M8.MELTDOWN, note: 'Activation search; "the activation of your cards and effects that Fusion Summon cannot be negated" (their effects can still be negated). The "no activations when a monster is Fusion Summoned this way" clause is not simulated.', effects: [{
   id: 'm8-meltdown', cardId: M8.MELTDOWN, label: 'Activate (Field Spell): you can add 1 "Aleister the Invoker" from your Deck', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true,
   tags: ['search'], speed: 1,
-  rule: 'While it is face-up, the activation of their Fusion Summon cards/effects cannot be negated (Solemn Judgment fails); effect negation (Dominus Impulse) still works (QA 23472).',
+  rule: 'While it is face-up, Verdict of Anubis and Solemn Warning cannot negate the activation of their Fusion Summon cards/effects; Dominus Impulse negates the EFFECT (QA 23472).',
   resolve: (ctx) => { addFromDeck(ctx, (d) => d.id === M8.INVOKER, T8.meltdown, true); },
 }], continuous: [{
   id: 'm8-meltdown-protect', cardId: M8.MELTDOWN, where: 'fieldZone',

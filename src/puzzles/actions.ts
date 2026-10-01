@@ -1,13 +1,12 @@
 /**
  * Scripted opponent actions ("declared actions") for drills.
  *
- * A drill sometimes needs the opponent to activate one precise effect (e.g. "Mind Shuffle: add 1 monster from the Deck")
- * without playing a whole line. A scripted action is a real EffectDef — correct card, location, Spell Speed, card
- * activation vs effect, monster vs Spell/Trap effect, tags — so every Primite Traps response (Ash Blossom, Droll & Lock
- * Bird, Infinite Impermanence, Torrential Tribute, Bottomless Trap Hole, Bagooska's lock, Paleozoic Olenoides' trigger) is
- * decided by the engine's own rules. It is registered with the engine's `registerHidden` (never in a card's effect list):
- * legalMoves, the AIs and the Library never see it; only a drill script can activate it by id. Where the M1–M8 modules
- * implement the card, drills can also use the opponent's real legal move (`moveStep`).
+ * Most meta-deck cards have no engine implementation yet (Stage 2 opponent agents / Stage 3 Lite decks own them), but
+ * a drill needs the opponent to activate e.g. "Mind Shuffle: add 1 monster from the Deck". A scripted action is a real
+ * EffectDef — correct card, location, Spell Speed, card activation vs effect, monster vs Spell/Trap effect, tags — so
+ * every Odion response (Ash, Dominus, Solemn Warning, Verdict, Songs, Impermanence, Divine Serpent's trigger, Inspector
+ * Boarder's count) is decided by the engine's own rules. It is registered with the engine's `registerHidden` (never in a
+ * card's effect list): legalMoves, the AIs and the Library never see it; only a drill script can activate it by id.
  */
 import '../engine';
 import { registerHidden, type Ctx, type EffectDef, type FromZone } from '../engine/effects/types';

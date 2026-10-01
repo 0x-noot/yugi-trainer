@@ -9,16 +9,16 @@
 | AI | `src/opponents/m1_ladr/ai.ts` (`createLadrAI()`, `ladrAI`), `eval.ts` (values, threats, Tribute planner) |
 | Module | `src/opponents/m1_ladr/index.ts` exports `opponent` (`id: 'M1'`, `fidelity: 'full'`, `deck`, `lines`, `sidePlan(vsDeck, { goingFirst })`, `createAI()`) |
 | Lines / side plan | `src/opponents/m1_ladr/lines.ts` |
-| Checks | `src/engine/checks/opp/m1_ladr.ts` (group "M1: Light and Darkness Ritual"), `m1_ladr_primite.ts` (group "… vs Primite Traps": AI reactions) |
+| Checks | `src/engine/checks/opp/m1_ladr.ts` (29 checks, group "M1: Light and Darkness Ritual") |
 
 ## Cards
 
-Every Main / Extra / Side card of the list has engine support (generic staples come from `effects/generic`: Ash, Droll, Mulcharmys, Called by the Grave, Dominus Impulse, Solemns, Harpie's, Evenly Matched,
+Every Main / Extra / Side card of the list has engine support (generic staples come from `effects/generic` and
+`effects/odion`: Ash, Droll, Mulcharmys, Called by the Grave, Dominus Impulse, Solemns, Harpie's, Evenly Matched,
 Ghost Ogre/Belle, Triple Tactics Talent, S:P Little Knight, Cross-Sheep, Ra).
 
 **Full:** Black Luster Soldier - Soldier of Light and Darkness (unaffected unless targeted, battle-indestructible,
-banish on Special Summon, +1500 ATK and a second attack), Black Chaos (own procedure — an inherent Summon: Bottomless
-Trap Hole / Torrential Tribute answer it once it succeeds;
+banish on Special Summon, +1500 ATK and a second attack), Black Chaos (own procedure — Solemn Warning can negate it;
 "place" Mind Shuffle, not an activation; unaffected by ALL your activated effects while a Ritual Spell is in its GY;
 non-targeting banish 2), Skull Archfiend of Chaos (hand/GY revive; GY trigger whose Ritual Spell send is the COST),
 Light and Darkness Ritual (Ritual Summon at resolution with GY banish; Griffoh as the entire Tribute; GY recursion),
@@ -52,48 +52,37 @@ Skull asks the "mentions" target first, Charmer Quartet asks the second target a
 - **M1-G2** going second: Harpie's (side) → engine → Black Chaos (banish 2) → Ritual BLS (banish 1) → MoDC banish →
   F&V → S:P Little Knight → attacks.
 Branching is automatic: each decision re-reads the state, so a negated step falls through to the next available play
-(e.g. Ash on Ragged → Griffoh line; Bottomless Trap Hole on Black Chaos → the Ritual line continues; Mask of Restrict →
-the Ritual Summon banishes from the GY only).
+(e.g. Purge on Ragged → Griffoh line; Impulse on the Ritual → Mind Shuffle board only; Warning on Black Chaos → the
+Ritual line continues).
 
 ## AI heuristics
-- Deterministic, no search: ordered plays + value/threat scores (`eval.ts`; Primite Traps' cards and effects from
-  `src/opponents/primite.ts`). A duel vs the baseline Primite Traps AI takes ~50 ms.
+- Deterministic, no search: ordered plays + value/threat scores (`eval.ts`). A duel vs the baseline Odion takes
+  ~50 ms; 150 duels vs a random Odion: 0 illegal moves, 0 rejected answers.
 - Going first prefers Magician of Dark Chaos (Spell/Trap protection); when the opponent has cards it prefers Black Luster
   Soldier (banish) and Summons Black Chaos BEFORE the Ritual to banish face-down cards first.
 - Costs/discards use the cheapest card: Skull whose GY trigger is live, dead Mulcharmys (going first), spare copies;
   Ritual Tributes pick the cheapest legal set (Griffoh alone, or a useless GY monster to banish).
-- Responses are scored by how much the opposing Chain Link threatens the AI: Ash (≥ 40: Lordly Lode's search and
-  Summon, Pot of Prosperity), Set Dominus Impulse on Special Summon effects (Lode's Summon, Call of the Haunted; from the
-  hand only if critical — it would lock BLS/Fuwalos/Droll), Ilia Silvia (≥ 55: Drillbeam, Book of Moon, Eldlich),
-  Mind Shuffle swap to dodge targeted removal aimed at a Level 7+ boss (Drillbeam, Book of Moon, Eldlich, Castel) or for
-  BLS's banish on your turn — never in response to a wipe (Torrential Tribute, Dark Hole, Dark Ruler No More, Storming
-  Mirror Force, AA-ZEUS), Called by the Grave on a hand trap that negated its play, Ghost Ogre/Belle and Solemn
-  Judgment/Accusation (side) on high-value activations (Dark Ruler No More, Torrential Tribute, Drillbeam).
-- Versus Primite Traps: Mask of Restrict (95) and a Defense-Position Bagooska (95) are the first removal targets; under
-  the Bagooska lock the AI activates none of its monsters' effects (they would be negated) and breaks the lock with The
-  Fallen & The Virtuous or S:P Little Knight (a Link Monster is never in Defense Position); into 2+ live Set cards the
-  Ritual Summon (its bosses ignore Torrential / Bottomless) resolves before Black Chaos extends, unless Black Chaos is
-  already unaffected; Tribute costs (Deception, Celtic Mystic, Ilia Silvia) check Mask of Restrict.
+- Responses are scored by how much the opposing Chain Link threatens the AI: Ash (≥ 40: Man with the Mark's take,
+  Treasures search, Lode…; not Beryl's Tribute), Set Dominus Impulse on Special Summon effects (Apophis flips, Lode's
+  summon; from the hand only if critical — it would lock BLS/Fuwalos/Droll), Ilia Silvia (≥ 55), Mind Shuffle swap to
+  dodge a removal aimed at a Level 7+ boss (or for BLS's banish on your turn), Called by the Grave on a hand trap that
+  negated its play, Ghost Ogre/Belle and Solemn Judgment/Accusation (side) on high-value activations.
 - On your turn it uses Mulcharmy at the first Main Phase window while it controls no cards, Droll after your first add,
-  Mind Shuffle's search early (adds BLS for a later swap), a Set F&V on a threat ≥ 60 (Bagooska lock, AA-ZEUS, Eldlich),
-  Evenly Matched.
+  Mind Shuffle's search early (adds BLS for a later swap), a Set F&V on Inspector Boarder-class threats, Evenly Matched.
 - Battle: attacks that destroy the highest-threat monster, direct attacks, or safe damage into battle-protected
-  monsters (Primite Roar). Into live Set cards the least valuable monster attacks first (Storming Mirror Force / Magic
-  Cylinder bait), and never a monster whose ATK would make Magic Cylinder lethal (unless the attack wins).
-- Side plan vs Primite Traps (`sidePlan(vsDeck, { goingFirst })`, any `vsDeck` that is not a meta deck id): out Fuwalos ×3, Purulia ×2, Droll ×2; in (first) Solemn
+  monsters (Man with the Mark).
+- Side plan vs Odion (`sidePlan('odion', { goingFirst })`): out Fuwalos ×3, Purulia ×2, Droll ×2; in (first) Solemn
   Judgment, Solemn Accusation ×3, Ghost Ogre ×2, Harpie's; (second) Harpie's, Evenly Matched, Ghost Ogre ×2, Ra ×2,
   Triple Tactics Talent. Other decks: no change.
 
-## Checks
-`src/engine/checks/opp/m1_ladr.ts`: Lines A (Griffoh / Ragged / Black Chaos), B, C and going second vs a passive player;
-Primite Traps interrupts (Ash on Ragged / Mind Shuffle / Skull, Bottomless Trap Hole on Black Chaos, Torrential Tribute
-after the Ritual Summon, Storming Mirror Force, Mystical Space Typhoon vs MoDC's protection, Drillbeam vs BLS / Black
-Chaos, Mask of Restrict vs the Ritual); card rules; AI heuristics (Ash on Lordly Lode, Impulse on Lode's Summon, Mind
+## Checks (`src/engine/checks/opp/m1_ladr.ts`)
+Lines A (Griffoh / Ragged / Black Chaos), B, C and going second vs a passive Odion; Odion interrupts: Dominus Purge on
+Ragged (branch), on Mind Shuffle's search (destroyed with a Trap in the GY) and with MoDC up (not destroyed), Dominus
+Impulse on the Ritual Spell, Solemn Warning on Black Chaos's procedure, Verdict of Anubis on the Ritual Spell, the
+Verdict wipe vs Black Chaos (survives) and vs MoDC's protection (no wipe), Ash on Skull (cost stays paid), Griffoh not
+answerable by Ash/Purge; card rules: Drillbeam vs BLS / Black Chaos, Mind Shuffle swap vs Drillbeam, Impulse vs the
+swap, Black Chaos procedure limits, Griffoh's Tribute clause; AI heuristics (Purulia + Ash, Impulse on Apophis, Mind
 Shuffle search on your turn); a deterministic full-duel smoke test; module/side-plan/registration checks.
-`src/engine/checks/opp/m1_ladr_primite.ts`: Mind Shuffle swap vs Book of Moon and Eldlich, no swap into Dark Hole,
-Solemn Judgment vs Dark Ruler No More, F&V breaks the Bagooska lock first, no effect fed into the lock, Mask of
-Restrict (GY-banish Ritual, BLS banishes Mask, no Tribute cost while it is up), Magic Cylinder risk, bait order, Ritual
-before Black Chaos into 2+ Set cards.
 
 ## Known gaps
 - MoDC "cannot be banished" (engine request 1); Griffoh's "next damage" (request 3).

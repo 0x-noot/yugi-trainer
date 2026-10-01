@@ -1,11 +1,11 @@
 /**
- * M5 Mitsurugi — Lite opponent (docs/PRIMITE_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M5_map.md.
+ * M5 Mitsurugi — Lite opponent (docs/ODION_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M5_map.md.
  */
 import { metaDeck } from '../../../cards/decks';
 import type { GameState, PlayerId } from '../../../engine/types';
 import { fieldMonsters } from '../../../engine/state';
 import { createLiteAI, byEffect, normalSummon, procedure, when, inHand, onField, oppBoard, threat, type LiteSpec, type Rule } from '../ai';
-import { applySide, vsPrimite, type LiteOpponent, type LiteLine } from '../module';
+import { applySide, vsOdion, type LiteOpponent, type LiteLine } from '../module';
 import { M5, T5, m5Helpers } from './effects';
 import { inZone, faceUpOf } from '../common';
 
@@ -83,10 +83,10 @@ const lines: LiteLine[] = [
   {
     id: 'M5-A', name: 'Aramasa → Habakiri → Saji → Mitsurugi Ritual (Tribute Murakumo from the Deck)', needs: [M5.ARAMASA],
     steps: [
-      { text: 'Normal Summon Aramasa: add Ame no Habakiri.', answers: ['Ash Blossom', 'Infinite Impermanence', 'Primite Roar\'s GY effect (a Normal Summon)'] },
-      { text: 'Reveal Habakiri (once per Duel): Special Summon Saji from the Deck, then Tribute Aramasa; Saji adds Mitsurugi Ritual.', answers: ['Ash Blossom (then Habakiri\'s reveal is gone for the Duel)', 'Infinite Impermanence on Saji'] },
-      { text: 'Mitsurugi Ritual: Ritual Summon Habakiri from the hand by Tributing Ame no Murakumo from the Deck.', answers: ['Mask of Restrict (side): no Tributes, no Ritual Summon', 'Bottomless Trap Hole / Torrential Tribute on Habakiri once it is Summoned'] },
-      { text: 'Murakumo (Tributed): add Mitsurugi Great Purification, then Special Summon itself (its Summon destroys all your monsters).', answers: ['Ash Blossom', 'Bottomless Trap Hole on Murakumo (3200 ATK)'] },
+      { text: 'Normal Summon Aramasa: add Ame no Habakiri.', answers: ['Solemn Warning (Summon)', 'Dominus Purge', 'Ash Blossom', 'Impermanence', 'Songs'] },
+      { text: 'Reveal Habakiri (once per Duel): Special Summon Saji from the Deck, then Tribute Aramasa; Saji adds Mitsurugi Ritual.', answers: ['Dominus Impulse', 'Ash Blossom', 'Solemn Warning', 'Dominus Purge (Saji)'] },
+      { text: 'Mitsurugi Ritual: Ritual Summon Habakiri from the hand by Tributing Ame no Murakumo from the Deck.', answers: ['Verdict of Anubis', 'Dominus Impulse', 'Solemn Warning'] },
+      { text: 'Murakumo (Tributed): add Mitsurugi Great Purification, then Special Summon itself (its Summon destroys all your monsters).', answers: ['Dominus Purge', 'Ash Blossom', 'Ghost Belle'] },
       { text: 'Set Great Purification.', answers: [] },
     ],
     endBoard: { monsters: ['Ame no Murakumo no Mitsurugi', 'Ame no Habakiri no Mitsurugi', 'Mitsurugi no Mikoto, Saji'], spellTraps: ['Mitsurugi Great Purification (Set)'], hand: 'hand traps / Dominus Impulse' },
@@ -94,8 +94,8 @@ const lines: LiteLine[] = [
   {
     id: 'M5-B', name: 'Pre-Preparation of Rites (Normal Summon free)', needs: [M5.PREP],
     steps: [
-      { text: 'Pre-Preparation adds a Ritual Spell + Habakiri.', answers: ['Ash Blossom', 'Droll & Lock Bird (the second add)'] },
-      { text: 'Habakiri reveal → Aramasa from the Deck, Tribute it (Aramasa searches), Normal Summon Saji → Mitsurugi Ritual → Murakumo line as A.', answers: ['Ash Blossom', 'Mask of Restrict (side)', 'Bottomless Trap Hole / Torrential Tribute after the Summons'] },
+      { text: 'Pre-Preparation adds a Ritual Spell + Habakiri.', answers: ['Verdict of Anubis', 'Dominus Purge', 'Ash Blossom'] },
+      { text: 'Habakiri reveal → Aramasa from the Deck, Tribute it (Aramasa searches), Normal Summon Saji → Mitsurugi Ritual → Murakumo line as A.', answers: ['Dominus Impulse', 'Dominus Purge', 'Verdict of Anubis'] },
     ],
     endBoard: { monsters: ['Ame no Murakumo no Mitsurugi', 'Ame no Habakiri no Mitsurugi', 'Mitsurugi no Mikoto, Saji'], spellTraps: ['Mitsurugi Great Purification (Set)'], hand: 'Mirror + hand traps' },
   },
@@ -110,20 +110,19 @@ export const opponent: LiteOpponent = {
   notes: 'Mitsurugi (Lite): real card data; simplified effects with correct tags on the Level 4 searchers, the three Ritual Monsters (Tributed search + revive, Murakumo\'s wipe and soft negate), both Ritual Spells, Pre-Preparation, Prayers and Great Purification.',
   lines,
   goingSecond: [
-    'Hand traps and 3 Dominus Impulse on your turn (on Lordly Lode\'s Summon effect; from the hand it costs Mitsurugi nothing: its monsters are DARK).',
-    'Any Special Summon of Ame no Murakumo destroys all your monsters (Ritual Spell, Prayers Tributing it, Great Purification\'s cost); a Defense-Position Bagooska goes with them.',
-    'Mitsurugi no Miko, Wousu Tributes your best monster (Eldlich, Bagooska); Super Polymerization fuses your monsters (no responses).',
-    'Beat down with Murakumo 3200 / Habakiri 2400 (your monsters lose 800 ATK); the smallest attacks first into your Set cards.',
-    'Under Mask of Restrict nothing is Tributed: no Ritual Summons, no Wousu, no Great Purification.',
+    'Hand traps and 3 Dominus Impulse on your turn (Impulse from the hand costs Mitsurugi nothing: its monsters are DARK).',
+    'Any Special Summon of Ame no Murakumo destroys all your monsters (Ritual Spell, Prayers Tributing it, Great Purification\'s cost).',
+    'Mitsurugi no Miko, Wousu Tributes your best monster; Super Polymerization fuses your monsters (no responses).',
+    'Beat down with Murakumo 3200 / Habakiri 2400 (your monsters lose 800 ATK).',
   ],
   endBoard: { monsters: [M5.MURAKUMO, M5.HABAKIRI, M5.SAJI], spellTraps: [M5.PURIFICATION] },
   sidePlan: (vsDeck, opts = {}) => {
-    if (!vsPrimite(vsDeck)) return applySide('M5', [], [], 'No change.');
+    if (!vsOdion(vsDeck)) return applySide('M5', [], [], 'No change.');
     return opts.goingFirst
-      ? applySide('M5', [{ card: 'solemn-accusation', count: 2, why: 'Negates Torrential Tribute, Mask of Restrict or Dark Ruler No More (usable the turn it is Set by revealing another Trap).' }, { card: 'artifact-lancea', count: 1, why: 'No banishing on your turn: Primite Drillbeam and Bottomless Trap Hole cannot banish.' }],
-        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Primite Traps Special Summons 1–2 times a turn.' }], 'Going first vs Primite Traps: Solemn Accusation + Lancea in, Fuwalos out.')
-      : applySide('M5', [{ card: 'evenly-matched', count: 3, why: 'Primite Traps keeps many Set cards on the field.' }],
-        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Weak against a Trap deck.' }], 'Going second vs Primite Traps: Evenly Matched in, Fuwalos out.');
+      ? applySide('M5', [{ card: 'solemn-accusation', count: 2, why: 'Negates Odion\'s Traps (usable the turn it is Set by revealing another Trap).' }, { card: 'artifact-lancea', count: 1, why: 'No banishing on Odion\'s turn: Drillbeam cannot banish.' }],
+        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Odion barely Special Summons from the Deck/Extra Deck.' }], 'Going first vs Odion: Solemn Accusation + Lancea in, Fuwalos out.')
+      : applySide('M5', [{ card: 'evenly-matched', count: 3, why: 'Odion keeps many cards on the field.' }],
+        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Weak against a Trap deck.' }], 'Going second vs Odion: Evenly Matched in, Fuwalos out.');
   },
   prefersFirst: true,
 };

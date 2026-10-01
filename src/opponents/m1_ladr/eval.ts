@@ -8,7 +8,6 @@ import type { ChainLink, GameState, PlayerId } from '../../engine/types';
 import { allFieldCards, currentAtk, currentDef, hoptKey, isOnField, levelOf, hasLevel, inMonsterZone } from '../../engine/state';
 import { subsets } from '../../engine/summon';
 import { M1_IDS as ID, M1_EFFECTS as E } from '../../engine/effects/opp/m1_ladr';
-import { cardThreat, linkThreat as primiteLinkThreat } from '../primite';
 
 export const MULCHARMY = ['mulcharmy-fuwalos', 'mulcharmy-purulia', 'mulcharmy-meowls'];
 
@@ -72,9 +71,12 @@ export function gyTributeCost(s: GameState, me: PlayerId, uid: string): number {
   return 4;
 }
 
-/** Threat of opposing cards that are not Primite Traps cards (generic staples the user can side, or a mirror). */
 const THREAT: Record<string, number> = {
-  'super-starslayer-ty-phon-sky-crisis': 85, 'sp-little-knight': 55, 'ip-masquerena': 45, 'artifact-lancea': 50,
+  'treasures-of-the-kings': 65, 'temple-of-the-kings': 60, 'the-man-with-the-mark': 70, 'inspector-boarder': 80, 'divine-serpent-apophis': 85,
+  'apophis-the-swamp-deity': 50, 'apophis-the-serpent': 40, 'embodiment-of-apophis': 35, 'primite-dragon-ether-beryl': 45, 'primite-lordly-lode': 45,
+  'super-starslayer-ty-phon-sky-crisis': 85, 'number-41-bagooska-the-terribly-tired-tapir': 70, 'evolzar-lars': 70, 'time-thief-redoer': 55,
+  'ip-masquerena': 45, 'sp-little-knight': 55, 'link-spider': 30, 'silhouhatte-rabbit': 50, 'psy-framelord-lambda': 40, 'ancient-fairy-life-dragon': 45,
+  'anubis-the-last-judge': 70, 'merciless-scorpion-of-serket': 70, 'artifact-lancea': 50, 'retaliating-c': 60, 'anti-spell-fragrance': 85,
 };
 /** How much `me` wants to remove this opposing card. */
 export function threat(s: GameState, me: PlayerId, uid: string): number {
@@ -82,18 +84,20 @@ export function threat(s: GameState, me: PlayerId, uid: string): number {
   if (!c) return 0;
   const d = getCard(c.cardId);
   if (!c.faceUp) return inMonsterZone(c) ? 40 : c.loc.zone === 'field' ? 50 : 72;
-  if (c.controller === me) return -100;
-  // Mask of Restrict stops every Tribute of Light and Darkness Ritual: it is the first card to remove.
-  if (c.cardId === 'mask-of-restrict' && isOnField(c)) return 95;
-  let v = cardThreat(s, uid) ?? THREAT[c.cardId] ?? (d.cardType === 'monster' ? 20 + Math.floor(currentAtk(s, uid) / 100) : 40);
+  let v = THREAT[c.cardId] ?? (d.cardType === 'monster' ? 20 + Math.floor(currentAtk(s, uid) / 100) : 40);
   if (inMonsterZone(c) && c.trapMonster && v < 35) v = 35;
+  if (c.controller === me) v = -100;
   return v;
 }
 
-/** Opposing Chain Links that are not Primite Traps effects (generic cards and staples). */
 const EFFECT_THREAT: Record<string, number> = {
-  extravagance: 35, terraforming: 45, harpies: 75, 'lightning-storm': 70, 'cosmic-cyclone': 55, 'evenly-matched': 85, 'typhon-bounce': 60,
-  lancea: 60, 'dominus-spark': 70,
+  'treasures-activate': 50, 'treasures-search': 55, 'man-with-mark-take': 60, 'apophis-serpent-activate': 45, 'apophis-swamp-activate': 70,
+  'embodiment-activate': 35, 'divine-serpent-set': 50, 'divine-serpent-destroy': 70, 'beryl-set': 45, 'beryl-tribute': 35, 'beryl-return': 30,
+  'drillbeam-activate': 75, 'lode-activate': 40, 'lode-summon': 45, 'songs-of-the-dominators': 60, 'dominus-spark': 70, 'dominus-spiral': 65,
+  'verdict-of-anubis': 90, prosperity: 45, extravagance: 35, terraforming: 45, 'anubis-search': 50, 'serket-search': 45, bifrost: 45, harpies: 75,
+  'lightning-storm': 70, 'cosmic-cyclone': 55, mst: 50, drnm: 70, 'evenly-matched': 85, ttt: 50, nibiru: 80, 'masquerena-link': 55,
+  'rabbit-set': 40, 'rabbit-destroy': 50, 'lars-negate': 60, 'typhon-bounce': 60, 'redoer-quick': 40, 'afld-draw': 30, 'sp-banish': 60, 'sp-quick': 60,
+  'dugares-effect': 40, lancea: 60, 'temple-activate': 45, 'anubis-destroy': 65, 'serket-battle': 60, 'retaliating-c': 60,
 };
 const MY_LINK_VALUE: Record<string, number> = {
   [E.ladrRitual]: 90, [E.msSearch]: 80, [E.msActivate]: 80, [E.skullSearch]: 75, [E.raggedSearch]: 70, [E.griffoh]: 70, [E.bcPlace]: 75,
@@ -104,7 +108,7 @@ export function myLinkValue(l: ChainLink): number { return MY_LINK_VALUE[l.effec
 
 /** How dangerous is this opposing Chain Link for `me`? */
 export function linkThreat(s: GameState, me: PlayerId, l: ChainLink): number {
-  let v = primiteLinkThreat(l) ?? EFFECT_THREAT[l.effectId] ?? 20;
+  let v = EFFECT_THREAT[l.effectId] ?? 20;
   const i = s.chain.findIndex((x) => x.id === l.id);
   const below = i > 0 ? s.chain[i - 1] : undefined;
   if (l.tags.includes('negate') && below && below.controller === me && !below.negated) v = Math.max(v, myLinkValue(below));

@@ -38,7 +38,7 @@ export function inArchetype(name: string, arch: string): boolean {
   if (NOT_ARCHETYPE[arch]?.includes(name)) return false;
   return name.includes(arch);
 }
-/** "a card that mentions X": X appears quoted in its text (e.g. "Light and Darkness Ritual"). */
+/** "a card that mentions X": X appears quoted in its text (e.g. "Temple of the Kings"). */
 export function mentions(c: CardData, name: string): boolean {
   return !!c.mentions?.includes(name);
 }

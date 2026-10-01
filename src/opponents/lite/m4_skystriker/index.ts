@@ -1,11 +1,11 @@
 /**
- * M4 Sky Striker — Lite opponent (docs/PRIMITE_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M4_map.md.
+ * M4 Sky Striker — Lite opponent (docs/ODION_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M4_map.md.
  */
 import { metaDeck } from '../../../cards/decks';
 import type { GameState, PlayerId } from '../../../engine/types';
 import { fieldMonsters, currentAtk, inMonsterZone } from '../../../engine/state';
 import { createLiteAI, killable, byEffect, normalSummon, extraSummon, when, inHand, onField, oppBoard, bestTargets, threat, type LiteSpec, type Rule } from '../ai';
-import { applySide, vsPrimite, type LiteOpponent, type LiteLine } from '../module';
+import { applySide, vsOdion, type LiteOpponent, type LiteLine } from '../module';
 import { M4, T4 } from './effects';
 import { inZone, summonedThisTurn, faceUpOf } from '../common';
 
@@ -88,10 +88,10 @@ const lines: LiteLine[] = [
   {
     id: 'M4-A', name: 'Raye → Sky Striker Ace = Zero (Engage! / Reinforcement find Raye)', needs: [M4.RAYE, M4.ENGAGE, M4.ROTA],
     steps: [
-      { text: 'Engage! (or Reinforcement of the Army) adds Raye.', answers: ['Ash Blossom'] },
-      { text: 'Normal Summon Raye.', answers: ['Primite Roar\'s GY effect (a Normal Summon)'] },
-      { text: 'Raye Tributes itself (cost): Special Summon Zero to the Extra Monster Zone.', answers: ['Bottomless Trap Hole (Zero has 1500 ATK) / Torrential Tribute after the Summon', 'the Bagooska Defense lock: Raye\'s effect is negated (the AI does not use it)', 'Mask of Restrict (side): no Tribute, no Zero'] },
-      { text: 'Zero adds Engage!; Engage! adds Widow Anchor / Linkage! (and draws with 3+ Spells in the GY).', answers: ['Ash Blossom', 'Droll & Lock Bird after the first add'] },
+      { text: 'Engage! (or Reinforcement of the Army) adds Raye.', answers: ['Verdict of Anubis (Spell Card)', 'Dominus Purge', 'Ash Blossom'] },
+      { text: 'Normal Summon Raye.', answers: ['Solemn Warning'] },
+      { text: 'Raye Tributes itself (cost): Special Summon Zero to the Extra Monster Zone.', answers: ['Dominus Impulse', 'Solemn Warning', 'Inspector Boarder'] },
+      { text: 'Zero adds Engage!; Engage! adds Widow Anchor / Linkage! (and draws with 3+ Spells in the GY).', answers: ['Dominus Purge', 'Ash Blossom', 'Songs', 'Verdict of Anubis'] },
       { text: 'Set the Quick-Plays and pass.', answers: [] },
     ],
     endBoard: { monsters: ['Sky Striker Ace = Zero'], spellTraps: ['Sky Striker Mecha - Widow Anchor (Set)', 'Sky Striker Mobilize - Linkage! (Set)'], hand: 'hand traps' },
@@ -99,8 +99,8 @@ const lines: LiteLine[] = [
   {
     id: 'M4-B', name: 'Linkage! loop (no Raye)', needs: [M4.LINKAGE],
     steps: [
-      { text: 'Set a card as fodder; Linkage! sends it and Special Summons Zero (or Kagari → add Linkage! back → Linkage! again → Zero).', answers: ['Bottomless Trap Hole / Torrential Tribute after the Summon'] },
-      { text: 'Zero searches.', answers: ['Ash Blossom'] },
+      { text: 'Set a card as fodder; Linkage! sends it and Special Summons Zero (or Kagari → add Linkage! back → Linkage! again → Zero).', answers: ['Verdict of Anubis', 'Dominus Impulse', 'Solemn Warning'] },
+      { text: 'Zero searches.', answers: ['Dominus Purge', 'Ash Blossom'] },
     ],
     endBoard: { monsters: ['Sky Striker Ace = Zero'], spellTraps: [], hand: 'Quick-Plays + hand traps' },
   },
@@ -115,19 +115,19 @@ export const opponent: LiteOpponent = {
   notes: 'Sky Striker (Lite): real card data; simplified effects with correct tags on Raye, Roze, Engage!, Linkage!, Widow Anchor, Zero, Kagari, Zeke, Azalea; the AI plays Raye → Zero going first and Zero\'s destroy + Link breakers going second.',
   lines,
   goingSecond: [
-    'Normal Summon Raye → Zero, skip the search and use Zero\'s Quick Effect at once: Raye + Roze, destroy your best card (non-targeting; a Defense-Position Bagooska or your Set cards first).',
+    'Normal Summon Raye → Zero, skip the search and use Zero\'s Quick Effect at once: Raye + Roze, destroy your best card (non-targeting; Set cards first).',
     'Link Summon Azalea (destroy 1, targeted) or Zeke (banish a face-up monster).',
-    'Widow Anchor your Eldlich / AA-ZEUS / Arc Rebellion; The Fallen & The Virtuous and Mystical Space Typhoon on the rest.',
-    'On your turn: Zero Tributes itself in response to removal aimed at it (Primite Drillbeam, Book of Moon, Eldlich) and destroys 1 card; Widow Anchor steals your best monster.',
+    'Widow Anchor your Divine Serpent / Inspector Boarder / The Man with the Mark; The Fallen & The Virtuous and Mystical Space Typhoon on the rest.',
+    'On your turn: Zero Tributes itself in response to removal (and destroys 1 card); Widow Anchor steals your best monster.',
   ],
   endBoard: { monsters: [M4.ZERO], spellTraps: [] },
   sidePlan: (vsDeck, opts = {}) => {
-    if (!vsPrimite(vsDeck)) return applySide('M4', [], [], 'No change.');
+    if (!vsOdion(vsDeck)) return applySide('M4', [], [], 'No change.');
     return opts.goingFirst
-      ? applySide('M4', [{ card: 'solemn-accusation', count: 2, why: 'Negates Torrential Tribute / Dark Ruler No More / Primite Drillbeam (usable the turn it is Set by revealing another Trap).' }, { card: 'solemn-judgment', count: 1, why: 'Stops Dark Ruler No More or the Bagooska Xyz Summon.' }],
-        [{ card: 'droll-and-lock-bird', count: 2, why: 'Primite Traps adds from the Deck once per turn.' }, { card: 'ghost-belle-and-haunted-mansion', count: 1, why: 'Few GY effects (Eldlich\'s return).' }], 'Going first vs Primite Traps: Solemns in, Droll and Ghost Belle out.')
-      : applySide('M4', [{ card: 'evenly-matched', count: 3, why: 'Primite Traps keeps many Set cards on the field.' }, { card: 'pot-of-sloth', count: 1, why: 'Draws 1 per card they control.' }],
-        [{ card: 'droll-and-lock-bird', count: 2, why: 'Weak against a Trap deck.' }, { card: 'ghost-belle-and-haunted-mansion', count: 1, why: 'Few GY effects.' }, { card: 'forbidden-crown', count: 1, why: 'Protection is less useful going second.' }], 'Going second vs Primite Traps: Evenly Matched and Pot of Sloth in.');
+      ? applySide('M4', [{ card: 'solemn-accusation', count: 2, why: 'Answers Treasures of the Kings / Apophis / Dominus activations.' }, { card: 'solemn-judgment', count: 1, why: 'Stops Divine Serpent Apophis or a key Trap.' }],
+        [{ card: 'droll-and-lock-bird', count: 2, why: 'Odion adds from the Deck only 1–2 times per turn.' }, { card: 'ghost-belle-and-haunted-mansion', count: 1, why: 'Odion has few GY effects.' }], 'Going first vs Odion: Solemns in, Droll and Ghost Belle out.')
+      : applySide('M4', [{ card: 'evenly-matched', count: 3, why: 'Odion keeps many cards on the field.' }, { card: 'pot-of-sloth', count: 1, why: 'Draws 1 per card Odion controls.' }],
+        [{ card: 'droll-and-lock-bird', count: 2, why: 'Weak against a Trap deck.' }, { card: 'ghost-belle-and-haunted-mansion', count: 1, why: 'Few GY effects.' }, { card: 'forbidden-crown', count: 1, why: 'Protection is less useful going second.' }], 'Going second vs Odion: Evenly Matched and Pot of Sloth in.');
   },
   prefersFirst: false,
 };

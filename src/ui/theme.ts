@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ThemePref } from './store';
 
-const META_COLOR = { dark: '#0a0a10', light: '#eeecf3' } as const;
+const META_COLOR = { dark: '#090c12', light: '#f1ebe0' } as const;
 
 function systemDark(): boolean {
   return typeof window !== 'undefined' && 'matchMedia' in window && window.matchMedia('(prefers-color-scheme: dark)').matches;

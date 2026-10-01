@@ -29,9 +29,9 @@ describe('Judge Trainer bank', () => {
   });
   it('sessions filter by mode, topic and difficulty', () => {
     const p = emptyJudge();
-    const s = composeJudgeSession(p, { mode: 'quiz', topic: 'deck', difficulty: 2, n: 50 }, seeded());
+    const s = composeJudgeSession(p, { mode: 'quiz', topic: 'odion', difficulty: 2, n: 50 }, seeded());
     expect(s.length).toBeGreaterThan(0);
-    for (const q of s) { expect(q.kind).toBe('mc'); expect(q.topic).toBe('deck'); expect(q.difficulty).toBe(2); }
+    for (const q of s) { expect(q.kind).toBe('mc'); expect(q.topic).toBe('odion'); expect(q.difficulty).toBe(2); }
     const r = composeJudgeSession(p, { mode: 'respond', n: 5 }, seeded());
     expect(r.every((q) => q.kind === 'respond')).toBe(true);
     expect(r.length).toBe(5);

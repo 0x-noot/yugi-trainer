@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { lessonById, lessonChecks, lessonStatus, lessonTables, LESSONS, TRACKS, type Block } from '../../tutorials/lessons';
-import { deckEntryByName, idOfName } from '../../tutorials/cardEntries';
+import { odionEntryByName, idOfName } from '../../tutorials/cardEntries';
 import { ExplainerView, CheckView, TableExercise } from './CurriculumParts';
 import { useStore } from '../store';
 import { navigate, href } from '../router';
@@ -44,7 +44,7 @@ export default function LessonView(props: { id?: string }) {
       </div>
       {lesson.stage && lesson.stage.cards.length > 0 && (
         <Section eyebrow="Cards in this stage" title={<span className="text-xl">Tap a card to read it</span>}>
-          <div className="grid gap-2 sm:grid-cols-2">{lesson.stage.cards.map((n) => { const e = deckEntryByName(n); const id = idOfName(n); return (
+          <div className="grid gap-2 sm:grid-cols-2">{lesson.stage.cards.map((n) => { const e = odionEntryByName(n); const id = idOfName(n); return (
             <button key={n} onClick={() => id && setInspect(id)} className="tile flex items-start gap-3 p-2.5 text-left">{id && <CardTile cardId={id} size="sm" static />}<span className="min-w-0 py-0.5"><span className="block font-semibold text-ink-100">{n}</span>{e && <span className="mt-0.5 line-clamp-3 block text-sm leading-snug text-ink-300">{e.role}</span>}</span></button>); })}</div>
         </Section>
       )}
@@ -57,7 +57,7 @@ export default function LessonView(props: { id?: string }) {
         </div>
         <div className="flex gap-2">
           {!status.complete && <button className="btn-quiet btn-sm" onClick={() => markLesson(lesson.id)}>Mark complete</button>}
-          <button className={status.complete ? 'btn-ore' : 'btn-primary'} onClick={() => { if (next) navigate('lesson', { id: next.id }); else navigate('combo', { line: 'first', level: '1' }); }}>{next ? (next.track !== lesson.track ? `Start ${TRACKS.find((t) => t.id === next.track)!.title}` : 'Next lesson') : 'Core Lines Lab'}<Icon name="arrow-right" size={16} /></button>
+          <button className={status.complete ? 'btn-gold' : 'btn-primary'} onClick={() => { if (next) navigate('lesson', { id: next.id }); else navigate('combo', { line: 'first', level: '1' }); }}>{next ? (next.track !== lesson.track ? `Start ${TRACKS.find((t) => t.id === next.track)!.title}` : 'Next lesson') : 'Core Lines Lab'}<Icon name="arrow-right" size={16} /></button>
         </div>
       </div>
       {inspect && <InspectModal cardId={inspect} onClose={() => setInspect(null)} />}
@@ -76,7 +76,7 @@ export function BlockView(props: { b: Block; onDone: () => void; onInspect: (id:
   switch (b.t) {
     case 'p': return <RichText text={b.text} className="text-base leading-[1.7] text-ink-200" />;
     case 'h': return <h2 className="font-display text-2xl text-ink-100">{b.text}</h2>;
-    case 'list': return <ul className="space-y-2 text-base leading-relaxed text-ink-200">{b.items.map((x, i) => <li key={i} className="flex gap-2.5"><span className="mt-[0.6rem] h-1.5 w-1.5 shrink-0 rounded-full bg-crystal-400" /><RichText as="span" text={x} /></li>)}</ul>;
+    case 'list': return <ul className="space-y-2 text-base leading-relaxed text-ink-200">{b.items.map((x, i) => <li key={i} className="flex gap-2.5"><span className="mt-[0.6rem] h-1.5 w-1.5 shrink-0 rounded-full bg-sand-400" /><RichText as="span" text={x} /></li>)}</ul>;
     case 'callout': { const c = CALLOUT[b.kind] ?? CALLOUT.tip; return <div className={`rounded-2xl px-5 py-4 ${c.cls}`}><div className={`flex items-center gap-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.16em] ${c.eyebrow}`}><Icon name={c.icon} size={14} />{c.label}</div><div className="mt-1 font-display text-lg text-ink-100">{b.title}</div><RichText text={b.text} className="mt-1 text-base leading-relaxed text-ink-200" /></div>; }
     case 'cards': return <div className="panel p-4"><div className="flex flex-wrap gap-3">{b.ids.map((id, i) => <div key={id} className="rise" style={{ ['--i' as string]: i }}><CardTile cardId={id} size="lg" onClick={() => props.onInspect(id)} /></div>)}</div>{b.caption && <div className="mt-3 text-sm text-ink-400">{b.caption} · tap a card to read it</div>}</div>;
     case 'quiz': return <Quiz q={b.q} options={b.options} onDone={props.onDone} />;

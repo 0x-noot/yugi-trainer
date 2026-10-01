@@ -86,7 +86,7 @@ export function CheckView(props: { q: { prompt: string; options: ChoiceOption[];
           const cls = checked ? (o.correct ? (sel ? 'option-right' : 'option-right-soft') : sel ? 'option-wrong' : 'opacity-70') : sel ? 'option-selected' : '';
           return (
             <button key={o.id} disabled={checked} onClick={() => click(o.id)} role={q.multi ? 'checkbox' : 'radio'} aria-checked={sel} className={`option flex items-start gap-3 ${cls}`}>
-              <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${q.multi ? 'rounded-md' : 'rounded-full'} ${checked && o.correct ? 'bg-emerald-500 text-on-accent' : checked && sel ? 'bg-rose-500 text-on-accent' : sel ? 'bg-arcane-500 text-on-accent' : 'shadow-[inset_0_0_0_1.5px_var(--hairline-strong)]'}`}>{checked && o.correct ? <Icon name="check" size={13} strokeWidth={2.6} /> : checked && sel ? <Icon name="x" size={13} strokeWidth={2.6} /> : sel ? <Icon name="check" size={13} strokeWidth={2.6} /> : null}</span>
+              <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center ${q.multi ? 'rounded-md' : 'rounded-full'} ${checked && o.correct ? 'bg-emerald-500 text-on-accent' : checked && sel ? 'bg-rose-500 text-on-accent' : sel ? 'bg-lapis-500 text-on-accent' : 'shadow-[inset_0_0_0_1.5px_var(--hairline-strong)]'}`}>{checked && o.correct ? <Icon name="check" size={13} strokeWidth={2.6} /> : checked && sel ? <Icon name="x" size={13} strokeWidth={2.6} /> : sel ? <Icon name="check" size={13} strokeWidth={2.6} /> : null}</span>
               <span className="min-w-0"><span className="block">{o.text}</span>{checked && <span className="mt-1 block text-sm leading-relaxed text-ink-300">{o.why}</span>}</span>
             </button>
           );
@@ -127,8 +127,8 @@ export function TableExercise(props: { sc: TableScenario; onDone?: (g: Grade) =>
         <div className="flex flex-wrap items-center gap-2"><span className="eyebrow">On the table</span>{best && <span className={`chip chip-sm ${gradeTone(best)}`}>best: {GRADE_LABEL[best]}</span>}</div>
         <h3 className="mt-1 font-display text-xl text-ink-100">{sc.title}</h3>
         {sc.board.note && <p className="mt-1 text-sm text-ink-400">{sc.board.note}</p>}
-        {sc.trigger && <p className="mt-3 flex gap-2 text-base text-ink-100"><Icon name="swords" size={18} className="mt-0.5 text-rival-300" /><span><span className="font-semibold text-rival-200">Opponent:</span> {sc.trigger.action}</span></p>}
-        <p className="mt-2 flex gap-2 text-base text-ink-100"><Icon name="target" size={18} className="mt-0.5 text-arcane-300" /><span><span className="font-semibold text-arcane-200">Your task:</span> {sc.learnerTask}</span></p>
+        {sc.trigger && <p className="mt-3 flex gap-2 text-base text-ink-100"><Icon name="swords" size={18} className="mt-0.5 text-carnelian-300" /><span><span className="font-semibold text-carnelian-200">Opponent:</span> {sc.trigger.action}</span></p>}
+        <p className="mt-2 flex gap-2 text-base text-ink-100"><Icon name="target" size={18} className="mt-0.5 text-lapis-300" /><span><span className="font-semibold text-lapis-200">Your task:</span> {sc.learnerTask}</span></p>
       </div>
       {unsupported ? <DecisionTable key={key} sc={sc} reason={unsupported} onFinish={finish} /> : <DrillView key={key} drill={drill!} guided={!best} onFinish={finish} compact />}
       {result && (

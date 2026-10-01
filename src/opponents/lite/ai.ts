@@ -6,13 +6,7 @@
  * heuristics (Ash / Dominus / Imperm / Veiler / Belle / Ogre / Droll / Mulcharmy / Solemns / Called by the Grave),
  * prompt answering, Setting, battle, and a per-phase action budget. Deterministic: no randomness, no search; every
  * decision is a function of the state only (so replays reproduce games exactly).
- *
- * Versus Primite Traps (../primite.ts): threats are Primite Traps' cards (a Defense-Position Bagooska, Swords of
- * Revealing Light, AA-ZEUS, Eldlich, Castel, Lordly Lode…) and its Set cards; no own monster effect is fed into the
- * Bagooska lock; attacks never walk into a lethal Magic Cylinder and the smallest monster attacks first into live Set
- * cards; side Counter Traps answer Torrential Tribute, Dark Ruler No More, Primite Drillbeam and the like.
  */
-import { getCard, isExtraDeckCard } from '../../cards';
 import type { Command, GameState, PlayerId, Prompt, PromptOption, ChainLink } from '../../engine/types';
 import { legalMoves, type LegalMove } from '../../engine/legal';
 import { answerCmd, defaultAnswer, isMultiPrompt, validAnswer, type AI } from '../../engine/ai';
@@ -21,7 +15,6 @@ import { cannotBeDestroyed } from '../../engine/continuous';
 import {
   currentAtk, currentDef, fieldMonsters, faceUpMonsters, allFieldCards, other, isOnField, inMonsterZone, currentName, controlsNoCards, spellTrapsControlled,
 } from '../../engine/state';
-import { cardThreat, linkThreat as primiteLinkThreat, withoutLocked, attackRisk, P } from '../primite';
 
 export interface LiteCtx {
   s: GameState;
@@ -71,17 +64,18 @@ export const onField = (s: GameState, p: PlayerId, id: string) => allFieldCards(
 export const inGY = (s: GameState, p: PlayerId, id: string) => s.players[p].gy.some((u) => s.cards[u].cardId === id);
 const toCmd = (x: LegalMove | Command): Command => ('cmd' in x ? x.cmd : x);
 
-// ------------------------------------------------------------------------------------------------ threat model (vs Primite Traps and in general)
-/** Opposing cards that are not Primite Traps cards (generic staples, a mirror); Primite Traps' come from ../primite. */
+// ------------------------------------------------------------------------------------------------ threat model (vs Odion and in general)
 const THREAT: Record<string, number> = {
-  'super-starslayer-ty-phon-sky-crisis': 80, 'sp-little-knight': 64,
+  'divine-serpent-apophis': 100, 'inspector-boarder': 92, 'the-man-with-the-mark': 88, 'treasures-of-the-kings': 84, 'temple-of-the-kings': 84,
+  'super-starslayer-ty-phon-sky-crisis': 80, 'number-41-bagooska-the-terribly-tired-tapir': 72, 'primite-lordly-lode': 62, 'apophis-the-swamp-deity': 58,
+  'apophis-the-serpent': 55, 'ancient-fairy-life-dragon': 60, 'evolzar-lars': 66, 'sp-little-knight': 64, 'verdict-of-anubis': 70, 'anubis-the-last-judge': 70,
 };
 /** How much we want this opponent card gone (higher first). Face-down Spells/Traps are prime targets. */
 export function threat(s: GameState, uid: string): number {
   const c = s.cards[uid];
   if (!c) return 0;
   if (!c.faceUp && (c.loc.zone === 'stz' || c.loc.zone === 'field')) return 76;
-  const base = cardThreat(s, uid) ?? THREAT[c.cardId];
+  const base = THREAT[c.cardId];
   if (base !== undefined) return base;
   if (inMonsterZone(c)) return Math.min(60, 20 + Math.floor(currentAtk(s, uid) / 100));
   return 30;
@@ -90,7 +84,7 @@ export function bestTargets(s: GameState, uids: string[], by: PlayerId, kind: 'd
   const ok = (u: string) => { const c = s.cards[u]; if (!c) return false; if (kind === 'destroy' && isOnField(c) && cannotBeDestroyed(s, c, 'effect', { player: by, activated: true, targets: true })) return false; return true; };
   return [...uids].sort((a, b) => (ok(b) ? 1 : 0) - (ok(a) ? 1 : 0) || threat(s, b) - threat(s, a));
 }
-/** Opponent cards this player's effect could actually destroy (Eldlich after its GY return and an Attack-Position Bagooska cannot be). */
+/** Opponent cards this player's effect could actually destroy (Temple + The Man with the Mark protect most of Odion's board). */
 export function killable(s: GameState, p: PlayerId, filter?: (uid: string) => boolean): string[] {
   return allFieldCards(s, other(p)).map((c) => c.uid).filter((u) => (!filter || filter(u)) && !cannotBeDestroyed(s, s.cards[u], 'effect', { player: p, activated: true, targets: true }));
 }
@@ -167,8 +161,7 @@ function planCost(spec: LiteSpec, s: GameState, p: PlayerId, v: unknown): number
 }
 
 // ------------------------------------------------------------------------------------------------ generic responses
-/** Summons of Primite Traps worth a side Counter Trap (the lock, the wipes, the 3000+ bosses). */
-const THREAT_SUMMONS: string[] = [P.BAGOOSKA, P.ZEUS, P.ARC_REBELLION, P.ABSOLUTE, 'super-starslayer-ty-phon-sky-crisis'];
+const THREAT_SUMMONS = ['divine-serpent-apophis', 'inspector-boarder', 'super-starslayer-ty-phon-sky-crisis', 'number-41-bagooska-the-terribly-tired-tapir', 'ancient-fairy-life-dragon', 'evolzar-lars', 'the-man-with-the-mark'];
 function genericResponse(spec: LiteSpec, c: LiteCtx): LegalMove | undefined {
   const { s, p, moves } = c;
   const find = (id: string, pred?: (m: LegalMove) => boolean) => moves.find((m) => m.effect?.id === id && (!pred || pred(m)));
@@ -199,10 +192,8 @@ function genericResponse(spec: LiteSpec, c: LiteCtx): LegalMove | undefined {
     }
     const lc = s.cards[l.uid];
     if (!l.monsterEffect && lc && isOnField(lc) && !l.cardActivation) { const m = find('ghost-ogre'); if (m && threat(s, l.uid) >= 60) return m; }
-    // Side Counter Traps on the activations that wreck the board (Torrential Tribute, Storming Mirror Force, Dark Ruler No More, Drillbeam…).
-    const lt = primiteLinkThreat(l) ?? threat(s, l.uid);
-    if (l.cardType === 'trap' && l.cardActivation) { const m = find('solemn-accusation') ?? find('solemn-judgment', () => s.players[p].lp > 3000); if (m && (lt >= 55 || l.tags.includes('negate'))) return m; }
-    if (l.cardType === 'spell' && l.cardActivation && lt >= 80) { const m = find('solemn-accusation') ?? find('solemn-judgment', () => s.players[p].lp > 3000); if (m) return m; }
+    if (l.cardType === 'trap' && l.cardActivation) { const m = find('solemn-accusation') ?? find('solemn-judgment', () => s.players[p].lp > 3000); if (m && (threat(s, l.uid) >= 55 || l.tags.includes('negate'))) return m; }
+    if (l.cardType === 'spell' && l.cardActivation && threat(s, l.uid) >= 80) { const m = find('solemn-judgment', () => s.players[p].lp > 3000); if (m) return m; }
     return undefined;
   }
   if (w.kind === 'quick' && s.turnPlayer !== p) {
@@ -215,14 +206,10 @@ function genericResponse(spec: LiteSpec, c: LiteCtx): LegalMove | undefined {
 }
 
 // ------------------------------------------------------------------------------------------------ battle
-function bestAttack(_spec: LiteSpec, s: GameState, p: PlayerId, moves: LegalMove[]): LegalMove | undefined {
-  // Live Set cards (Storming Mirror Force, Magic Cylinder): never into a lethal Cylinder; the least valuable monster first.
-  // On-field worth (spec.value is a hand/cost value): its ATK, more for an Extra Deck monster (it cannot be re-drawn).
-  const value = (u: string) => currentAtk(s, u) / 100 + (isExtraDeckCard(getCard(s.cards[u].cardId)) ? 15 : 0);
-  const risk = (m: LegalMove) => attackRisk(s, p, m.uid!, (m.cmd as { target: string | null }).target, value);
-  const attacks = moves.filter((m) => m.kind === 'attack' && risk(m) !== -Infinity);
+function bestAttack(s: GameState, p: PlayerId, moves: LegalMove[]): LegalMove | undefined {
+  const attacks = moves.filter((m) => m.kind === 'attack');
   if (!attacks.length) return undefined;
-  const direct = attacks.filter((m) => (m.cmd as { target: string | null }).target === null).sort((a, b) => risk(b) - risk(a) || currentAtk(s, b.uid!) - currentAtk(s, a.uid!))[0];
+  const direct = attacks.filter((m) => (m.cmd as { target: string | null }).target === null).sort((a, b) => currentAtk(s, b.uid!) - currentAtk(s, a.uid!))[0];
   if (direct) return direct;
   let best: { m: LegalMove; score: number } | undefined;
   for (const m of attacks) {
@@ -232,7 +219,7 @@ function bestAttack(_spec: LiteSpec, s: GameState, p: PlayerId, moves: LegalMove
     const known = tc.faceUp;
     const tv = !known ? 1500 : tc.position === 'attack' ? currentAtk(s, t) : currentDef(s, t);
     if (atk <= tv) continue;
-    const score = threat(s, t) + (tc.position === 'attack' ? (atk - tv) / 100 : 0) - (known ? 0 : 10) + risk(m) * 10;
+    const score = threat(s, t) + (tc.position === 'attack' ? (atk - tv) / 100 : 0) - (known ? 0 : 10);
     if (!best || score > best.score) best = { m, score };
   }
   return best?.m;
@@ -278,7 +265,7 @@ export function createLiteAI(spec: LiteSpec): AI {
     }
     if (s.window) {
       if (s.window.player !== p) return { type: 'pass' };
-      const moves = withoutLocked(s, p, legalMoves(s, p));
+      const moves = legalMoves(s, p);
       if (s.window.kind === 'trigger') {
         const trig = moves.filter((m) => m.kind === 'activate' && m.effect?.kind === 'trigger');
         const mand = trig.find((m) => s.triggers.some((t) => t.uid === m.uid && t.effectId === m.effect!.id && t.mandatory));
@@ -294,8 +281,7 @@ export function createLiteAI(spec: LiteSpec): AI {
     if (!isOpen(s)) return { type: 'pass' };
     if (s.turnPlayer !== p) return { type: 'pass' };
     if (s.endTurnRequested && s.phase === 'end') return { type: 'endTurn' };
-    // Activations the Bagooska Defense lock would negate are never played (their cost would be wasted).
-    const moves = withoutLocked(s, p, legalMoves(s, p));
+    const moves = legalMoves(s, p);
     const c = ctxOf(s, p, moves);
     const busy = s.events.length - s.phaseStart > 700;
     if (s.phase === 'draw' || s.phase === 'standby') return { type: 'nextPhase' };
@@ -305,7 +291,7 @@ export function createLiteAI(spec: LiteSpec): AI {
       if (g) return g;
       return s.phase === 'main1' && s.turn > 1 && faceUpMonsters(s, p).some((m) => m.position === 'attack') ? { type: 'nextPhase' } : { type: 'endTurn' };
     }
-    if (s.phase === 'battle' && !busy) { const a = bestAttack(spec, s, p, moves); if (a) return a.cmd; return { type: 'nextPhase' }; }
+    if (s.phase === 'battle' && !busy) { const a = bestAttack(s, p, moves); if (a) return a.cmd; return { type: 'nextPhase' }; }
     if (s.phase === 'main1' || s.phase === 'main2' || s.phase === 'battle') return s.phase === 'battle' ? { type: 'nextPhase' } : { type: 'endTurn' };
     return { type: 'endTurn' };
   };

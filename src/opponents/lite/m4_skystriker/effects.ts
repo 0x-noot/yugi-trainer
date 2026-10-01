@@ -14,7 +14,7 @@ import {
 } from '../../../engine/state';
 import type { GameState, PlayerId } from '../../../engine/types';
 import type { Ctx } from '../../../engine/effects/types';
-import { liteCard, inZone, optsOf, cd, fieldCards, faceUpOf, destroyWith, takeControlUntilEnd, onceSS, tribute, isMain, canTribute } from '../common';
+import { liteCard, inZone, optsOf, cd, fieldCards, faceUpOf, destroyWith, takeControlUntilEnd, onceSS, tribute, isMain } from '../common';
 import { nameHas, assign, any } from '../shared';
 
 export const M4 = {
@@ -57,8 +57,8 @@ liteCard({
   effects: [{
     id: 'm4-raye-summon', cardId: M4.RAYE, label: 'Tribute this card; Special Summon 1 "Sky Striker Ace" monster from your Extra Deck to the Extra Monster Zone', kind: 'quick', from: ['field'], opt: 'hard',
     tags: ['specialSummon'], speed: 2, phases: ['main1', 'main2'],
-    condition: (s, c, p) => usableExtraZones(s, p).length > 0 && ssaExtra(s, p).length > 0 && inMonsterZone(c) && canTribute(s, p),
-    rule: 'Raye is Tributed as a COST: Infinite Impermanence has nothing left to target (not under Mask of Restrict). Under the Bagooska lock the effect is negated (Raye in Defense Position). Bottomless Trap Hole / Torrential Tribute answer Zero once it is Summoned.',
+    condition: (s, c, p) => usableExtraZones(s, p).length > 0 && ssaExtra(s, p).length > 0 && inMonsterZone(c),
+    rule: 'Raye is Tributed as a COST: Infinite Impermanence has nothing left to target. Dominus Impulse / Solemn Warning negate the Special Summon.',
     activate: (ctx) => { tribute(ctx.s, ctx.card.uid, ctx.player); },
     resolve: (ctx) => {
       const c = ssaExtra(ctx.s, ctx.player);
@@ -162,7 +162,7 @@ liteCard({
       tags: ['search', 'gyToHand'], speed: 1,
       trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid,
       condition: (s, _c, p) => inZone(s, p, 'deck', ssSpells).length + inZone(s, p, 'gy', ssSpells).length > 0,
-      rule: 'A search (Ash Blossom). Destroying Zero in response does not stop it. It shares Zero\'s once-per-turn with the Quick Effect: if it searched, Zero cannot use its destroy this turn.',
+      rule: 'A search (Ash Blossom, Dominus Purge). Destroying Zero in response does not stop it. It shares Zero\'s once-per-turn with the Quick Effect: if it searched, Zero cannot use its destroy this turn.',
       resolve: (ctx) => {
         const s = ctx.s; const p = ctx.player;
         const pool = [...(s.players[p].flags.noAddFromDeck ? [] : inZone(s, p, 'deck', ssSpells, true)), ...inZone(s, p, 'gy', ssSpells, true)];
@@ -175,8 +175,8 @@ liteCard({
     {
       id: 'm4-zero-quick', cardId: M4.ZERO, label: 'Tribute this card; Special Summon 1 "Sky Striker Ace - Raye" and 1 "Sky Striker Ace - Roze" from your Deck and/or GY, then you can destroy 1 card on the field', kind: 'quick', from: ['field'], opt: 'hard', optKey: 'zero',
       tags: ['specialSummon', 'ssFromDeck', 'ssFromGY', 'destroy'], speed: 2,
-      condition: (s, c, p) => inMonsterZone(c) && zeroQuickOk(s, p) && canTribute(s, p),
-      rule: 'Zero is Tributed as a cost (it dodges Primite Drillbeam, Book of Moon or Eldlich aimed at it); the destroy does not target ("cannot be destroyed" still protects: Eldlich after its GY return).',
+      condition: (s, c, p) => inMonsterZone(c) && zeroQuickOk(s, p),
+      rule: 'Zero is Tributed as a cost; the destroy does not target (The Man with the Mark + Temple protect your Man, Apophis monsters and Temple).',
       activate: (ctx) => { tribute(ctx.s, ctx.card.uid, ctx.player); },
       resolve: (ctx) => {
         const s = ctx.s; const p = ctx.player;

@@ -6,8 +6,8 @@ import type { EngineDrill } from './drill';
 import type { GotchaSpec } from '../content/types';
 
 export type PuzzleCategory = 'card-recognition' | 'opening-hand' | 'starter-extender' | 'search' | 'graveyard' | 'resource-recursion' | 'bait-negate' | 'interruption-recovery' | 'hand-trap-timing' | 'chain' | 'cost-vs-effect' | 'fusion-material' | 'xyz' | 'link' | 'pendulum' | 'board-breaking' | 'lethal' | 'false-lethal' | 'damage-order' | 'stop-or-extend' | 'follow-up' | 'side-deck' | 'locals-procedure' | 'summon-negation' | 'counting';
-/** Gotcha Gym books (V4: Primite Traps). */
-export type BookSection = 'Primite Basics' | 'Hand Traps' | 'Summon Traps' | 'Attack Traps' | 'Targeted Removal' | 'Bagooska Lock' | 'Opening Hands' | 'Hold Your Fire' | 'Lethal' | 'Side Decking';
+/** Gotcha Gym books (V3: Primite Odion). */
+export type BookSection = 'Odion Fundamentals' | 'Dominus' | 'Summon Negation' | 'Verdict of Anubis' | 'Drillbeam' | 'Divine Serpent' | 'Inspector Boarder' | 'Opening Hands' | 'Hold Your Fire' | 'Chains' | 'Lethal' | 'Side Decking';
 export type Grade = 'optimal' | 'reasonable' | 'suboptimal' | 'wrong' | 'illegal';
 export type Pick = string | RegExp | (string | RegExp)[];
 
@@ -55,4 +55,4 @@ export interface DrillPuzzle extends PuzzleBase {
 }
 export type Puzzle = ChoicePuzzle | InteractivePuzzle | DrillPuzzle;
 export const STAR_LABEL: Record<number, string> = { 1: 'Intro', 2: 'Basic', 3: 'Intermediate', 4: 'Advanced', 5: 'Expert' };
-export const BOOKS: BookSection[] = ['Primite Basics', 'Hand Traps', 'Summon Traps', 'Attack Traps', 'Targeted Removal', 'Bagooska Lock', 'Opening Hands', 'Hold Your Fire', 'Lethal', 'Side Decking'];
+export const BOOKS: BookSection[] = ['Odion Fundamentals', 'Dominus', 'Summon Negation', 'Verdict of Anubis', 'Drillbeam', 'Divine Serpent', 'Inspector Boarder', 'Opening Hands', 'Hold Your Fire', 'Chains', 'Lethal', 'Side Decking'];

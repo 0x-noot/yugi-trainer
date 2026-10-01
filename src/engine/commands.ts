@@ -12,10 +12,10 @@ import {
   tributesNeeded, tributeCandidates, TRIBUTE_RULES, procedureById, procedurePhaseOk,
 } from './summon';
 import {
-  activationForbidden, summonForbidden, setTurnPermission, notifyActivation, negatedAtResolution, applyStateEffects, effectsNegated, runStateHooks,
+  activationForbidden, summonForbidden, setTurnPermission, notifyActivation, negatedAtResolution, applyStateEffects, effectsNegated,
   cannotBeDestroyed, noBattleDestruction, activationProtectedBy, attackForbidden, type SourceInfo,
 } from './continuous';
-import { delayedActions, maintenanceRules } from './effects/registry';
+import { delayedActions } from './effects/registry';
 import { cloneState } from './clone';
 
 export { NeedDecision, IllegalChoice };
@@ -83,7 +83,7 @@ function run(s: GameState, cmd: Command, stream: ChoiceStream) {
     case 'setSpellTrap': return setSpellTrap(s, me, cmd.uid);
     case 'placeScale': return placeScale(s, me, cmd.uid, stream);
     case 'pendulumSummon': return pendulumSummonCmd(s, me, cmd.uids, cmd.zones, stream);
-    case 'xyzSummon': return extraSummonCmd(s, me, 'xyz', cmd.uid, cmd.materials, cmd.zone, stream, cmd.position);
+    case 'xyzSummon': return extraSummonCmd(s, me, 'xyz', cmd.uid, cmd.materials, cmd.zone, stream);
     case 'linkSummon': return extraSummonCmd(s, me, 'link', cmd.uid, cmd.materials, cmd.zone, stream);
     case 'synchroSummon': return extraSummonCmd(s, me, 'synchro', cmd.uid, cmd.materials, cmd.zone, stream);
     case 'procedureSummon': return procedureSummonCmd(s, me, cmd.uid, cmd.procId, stream);
@@ -136,7 +136,7 @@ function normalSummon(s: GameState, me: PlayerId, uid: string, zone: number | un
   if (cannotNormalSummon(d.id)) throw new EngineError(`${d.name} cannot be Normal Summoned`);
   if (p.normalSummonUsed) throw new EngineError('You already used your Normal Summon this turn');
   const need = tributesNeeded(d);
-  const why = summonForbidden(s, me, d.id, need ? 'tribute' : 'normal', false, 'hand');
+  const why = summonForbidden(s, me, d.id, need ? 'tribute' : 'normal', false);
   if (why) throw new EngineError(why);
   const picks = chooseTributes(s, me, uid, tributes, stream);
   const rule = TRIBUTE_RULES[d.id];
@@ -214,7 +214,7 @@ function pickZone(s: GameState, me: PlayerId, zones: Location[], uid: string, st
   if (zones.length === 1) return zones[0];
   return promptCtx(s, me, uid, stream).choose<Location>(title, zones.map((z) => ({ label: zoneLabel(z), value: z })));
 }
-function extraSummonCmd(s: GameState, me: PlayerId, kind: 'xyz' | 'link' | 'synchro', uid: string, materials: string[] | undefined, zone: Location | undefined, stream: ChoiceStream, position: 'attack' | 'defense' = 'attack') {
+function extraSummonCmd(s: GameState, me: PlayerId, kind: 'xyz' | 'link' | 'synchro', uid: string, materials: string[] | undefined, zone: Location | undefined, stream: ChoiceStream) {
   requireOpen(s, me); requireMain(s);
   const d = data(s, uid);
   if (d.monsterKind !== kind) throw new EngineError(`${d.name} is not a${kind === 'xyz' ? 'n Xyz' : kind === 'link' ? ' Link' : ' Synchro'} Monster`);
@@ -230,10 +230,10 @@ function extraSummonCmd(s: GameState, me: PlayerId, kind: 'xyz' | 'link' | 'sync
     else cands = [...summonableZones(s, me, { fromExtra: true, needsLink: false }), ...materials.map((m) => s.cards[m].loc).filter((l) => (l.zone === 'mmz' || (l.zone === 'emz' && usableExtraZones(s, me).length === 0)))];
     zone = pickZone(s, me, dedupeZones(cands), uid, stream, `${kind === 'xyz' ? 'Xyz' : kind === 'link' ? 'Link' : 'Synchro'} Summon ${d.name}: choose a zone`);
   }
-  if (kind === 'xyz') performXyz(s, me, uid, materials, zone, position);
+  if (kind === 'xyz') performXyz(s, me, uid, materials, zone);
   else if (kind === 'link') performLink(s, me, uid, materials, zone);
   else performSynchro(s, me, uid, materials, zone);
-  log(s, `${kind === 'xyz' ? 'Xyz' : kind === 'link' ? 'Link' : 'Synchro'} Summon ${d.name}${kind === 'xyz' && position === 'defense' ? ' in Defense Position' : ''}`);
+  log(s, `${kind === 'xyz' ? 'Xyz' : kind === 'link' ? 'Link' : 'Synchro'} Summon ${d.name}`);
   beginSummon(s, me, [uid], kind, ['extra']);
 }
 function pendulumSummonCmd(s: GameState, me: PlayerId, uids: string[] | undefined, zones: Location[] | undefined, stream: ChoiceStream) {
@@ -268,7 +268,7 @@ function procedureSummonCmd(s: GameState, me: PlayerId, uid: string, procId: str
   const p = s.players[me];
   const key = hoptKey(data(s, uid).name, `proc:${proc.id}`);
   if (proc.oncePerTurn && p.hopt.includes(key)) throw new EngineError(`You can only Special Summon "${data(s, uid).name}" once per turn this way`);
-  const why = summonForbidden(s, me, c.cardId, proc.kind, false, zoneNow);
+  const why = summonForbidden(s, me, c.cardId, proc.kind, false);
   if (why) throw new EngineError(why);
   if (!proc.condition(s, me, uid)) throw new EngineError('The Summon condition is not met');
   const ctx = makeCtx(s, me, c, stream);
@@ -304,16 +304,12 @@ export function completeSummon(s: GameState): void {
   if (!sm) return;
   s.summoning = null;
   s.window = null;
-  const ok: string[] = [];
   sm.uids.forEach((u, i) => {
     if (sm.negated.includes(u)) return;
     const c = s.cards[u];
     if (!c || !inMonsterZone(c)) return;
     markSummon(s, u, sm.kind, sm.player, sm.from[i] ?? sm.from[0], sm.procedure);
-    ok.push(u);
   });
-  // A negated Summon is not a Summon: "When a monster is Summoned" cards cannot be activated for it.
-  s.summonMoment = ok.length ? { uids: ok, player: sm.player, kind: sm.kind, at: s.events.length } : null;
   if (s.summonQueue?.length) return startQueuedSummon(s);
   finishOpen(s, { offerQuick: true });
 }
@@ -419,6 +415,7 @@ export function canActivate(s: GameState, uid: string, eff: EffectDef, player: P
   if (monsterEff) {
     const attr = attributeOf(s, uid);
     if (attr && p.flags.lockedAttributes.includes(attr)) return `You cannot activate the effects of ${attr} monsters for the rest of the Duel (Dominus drawback)`;
+    if (p.flags.handGYBanishedLockUntilTurn !== undefined && s.turn <= p.flags.handGYBanishedLockUntilTurn && (c.loc.zone === 'hand' || c.loc.zone === 'gy' || c.loc.zone === 'banished')) return 'You cannot activate the effects of monsters in your hand, GY or banishment (Songs of the Dominators)';
     if (p.flags.noSpecialSummonedFieldEffectsTurn === s.turn && inMonsterZone(c) && c.special) return 'You cannot activate the effects of Special Summoned monsters on the field this turn (Primite Lordly Lode)';
   }
   const forb = activationForbidden(s, player, c, eff);
@@ -669,10 +666,7 @@ function collectArmed(s: GameState, ev: GameEvent) {
 // Chain resolution
 // =================================================================================================================
 export function resolveChain(s: GameState, stream: ChoiceStream) {
-  let lastStart = s.events.length;
-  let lastEnd = s.events.length;
   while (s.chain.length) {
-    lastStart = s.events.length;
     const link = s.chain[s.chain.length - 1];
     const eff = getEffect(link.effectId);
     const c = s.cards[link.uid];
@@ -681,9 +675,6 @@ export function resolveChain(s: GameState, stream: ChoiceStream) {
     const stillThere = c && isOnField(c) && c.entryId === link.entryId && link.fromZone !== 'hand' && link.fromZone !== 'gy' && link.fromZone !== 'banished';
     if (!negated && stillThere && eff.negatableOnField !== false && effectsNegated(s, c)) { negated = true; why = 'its effects are negated'; }
     if (!negated) { const by = negatedAtResolution(s, link); if (by) { negated = true; why = by; } }
-    // Negated only now, by a continuous effect (Bagooska's Defense lock) or because the card's effects are negated:
-    // emit the same `negate` event as an explicit negation, flagged `atResolution`, so reviews/coach/checks can see it.
-    if (negated && !link.negated) emit(s, { t: 'negate', linkId: link.id, by: why ?? 'its effects are negated', kind: 'effect', atResolution: true });
     s.resolvingLink = link.id;
     if (!negated) {
       const ctx = makeCtx(s, link.controller, c, stream, link);
@@ -693,56 +684,14 @@ export function resolveChain(s: GameState, stream: ChoiceStream) {
     }
     emit(s, { t: 'resolve', linkId: link.id, effectId: link.effectId, uid: link.uid, negated });
     s.chain.pop();
-    runStateHooks(s);
     if (c && link.cardActivation && (c.loc.zone === 'stz' || c.loc.zone === 'field') && c.entryId === link.entryId) {
       const d = getCard(c.cardId);
       const oneShot = (d.cardType === 'spell' && (d.spellKind === 'normal' || d.spellKind === 'quick-play' || d.spellKind === 'ritual')) || (d.cardType === 'trap' && (d.trapKind === 'normal' || d.trapKind === 'counter'));
-      const remains = !link.negated && link.data.remainOnField === true; // "After this card's activation, it remains on the field" (Swords of Revealing Light)
-      if ((oneShot && !remains) || link.negatedKind === 'activation') toGY(s, c.uid);
+      if (oneShot || link.negatedKind === 'activation') toGY(s, c.uid);
     }
-    lastEnd = s.events.length;
     if (s.result) break;
   }
   s.resolvingLink = null;
-  // "When a monster is Summoned" (Torrential Tribute, Bottomless Trap Hole) after a Chain: only Summons performed by the
-  // Chain Link that resolved last count (anything that resolved after a Summon makes it miss — judge call, RULES_SCOPE §4).
-  const summoned: { uid: string; player: PlayerId; kind: SummonKind }[] = [];
-  for (let i = lastStart; i < lastEnd; i++) {
-    const e = s.events[i];
-    if (e.t === 'summon' && s.cards[e.uid] && inMonsterZone(s.cards[e.uid])) summoned.push({ uid: e.uid, player: e.player, kind: e.kind });
-  }
-  if (summoned.length) s.summonMoment = { uids: summoned.map((x) => x.uid), player: summoned[0].player, kind: summoned[0].kind, at: s.events.length };
-}
-
-/** Events that do not move the game on (the activation of a Chain built right after a Summon / an attack, and its costs). */
-const RESPONSE_EVENTS = new Set<GameEvent['t']>(['log', 'activate', 'negate', 'reveal', 'lp', 'toGY', 'banished', 'detach', 'toHand', 'toExtra']);
-/**
- * "When a monster(s) is Summoned" (Torrential Tribute, Bottomless Trap Hole, Ring-style Traps): the monsters of the last
- * successful Summon, if the game is still at that moment — in the open game state right after it, or while building the
- * Chain that starts there (its Summon triggers, then your Trap). Null once anything else happened (a Chain resolved, a new
- * Summon, a phase change, an attack) and after a negated Summon. Only monsters still face-up on the field are returned.
- */
-export function summonResponse(s: GameState): { uids: string[]; player: PlayerId; kind: SummonKind } | null {
-  const m = s.summonMoment;
-  if (!m || s.summoning) return null;
-  for (let i = m.at; i < s.events.length; i++) if (!RESPONSE_EVENTS.has(s.events[i].t)) return null;
-  if (s.chain.length && s.events.slice(m.at).filter((e) => e.t === 'activate').length !== s.chain.length) return null;
-  const uids = m.uids.filter((u) => { const c = s.cards[u]; return !!c && inMonsterZone(c); });
-  return uids.length ? { uids, player: m.player, kind: m.kind } : null;
-}
-/**
- * "When an opponent's monster declares an attack" (Storming Mirror Force, Magic Cylinder): the attacking monster while the
- * game is still at the attack declaration (the Battle Step window, including the Chain built there), else null.
- */
-export function attackDeclaration(s: GameState): { attacker: string; target: string | null } | null {
-  const b = s.battle;
-  if (!b || b.stage !== 'declare') return null;
-  for (let i = s.events.length - 1; i >= 0; i--) {
-    const e = s.events[i];
-    if (e.t === 'attack') return e.attacker === b.attacker ? { attacker: b.attacker, target: b.target } : null;
-    if (e.t === 'resolve' || e.t === 'phase') return null;
-  }
-  return null;
 }
 
 // =================================================================================================================
@@ -782,7 +731,7 @@ export function isReplayAttacker(s: GameState, c: { uid: string; entryId: number
 }
 /**
  * Replay (rulebook "Replay Rules during the Battle Step"): the attack target left the field, or the number of monsters the
- * defender controls changed (a monster was Summoned — e.g. Paleozoic Olenoides out of the GY against a direct attack — or left)
+ * defender controls changed (a monster was Summoned — e.g. Apophis the Serpent flipped against a direct attack — or left)
  * before the Damage Step.
  */
 function replayNeeded(s: GameState, b: NonNullable<GameState['battle']>): boolean {
@@ -931,13 +880,6 @@ function endTurn(s: GameState, me: PlayerId) {
   s.endTurnRequested = false;
   passTurn(s);
 }
-/** Standby Phase maintenance conditions of the turn player's face-up monsters (effects/registry registerMaintenance). */
-function applyMaintenance(s: GameState) {
-  for (const m of fieldMonsters(s, s.turnPlayer)) {
-    const fn = maintenanceRules.get(m.cardId);
-    if (fn && m.faceUp && isOnField(s.cards[m.uid])) fn(s, m.uid);
-  }
-}
 function passTurn(s: GameState) {
   for (const uid of Object.keys(s.cards)) {
     const c = s.cards[uid];
@@ -968,8 +910,6 @@ function passTurn(s: GameState) {
   if (np.flags.skipNextDraw) np.flags.skipNextDraw = false; else draw(s, s.turnPlayer, 1, false);
   if (s.result) return;
   setPhase(s, 'standby');
-  applyMaintenance(s);
-  if (s.result) return;
   finishOpen(s);
   if (!isOpen(s)) return;
   setPhase(s, 'main1');
@@ -1041,7 +981,7 @@ export function specialSummon(ctx: Ctx, uid: string, opts: SpecialSummonOpts = {
   const from = c.loc.zone;
   const kind = opts.kind ?? 'special';
   if (d.cardType !== 'monster') throw new IllegalChoice('Only monsters can be Special Summoned');
-  if (!opts.ignoreConditions) { const why = summonForbidden(s, player, d.id, kind, true, from); if (why) { log(s, `${d.name} cannot be Special Summoned: ${why}`); return false; } }
+  if (!opts.ignoreConditions) { const why = summonForbidden(s, player, d.id, kind, true); if (why) { log(s, `${d.name} cannot be Special Summoned: ${why}`); return false; } }
   const fromExtra = from === 'extra';
   if (fromExtra && !isExtraDeckCard(d) && !d.isPendulum) throw new IllegalChoice('Cannot Special Summon that from the Extra Deck');
   const needsLink = fromExtra && (d.monsterKind === 'link' || (!!d.isPendulum && c.faceUp));

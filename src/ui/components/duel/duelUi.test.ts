@@ -27,42 +27,45 @@ describe('duel UI: window descriptions', () => {
 });
 
 describe('duel UI: hand-trap drawbacks', () => {
-  it('an opponent\'s Dominus Impulse from the hand lists the attributes and monsters it shuts off for them', () => {
-    const s = scenario({ me: {}, opp: { hand: ['dominus-impulse', 'kewl-tune-cue'] } });
+  it('Dominus Impulse from the hand warns that it shuts off EARTH (Odion) monster effects', () => {
+    const s = scenario({ me: { hand: ['dominus-impulse', 'the-man-with-the-mark'] } });
     const u = uidOf(s, 'dominus-impulse');
     const m: LegalMove = { cmd: { type: 'activate', uid: u, effectId: 'dominus-impulse' }, label: 'Dominus Impulse (from hand): …', uid: u, kind: 'activate' };
-    const d = handTrapDrawback(s, m, 1)!;
+    const d = handTrapDrawback(s, m)!;
     expect(d.lines[0]).toMatch(/LIGHT, EARTH, WIND/);
+    expect(d.lines.join(' ')).toMatch(/shuts off your own Primite and Apophis/);
+    expect(d.shutsOff).toContain('The Man with the Mark');
   });
   it('a Set Trap has no drawback', () => {
-    const s = scenario({ me: { spells: [{ id: 'torrential-tribute', faceUp: false }] } });
-    const u = uidOf(s, 'torrential-tribute');
-    expect(handTrapDrawback(s, { cmd: { type: 'activate', uid: u, effectId: 'torrential-tribute' }, label: 'Torrential Tribute (Set): …', uid: u, kind: 'activate' })).toBeNull();
+    const s = scenario({ me: { spells: [{ id: 'dominus-purge', faceUp: false }] } });
+    const u = uidOf(s, 'dominus-purge');
+    expect(handTrapDrawback(s, { cmd: { type: 'activate', uid: u, effectId: 'dominus-purge' }, label: 'Dominus Purge (Set): …', uid: u, kind: 'activate' })).toBeNull();
   });
   it('reads LP costs from move labels', () => {
-    expect(lpCostOf('Primite Roar (from hand): Pay 2000 LP: declare a Normal Monster')).toBe('2000 LP');
+    expect(lpCostOf('Solemn Warning (Set): Pay 2000 LP: negate a Summon')).toBe('2000 LP');
     expect(lpCostOf('Solemn Judgment (Set): Pay half your LP: negate')).toBe('half your LP');
-    expect(lpCostOf('Bottomless Trap Hole (Set): destroy and banish')).toBeNull();
+    expect(lpCostOf('Dominus Purge (Set): negate')).toBeNull();
   });
 });
 
 describe('duel UI: restrictions', () => {
-  it('lists an attribute lock (an opponent\'s Dominus drawback) for that player only', () => {
+  it('lists Dominus attribute locks and Songs locks', () => {
     const s = scenario({ me: {}, turn: 3 });
-    s.players[1].flags.lockedAttributes = ['DARK', 'WATER', 'FIRE'];
-    const r = restrictionsOf(s, 1).map((x) => x.key);
-    expect(r).toEqual(expect.arrayContaining(['attr']));
-    expect(restrictionsOf(s, 0)).toEqual([]);
+    s.players[0].flags.lockedAttributes = ['DARK', 'WATER', 'FIRE'];
+    s.players[0].flags.handGYBanishedLockUntilTurn = 4;
+    const r = restrictionsOf(s, 0).map((x) => x.key);
+    expect(r).toEqual(expect.arrayContaining(['attr', 'songs']));
+    expect(restrictionsOf(s, 1)).toEqual([]);
   });
 });
 
 describe('duel UI: board effects', () => {
   it('a Normal Summon produces a summon effect; a card leaving the field leaves a ghost in its slot', () => {
-    const s0 = scenario({ me: { hand: ['gil-garth'] } });
-    const move = legalMoves(s0, 0).find((m) => m.label.startsWith('Normal Summon Gil Garth'))!;
+    const s0 = scenario({ me: { hand: ['the-man-with-the-mark'] } });
+    const move = legalMoves(s0, 0).find((m) => m.label.startsWith('Normal Summon The Man with the Mark'))!;
     const s1 = apply(s0, move.cmd);
     const f = computeFx(s0, s1);
-    const u = uidOf(s0, 'gil-garth');
+    const u = uidOf(s0, 'the-man-with-the-mark');
     expect(f.summon.get(u)).toBe('normal');
     const slot = slotsOf(s1).get(u)!;
     expect(slot).toMatch(/^0:mmz:\d$/);
@@ -73,13 +76,13 @@ describe('duel UI: board effects', () => {
     s2.events.push({ t: 'destroy', uid: u, by: 'effect', player: 0 });
     const g = computeFx(s1, s2).ghosts;
     expect(g).toHaveLength(1);
-    expect(g[0]).toMatchObject({ slot, kind: 'destroy', cardId: 'gil-garth' });
+    expect(g[0]).toMatchObject({ slot, kind: 'destroy', cardId: 'the-man-with-the-mark' });
   });
   it('undo / reset (history not continued) gives an empty frame', () => {
-    const a = scenario({ me: { hand: ['gil-garth'] } });
+    const a = scenario({ me: { hand: ['the-man-with-the-mark'] } });
     const a1 = apply(a, legalMoves(a, 0).find((m) => m.label.startsWith('Normal Summon'))!.cmd);
     expect(a1.events.length).toBeGreaterThan(0);
-    const b = scenario({ me: { hand: ['primite-lordly-lode'] }, seed: 3 });
+    const b = scenario({ me: { hand: ['treasures-of-the-kings'] }, seed: 3 });
     for (let i = 0; i <= a1.events.length; i++) b.events.push({ t: 'log', text: `different history ${i}` });
     const f = computeFx(a1, b);
     expect(f.ghosts).toHaveLength(0);

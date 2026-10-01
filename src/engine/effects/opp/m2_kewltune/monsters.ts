@@ -100,7 +100,7 @@ const cueSS: EffectDef = {
   id: 'm2-cue-ss', cardId: CUE, label: 'Normal Summoned: Special Summon 1 Tuner from your hand, Deck or GY, except "Kewl Tune Cue" (then only Tuners can be Special Summoned this turn)', kind: 'trigger', from: ['field'], opt: 'hard', optKey: 'ss', tags: ['specialSummon', 'ssFromDeck', 'ssFromGY'], speed: 1,
   trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind === 'normal',
   condition: (s, _c, p) => s.players[p].mmz.includes(null) && cueTargets(s, p).length > 0,
-  rule: 'A Normal Summon trigger that Special Summons from the hand, Deck or GY: Ash Blossom (Deck) and Ghost Belle (GY) can answer it; Bottomless Trap Hole / Torrential Tribute wait for the Summons to succeed. Infinite Impermanence on Cue negates this AND its hand-material clause for the turn.',
+  rule: 'A Normal Summon trigger that Special Summons from the hand, Deck or GY: Ash Blossom (Deck), Ghost Belle (GY), Dominus Impulse and Solemn Warning can all answer it. Infinite Impermanence on Cue negates this AND its hand-material clause for the turn.',
   resolve: (ctx) => {
     const s = ctx.s;
     const cands = cueTargets(s, ctx.player);
@@ -133,7 +133,7 @@ function kewlAdd(id: string, cardId: string, exceptLevel: number): EffectDef {
     id, cardId, label: `Normal/Special Summoned: add 1 "Kewl Tune" monster (except a Level ${exceptLevel}) from your Deck or GY to your hand`, kind: 'trigger', from: ['field'], opt: 'hard', optKey: 'add', tags: ['search', 'gyToHand'], speed: 1,
     trigger: (ev, c) => summonedNotFlip(ev, c.uid),
     condition: (s, _c, p) => kewlAddCandidates(s, p, exceptLevel).length > 0,
-    rule: 'The effect can add from the Deck OR the GY, so it "includes" a search (Ash Blossom, Droll & Lock Bird) and a GY add (Ghost Belle).',
+    rule: 'The effect can add from the Deck OR the GY, so it "includes" a search (Ash Blossom, Dominus Purge, Droll) and a GY add (Ghost Belle).',
     resolve: (ctx) => {
       const s = ctx.s;
       const cands = kewlAddCandidates(s, ctx.player, exceptLevel);
@@ -152,7 +152,7 @@ function kewlAdd(id: string, cardId: string, exceptLevel: number): EffectDef {
 const clipSS: EffectDef = {
   id: 'm2-clip-ss', cardId: CLIP, label: "Opponent's Main Phase (Quick Effect): Special Summon this card from your hand, then you can Synchro Summon 1 Tuner Synchro Monster", kind: 'quick', from: ['hand'], opt: 'hard', optKey: 'ss', tags: ['specialSummon'], speed: 2, oppTurnOnly: true, phases: ['main1', 'main2'],
   condition: (s, _c, p) => canSpecialSummonNow(s, p, CLIP),
-  rule: 'The Synchro Summon happens during the Chain, right after this effect resolves: there is no Summon-negation window for it; Torrential Tribute / Bottomless Trap Hole can answer it once the Chain has resolved.',
+  rule: 'The Synchro Summon happens during the Chain, right after this effect resolves: it cannot be answered with Solemn Warning (answer the activation instead: it Special Summons).',
   resolve: (ctx) => {
     if (ctx.card.loc.zone !== 'hand') return;
     if (!summonTo(ctx, ctx.card.uid)) return;

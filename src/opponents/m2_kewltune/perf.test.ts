@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import '../../engine';
 import { baselineAI, type AI } from '../../engine/ai';
-import { PRIMITE_TRAPS_DECK } from '../../cards/decks';
+import { ODION_DECK } from '../../cards/decks';
 import { createDuel, advance, userCommand } from '../../duel/session';
 import { opponentInfo } from '../../duel/opponents';
 import type { Command } from '../../engine/types';
@@ -20,7 +20,7 @@ describe('M2 Kewl Tune AI: bounded, deterministic decisions', () => {
         const base = opponentInfo('M2').createAI();
         // structuredClone: skip the AI's per-state cache so every decision is computed.
         const timed: AI = { id: base.id, decide: (s, p) => { const x = structuredClone(s); const t = performance.now(); const c = base.decide(x, p); maxMs = Math.max(maxMs, performance.now() - t); maxNodes = Math.max(maxNodes, lastDecision.nodes); cmds.push(JSON.stringify(c)); return c; } };
-        let sess = advance(createDuel({ opponent: 'M2', userDeck: PRIMITE_TRAPS_DECK, first, seed: 1000 + seed * 17, turnLimit: 3, autoPass: 'never' }, timed));
+        let sess = advance(createDuel({ opponent: 'M2', userDeck: ODION_DECK, first, seed: 1000 + seed * 17, turnLimit: 3, autoPass: 'never' }, timed));
         for (let i = 0; i < 1500 && !sess.state.result; i++) {
           const s = sess.state;
           let next = userCommand(sess, baselineAI.decide(s, 0));

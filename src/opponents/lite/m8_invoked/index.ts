@@ -1,11 +1,11 @@
 /**
- * M8 Invoked — Lite opponent (docs/PRIMITE_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M8_map.md.
+ * M8 Invoked — Lite opponent (docs/ODION_PLAN.md §3). Effects: ./effects.ts. Map: work/meta/M8_map.md.
  */
 import { metaDeck } from '../../../cards/decks';
 import type { GameState, PlayerId, Prompt } from '../../../engine/types';
 import { fieldMonsters } from '../../../engine/state';
 import { createLiteAI, planByPref, byEffect, normalSummon, extraSummon, when, inHand, onField, inGY, bestTargets, threat, type LiteSpec, type Rule } from '../ai';
-import { applySide, vsPrimite, type LiteOpponent, type LiteLine } from '../module';
+import { applySide, vsOdion, type LiteOpponent, type LiteLine } from '../module';
 import { M8, T8, m8Helpers } from './effects';
 import { faceUpOf, monstersOf } from '../common';
 
@@ -77,11 +77,11 @@ const lines: LiteLine[] = [
   {
     id: 'M8-A', name: 'Sacred Spirit Sword Aiwass → Aiwass → Reminiscent → "Sword" → Mechaba', needs: [M8.SACRED],
     steps: [
-      { text: 'Sacred Spirit Sword Aiwass: Special Summon Aiwass from the Deck.', answers: ['Ash Blossom'] },
-      { text: 'Aiwass banishes itself (cost): add Aleister the Reminiscent; Normal Summon it.', answers: ['Ash Blossom (Aiwass is already gone: the combo dies)', 'Primite Roar\'s GY effect on the Normal Summon'] },
-      { text: 'Reminiscent banishes an Invoked from the Extra Deck (cost): add Invocation - "Sword".', answers: ['Ash Blossom', 'Infinite Impermanence', 'Droll & Lock Bird (the second add)'] },
-      { text: '"Sword": Reminiscent + banished Aiwass → Invoked Sorath; "Sword" (GY) returns Reminiscent; Reminiscent Special Summons itself.', answers: ['Bottomless Trap Hole / Torrential Tribute on Sorath after the Summon'] },
-      { text: 'Link Summon Aleister the Invoker of Madness; Aiwass revives; Sorath (GY) → Baybarron → Virakam → Set "Sword" → Invocation → Invoked Mechaba.', answers: ['Called by the Grave / D.D. Crow (side) on the GY plays', 'Bottomless Trap Hole on Mechaba (2500 ATK)'] },
+      { text: 'Sacred Spirit Sword Aiwass: Special Summon Aiwass from the Deck.', answers: ['Verdict of Anubis', 'Dominus Impulse', 'Solemn Warning', 'Ash Blossom'] },
+      { text: 'Aiwass banishes itself (cost): add Aleister the Reminiscent; Normal Summon it.', answers: ['Dominus Purge', 'Ash Blossom (Aiwass is already gone: the combo dies)'] },
+      { text: 'Reminiscent banishes an Invoked from the Extra Deck (cost): add Invocation - "Sword".', answers: ['Dominus Purge', 'Ash Blossom', 'Impermanence', 'Songs'] },
+      { text: '"Sword": Reminiscent + banished Aiwass → Invoked Sorath; "Sword" (GY) returns Reminiscent; Reminiscent Special Summons itself.', answers: ['Verdict of Anubis', 'Dominus Impulse', 'Solemn Warning'] },
+      { text: 'Link Summon Aleister the Invoker of Madness; Aiwass revives; Sorath (GY) → Baybarron → Virakam → Set "Sword" → Invocation → Invoked Mechaba.', answers: ['Solemn Warning (Link Summon)', 'Ghost Belle', 'Dominus Purge', 'Dominus Impulse'] },
     ],
     endBoard: { monsters: ['Invoked Mechaba', 'S:P Little Knight / Aiwass'], spellTraps: ['Invocation - "Sword" (Set)'], hand: 'hand traps' },
   },
@@ -93,22 +93,21 @@ export const opponent: LiteOpponent = {
   createAI: () => createLiteAI(spec),
   fidelity: 'lite',
   deck: metaDeck('M8').deck,
-  notes: 'Invoked (Lite): real card data; simplified effects with correct tags on the Aleisters, Aiwass, Virakam, Invocation/"Sword", Sacred Spirit Sword, Sorath, Baybarron, Mechaba, Augoeides, Madness and Super Polymerization. Magical Meltdown makes their Fusion card activations unnegatable (engine flag).',
+  notes: 'Invoked (Lite): real card data; simplified effects with correct tags on the Aleisters, Aiwass, Virakam, Invocation/"Sword", Sacred Spirit Sword, Sorath, Baybarron, Mechaba, Augoeides, Madness and Super Polymerization. Magical Meltdown\'s "cannot be negated" is not simulated.',
   lines,
   goingSecond: [
-    'Mulcharmys / Ash / Droll / Crossout Designator on your plays (Lordly Lode).',
-    'Super Polymerization fuses 1–2 of your monsters with an Aleister (Baybarron takes an EARTH monster; nobody can respond): it gets past Eldlich and the Bagooska lock.',
-    'Hyperinvoked Aeon banishes cards (face-down included); Augoeides destroys; S:P Little Knight banishes. Mechaba negates your Drillbeam / Book of Moon / Trap activations.',
-    'Into your Set cards the smallest monster attacks first, never into a lethal Magic Cylinder.',
+    'Mulcharmys / Ash / Droll / Crossout Designator on your plays.',
+    'Super Polymerization fuses 1–2 of your monsters with an Aleister (Baybarron takes an EARTH monster; nobody can respond).',
+    'Hyperinvoked Aeon banishes cards (face-down included); Augoeides destroys; S:P Little Knight banishes.',
   ],
   endBoard: { monsters: [M8.MECHABA], spellTraps: [M8.SWORD] },
   sidePlan: (vsDeck, opts = {}) => {
-    if (!vsPrimite(vsDeck)) return applySide('M8', [], [], 'No change.');
+    if (!vsOdion(vsDeck)) return applySide('M8', [], [], 'No change.');
     return opts.goingFirst
-      ? applySide('M8', [{ card: 'ghost-ogre-and-snow-rabbit', count: 3, why: 'Destroys Lordly Lode (its Summon effect) or Castel when they activate.' }, { card: 'ghost-belle-and-haunted-mansion', count: 2, why: 'Eldlich\'s GY return, Paleozoic Olenoides, Call of the Haunted.' }],
-        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Primite Traps Special Summons 1–2 times a turn.' }, { card: 'mulcharmy-purulia', count: 2, why: 'Dead once they keep Set cards.' }], 'Going first vs Primite Traps: Ghost Ogre/Belle in, Mulcharmys out.')
-      : applySide('M8', [{ card: 'harpies-feather-duster', count: 1, why: 'Destroys all Set Traps.' }, { card: 'ghost-ogre-and-snow-rabbit', count: 2, why: 'Lordly Lode, Castel.' }, { card: 'pot-of-sloth', count: 2, why: 'Draws off their Set-heavy board.' }],
-        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Weak against a Trap deck.' }, { card: 'mulcharmy-purulia', count: 2, why: 'Weak against a Trap deck.' }], 'Going second vs Primite Traps: Harpie\'s, Ghost Ogre, Pot of Sloth in; Mulcharmys out.');
+      ? applySide('M8', [{ card: 'ghost-ogre-and-snow-rabbit', count: 3, why: 'Destroys Treasures of the Kings / Lordly Lode when they activate.' }, { card: 'ghost-belle-and-haunted-mansion', count: 2, why: 'Apophis the Serpent and Divine Serpent GY plays.' }],
+        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Odion barely Special Summons from the Deck/Extra Deck.' }, { card: 'mulcharmy-purulia', count: 2, why: 'Dead once they control a card.' }], 'Going first vs Odion: Ghost Ogre/Belle in, Mulcharmys out.')
+      : applySide('M8', [{ card: 'harpies-feather-duster', count: 1, why: 'Destroys all Set Traps.' }, { card: 'ghost-ogre-and-snow-rabbit', count: 2, why: 'Treasures / Lode.' }, { card: 'pot-of-sloth', count: 2, why: 'Draws off Odion\'s board.' }],
+        [{ card: 'mulcharmy-fuwalos', count: 3, why: 'Weak against a Trap deck.' }, { card: 'mulcharmy-purulia', count: 2, why: 'Weak against a Trap deck.' }], 'Going second vs Odion: Harpie\'s, Ghost Ogre, Pot of Sloth in; Mulcharmys out.');
   },
   prefersFirst: true,
 };

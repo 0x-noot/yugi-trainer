@@ -5,7 +5,7 @@
 import { getCard, inArchetype } from '../../../../cards';
 import { register, setSupport, type EffectDef } from '../../types';
 import { targetFrom, opts, listCards, uniqueByCard, addFromDeck, hasTarget, setFromDeck, setCard, reveal } from '../../helpers';
-import { registerContinuous, summonForbidden, tributeForbidden } from '../../../continuous';
+import { registerContinuous, summonForbidden } from '../../../continuous';
 import { registerProcedure, registerFusion } from '../../../summon';
 import { specialSummon, negateLink } from '../../../commands';
 import {
@@ -36,7 +36,7 @@ const diabellstar: EffectDef[] = [
     id: E.diabellSet, cardId: ID.DIABELL, label: 'Normal/Special Summoned: Set 1 "Sinful Spoils" Spell/Trap directly from your Deck', kind: 'trigger', from: ['field'], opt: 'hard', tags: ['setFromDeck'], speed: 1,
     trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind !== 'flip',
     condition: (s, _c, p) => freeSpellTrapZones(s, p) > 0 && listCards(s, p, 'deck', (d) => d.cardType !== 'monster' && isSinfulSpoils(d)).length > 0,
-    rule: 'A Set, not a search (Ash Blossom cannot stop it; Infinite Impermanence on Diabellstar can). Its own Special Summon from the hand is an inherent Summon: Bottomless Trap Hole (1800 ATK) and Torrential Tribute answer it once it succeeds.',
+    rule: 'A Set, not a search (Ash Blossom and Dominus Purge cannot stop it). Its own Special Summon from the hand is an inherent Summon: only Summon negation (Solemn Warning) answers it.',
     resolve: (ctx) => { setFromDeck(ctx, (d) => d.cardType !== 'monster' && isSinfulSpoils(d), T.diabellSet); },
   },
   {
@@ -103,8 +103,8 @@ const deception: EffectDef[] = [
   },
   {
     id: E.deceptionSearch, cardId: ID.DECEPTION, label: 'Tribute 1 monster from your hand or field; add 1 "Azamina" card from your Deck to your hand', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['search'], speed: 1,
-    condition: (s, c, p) => c.loc.zone === 'stz' && !tributeForbidden(s, p) && !s.players[p].flags.noAddFromDeck && deceptionTributes(s, p).length > 0 && listCards(s, p, 'deck', isAzamina).length > 0,
-    rule: 'The Tribute is the cost (Mask of Restrict stops it). The add is a search (Ash Blossom); Droll & Lock Bird is live here because Mind Shuffle usually searched earlier.',
+    condition: (s, c, p) => c.loc.zone === 'stz' && !s.players[p].flags.noAddFromDeck && deceptionTributes(s, p).length > 0 && listCards(s, p, 'deck', isAzamina).length > 0,
+    rule: 'The Tribute is the cost. The add is a search (Ash Blossom, Dominus Purge); Droll & Lock Bird is live here because Mind Shuffle usually searched earlier.',
     activate: (ctx) => {
       const s = ctx.s;
       const pool = deceptionTributes(s, ctx.player);
@@ -158,7 +158,7 @@ const hallowed: EffectDef[] = [
   {
     id: E.hallowedSummon, cardId: ID.HALLOWED, label: 'Reveal 1 "Azamina" Fusion Monster in your Extra Deck, send 1 "Sinful Spoils" card from your hand/field to the GY per 4 of its Levels, then Special Summon it (treated as a Fusion Summon)', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: ['specialSummon', 'fusionSummon'], speed: 1,
     condition: (s, c, p) => hallowedTargets(s, p, c.uid).length > 0 && (freeMainZones(s, p).length > 0 || s.emz.some((u) => u === null)),
-    rule: 'A Spell Card that Special Summons from the Extra Deck. Everything (reveal, send, Summon) happens on resolution; Torrential Tribute / Bottomless Trap Hole answer the Summon once the Chain has resolved.',
+    rule: 'A Spell Card that Special Summons from the Extra Deck: Verdict of Anubis, Dominus Impulse and Solemn Warning can answer it. Everything (reveal, send, Summon) happens on resolution.',
     resolve: (ctx) => {
       const s = ctx.s; const p = ctx.player;
       const targets = hallowedTargets(s, p, ctx.card.uid);
@@ -215,8 +215,8 @@ const destroyedTrigger = (id: string, cardId: string, label: string, title: stri
 const azamina: EffectDef[] = [
   {
     id: E.iliaNegate, cardId: ID.ILIA, label: 'When your opponent activates a card or effect (Quick Effect): Tribute this card; negate that effect', kind: 'quick', from: ['field'], opt: 'hard', tags: ['negate'], speed: 2,
-    condition: (s, _c, p) => { const l = top(s); return !!l && l.controller !== p && !l.negated && !tributeForbidden(s, p); },
-    rule: 'Spell Speed 2: it cannot respond to a Counter Trap. Tributing itself is the cost (not under Mask of Restrict), so it leaves the field even if negated. Primite Drillbeam, Book of Moon and Torrential Tribute can all be negated by it.',
+    condition: (s, _c, p) => { const l = top(s); return !!l && l.controller !== p && !l.negated; },
+    rule: 'Spell Speed 2: it cannot respond to your Counter Traps (Solemn Warning, Verdict of Anubis). Tributing itself is the cost, so it leaves the field even if negated.',
     activate: (ctx) => { ctx.data.linkId = top(ctx.s)!.id; toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player }); },
     resolve: (ctx) => { negateLink(ctx.s, ctx.data.linkId as number, 'Azamina Ilia Silvia', 'effect'); },
   },

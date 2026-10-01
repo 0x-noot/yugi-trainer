@@ -12,7 +12,6 @@ import {
   isTunerNow, raceOf, freeMainZones, freeSpellTrapZones, controlsNoCards,
 } from '../../engine/state';
 import { effectsNegated } from '../../engine/continuous';
-import { P, linkThreat as primiteLinkThreat } from '../primite';
 
 /** Card ids (kept in sync with src/engine/effects/opp/m3_elfnote/util.ts; not imported to keep module load order free). */
 export const ID = {
@@ -98,23 +97,18 @@ export function keepValue(s: GameState, p: PlayerId, uid: string): number {
   if (d.cardType === 'trap') return 6;
   return 4;
 }
-/** What an opposing Primite Traps card is worth beyond its ATK (the lock, the toolbox, the floodgates). */
 const OPP_BONUS: Record<string, number> = {
-  [P.BAGOOSKA]: 3, [P.CASTEL]: 3, [P.ZEUS]: 3, [P.ARC_REBELLION]: 2.5, [P.ABSOLUTE]: 2, [P.REBELLION]: 2, [P.ELDLICH]: 2,
-  'a-bao-a-qu-the-lightless-shadow': 2, 'sp-little-knight': 2, 'time-thief-redoer': 1.5, 'number-60-dugares-the-timeless': 1, 'daigusto-emeral': 1,
-  'raiders-knight': 1, 'ip-masquerena': 1, [P.PALEOZOIC]: 1, 'super-starslayer-ty-phon-sky-crisis': 3,
-  [P.LODE]: 2, [P.SWORDS]: 3, [P.MASK]: 1.5, 'skull-invitation': 1.5, 'call-of-the-haunted': 1,
+  'inspector-boarder': 4, 'divine-serpent-apophis': 3, 'the-man-with-the-mark': 2.5, 'primite-dragon-ether-beryl': 1, 'super-starslayer-ty-phon-sky-crisis': 3,
+  'number-41-bagooska-the-terribly-tired-tapir': 3, 'evolzar-lars': 2, 'ancient-fairy-life-dragon': 2, 'time-thief-redoer': 2, 'sp-little-knight': 2,
+  'ip-masquerena': 1, 'apophis-the-serpent': 1.5, 'apophis-the-swamp-deity': 2, 'embodiment-of-apophis': 1.5, 'anubis-the-last-judge': 2.5, 'merciless-scorpion-of-serket': 2,
+  'treasures-of-the-kings': 3, 'temple-of-the-kings': 2.5, 'primite-lordly-lode': 2, 'anti-spell-fragrance': 3, 'number-60-dugares-the-timeless': 1.5,
 };
 /** Value of an opponent's card on the field (what removing / negating it is worth). */
 export function oppCardValue(s: GameState, uid: string): number {
   const c = s.cards[uid];
   if (!c) return 0;
   if (!c.faceUp) return inMonsterZone(c) ? 1 : 2;
-  let bonus = OPP_BONUS[c.cardId] ?? 0;
-  // The Bagooska Defense lock (negates Defense-Position monsters' activated effects, no attacks): remove it first.
-  if (c.cardId === P.BAGOOSKA && c.position === 'defense') bonus += 1.5;
-  // Castel needs materials for its face-down / shuffle effects.
-  if (c.cardId === P.CASTEL && c.materials.length === 0) bonus = 0.5;
+  const bonus = OPP_BONUS[c.cardId] ?? 0;
   if (inMonsterZone(c)) return currentAtk(s, uid) / 1000 + bonus + (effectsNegated(s, c) ? -1 : 0.5);
   return 1 + bonus + (effectsNegated(s, c) ? -1 : 0);
 }
@@ -137,15 +131,16 @@ export function boardValue(s: GameState, p: PlayerId): number {
 }
 
 // ---------------------------------------------------------------------------------------------------------------- threat of an opponent's Chain Link
-/** Opposing Chain Links that are not Primite Traps effects (generic staples) on the 0–5 scale; Primite Traps' come from ../primite. */
 const THREAT_BY_EFFECT: Record<string, number> = {
-  'dominus-purge': 5, 'dominus-impulse': 5, 'dominus-spark': 5, 'ghost-belle': 4, 'ghost-ogre': 4, 'sp-banish': 4, 'sp-quick': 4, 'typhon-bounce': 4,
-  harpies: 5, 'lightning-storm': 5, 'solemn-judgment': 5, 'solemn-warning': 5, 'solemn-strike': 4, 'solemn-accusation': 4,
+  'treasures-activate': 4, 'treasures-search': 3, 'man-with-mark-take': 4, 'apophis-serpent-activate': 3, 'apophis-swamp-activate': 4, 'embodiment-activate': 3,
+  'divine-serpent-destroy': 5, 'divine-serpent-set': 4, 'drillbeam-activate': 5, 'dominus-purge': 5, 'dominus-impulse': 5, 'dominus-spark': 5, 'dominus-spiral': 5,
+  'songs-of-the-dominators': 5, 'verdict-of-anubis': 5, 'lode-activate': 3, 'lode-summon': 3, 'beryl-set': 3, 'beryl-tribute': 3, 'beryl-return': 2,
+  'ash': 4, 'ghost-belle': 4, 'ghost-ogre': 4, 'veiler': 4, 'imperm': 4, 'psy-gamma': 4, 'psy-delta': 4, 'anubis-destroy': 4, 'serket-battle': 4,
+  'sp-banish': 4, 'sp-quick': 4, 'typhon-bounce': 4, 'lars-negate': 4, 'redoer-quick': 3, 'called-by': 3, 'crossout': 3,
 };
 export function linkThreat(s: GameState, p: PlayerId, l: ChainLink): number {
   if (l.controller === p || l.negated) return 0;
-  const pt = primiteLinkThreat(l);
-  let t = pt !== undefined ? pt / 20 : THREAT_BY_EFFECT[l.effectId] ?? 1;
+  let t = THREAT_BY_EFFECT[l.effectId] ?? 1;
   if (l.tags.includes('negate') && s.chain.some((x) => x.controller === p && !x.negated)) t = Math.max(t, 5);
   if (l.tags.some((x) => x === 'destroy' || x === 'banish' || x === 'bounce')) t = Math.max(t, 3.5);
   if (l.tags.some((x) => x === 'search' || x === 'ssFromDeck' || x === 'specialSummon' || x === 'setFromDeck')) t = Math.max(t, 3);

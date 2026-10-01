@@ -92,18 +92,17 @@ export function Icon(props: { name: IconName; size?: number; className?: string;
   );
 }
 
-/** The Duel Flight School mark: a faceted Primite crystal with wings (flight), on dark-magic violet. */
+/** The Duel Flight School mark: a winged sun (flight + Egypt). */
 export function Mark(props: { size?: number; className?: string }) {
   const s = props.size ?? 28;
   return (
     <svg width={s} height={s} viewBox="0 0 64 64" className={props.className} aria-hidden>
-      <rect width="64" height="64" rx="16" fill="#241452" />
-      <g fill="none" stroke="#dea44a" strokeWidth="2.8" strokeLinecap="round">
-        <path d="M24 30C18 25 10 24 4 25M24 34C18 31 11 31 6 32M25 38C20 37 14 38 10 40" />
-        <path d="M40 30C46 25 54 24 60 25M40 34C46 31 53 31 58 32M39 38C44 37 50 38 54 40" />
+      <rect width="64" height="64" rx="16" fill="#12204b" />
+      <g fill="none" stroke="#dbaf4c" strokeWidth="2.8" strokeLinecap="round">
+        <path d="M24 31C18 26 10 25 4 26M24 35C18 32 11 32 6 33M25 39C20 38 14 39 10 41" />
+        <path d="M40 31C46 26 54 25 60 26M40 35C46 32 53 32 58 33M39 39C44 38 50 39 54 41" />
       </g>
-      <path d="M32 17L40 31L32 49L24 31Z" fill="#62ba9b" />
-      <path d="M32 17L32 49L24 31Z" fill="#b2e5d3" />
+      <circle cx="32" cy="33" r="7.5" fill="#dbaf4c" />
     </svg>
   );
 }

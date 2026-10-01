@@ -10,7 +10,7 @@ import { describeWindow, handTrapDrawback, lpCostOf, type Drawback } from './inf
 
 const EYEBROW: Record<string, string> = { summon: 'Summon negation window', attack: 'Attack declared', trigger: 'Trigger effects', response: 'Your response', quick: 'Open window' };
 
-/** The effect text part of a move label ("Primite Roar (from GY): Pay 2000 LP: …" → "Pay 2000 LP: …"). */
+/** The effect text part of a move label ("Solemn Warning (Set): Pay 2000 LP: …" → "Pay 2000 LP: …"). */
 export function moveEffectText(m: LegalMove): string {
   const i = m.label.indexOf(': ');
   return i >= 0 ? m.label.slice(i + 2) : m.label;
@@ -35,11 +35,11 @@ export function ResponseOption(props: { state: GameState; move: LegalMove; hinte
   const cost = lpCostOf(m.label);
   const drawback = handTrapDrawback(s, m);
   return (
-    <div className={`flex items-stretch gap-2 rounded-xl p-1.5 transition-[background-color,box-shadow] duration-150 ${props.hinted ? 'bg-ore-400/10 shadow-[0_0_0_1.5px_rgb(var(--ore-400))]' : 'bg-white/[0.05] shadow-[0_0_0_1px_var(--hairline)] hover:bg-white/[0.09]'}`}>
+    <div className={`flex items-stretch gap-2 rounded-xl p-1.5 transition-[background-color,box-shadow] duration-150 ${props.hinted ? 'bg-gold-400/10 shadow-[0_0_0_1.5px_rgb(var(--gold-400))]' : 'bg-white/[0.05] shadow-[0_0_0_1px_var(--hairline)] hover:bg-white/[0.09]'}`}>
       {c && <button type="button" className="shrink-0 self-center" onClick={() => props.onInspect?.(c.cardId)} aria-label={`Read ${getCard(c.cardId).name}`}><CardTile cardId={c.cardId} size="xs" static /></button>}
       <button type="button" className="min-h-[44px] min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left active:scale-[0.99]" onClick={props.onPick} aria-label={`${m.label}${drawback ? ' (drawback: confirm first)' : ''}`}>
         <span className="flex flex-wrap items-center gap-1.5">
-          {props.hinted && <Icon name="star" size={14} className="text-ore-300" />}
+          {props.hinted && <Icon name="star" size={14} className="text-gold-300" />}
           <span className="font-semibold leading-tight text-ink-100">{m.uid ? currentName(s, m.uid) : m.label}</span>
           {tag && <span className="rounded-full bg-white/[0.07] px-1.5 py-px text-[0.625rem] font-bold uppercase tracking-wider text-ink-300">{tag}</span>}
           {cost && <span className="rounded-full bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-bold uppercase tracking-wider text-amber-200">cost {cost}</span>}
@@ -76,13 +76,13 @@ export function ResponseDock(props: { state: GameState; moves: LegalMove[]; onMo
   const src = info.sourceUid ? s.cards[info.sourceUid] : null;
   const showSrc = src && (src.faceUp || src.controller === 0 || info.kind === 'summon');
   const pick = (m: LegalMove) => { const d = handTrapDrawback(s, m); if (d) setConfirm({ move: m, drawback: d }); else props.onMove(m.cmd, m); };
-  const tone = info.tone === 'opp' ? '[box-shadow:inset_3px_0_0_rgb(var(--rival-400)),var(--shadow-2)]' : info.tone === 'you' ? '[box-shadow:inset_3px_0_0_rgb(var(--arcane-400)),var(--shadow-2)]' : '';
+  const tone = info.tone === 'opp' ? '[box-shadow:inset_3px_0_0_rgb(var(--carn-400)),var(--shadow-2)]' : info.tone === 'you' ? '[box-shadow:inset_3px_0_0_rgb(var(--lapis-400)),var(--shadow-2)]' : '';
   return (
     <section className={`panel pop overflow-hidden ${tone} ${props.className ?? ''}`} aria-label="Response window" aria-live="polite">
       <div className="flex items-start gap-3 p-3.5">
         {showSrc && <button type="button" className="shrink-0" onClick={() => props.onInspect?.(src!.cardId)} aria-label={`Read ${getCard(src!.cardId).name}`}><CardTile cardId={src!.cardId} size="sm" static summoning={info.kind === 'summon'} /></button>}
         <div className="min-w-0 flex-1">
-          <div className={`eyebrow ${info.tone === 'opp' ? '!text-rival-300' : ''}`}>{EYEBROW[info.kind] ?? 'Response window'}</div>
+          <div className={`eyebrow ${info.tone === 'opp' ? '!text-carnelian-300' : ''}`}>{EYEBROW[info.kind] ?? 'Response window'}</div>
           <div className="mt-0.5 font-display text-lg leading-snug text-ink-100">{info.title}{responses.length ? ' — respond?' : ''}</div>
           {info.detail && <div className="mt-1 text-sm leading-snug text-ink-300">{info.detail}</div>}
         </div>
@@ -91,7 +91,7 @@ export function ResponseDock(props: { state: GameState; moves: LegalMove[]; onMo
         {responses.length > 0 && <div className="label">{responses.length === 1 ? 'Your legal response' : `Your ${responses.length} legal responses`}</div>}
         {responses.map((m, i) => <ResponseOption key={i} state={s} move={m} hinted={!!props.hintLabel && m.label === props.hintLabel} onPick={() => pick(m)} onInspect={props.onInspect} />)}
         {pass && (
-          <button type="button" className={`${props.hintLabel === pass.label ? 'btn-ore' : 'btn-ghost'} mt-1 w-full`} onClick={() => props.onMove(pass.cmd, pass)}>
+          <button type="button" className={`${props.hintLabel === pass.label ? 'btn-gold' : 'btn-ghost'} mt-1 w-full`} onClick={() => props.onMove(pass.cmd, pass)}>
             {props.hintLabel === pass.label && <Icon name="star" size={15} />}{pass.label}
           </button>
         )}

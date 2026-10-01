@@ -9,7 +9,7 @@ import { CardTile, statLine, typeLine } from './CardTile';
 import { PromptModal } from './PromptModal';
 import { eventText, eventLines, phaseName } from '../eventText';
 import { useStore } from '../store';
-import { currentAtk, currentDef, currentName, faceUpExtraCount } from '../../engine/state';
+import { currentAtk, currentDef, currentName } from '../../engine/state';
 import { useIsPhone } from '../useMedia';
 import { playEvents, play as playCue } from '../sound';
 import { Icon, type IconName } from './Icon';
@@ -57,8 +57,8 @@ const CAT: Record<CoachMessage['category'], { icon: IconName; cls: string }> = {
   INTERACTION: { icon: 'zap', cls: 'text-fuchsia-200 bg-fuchsia-500/10 [--bar:var(--fuchsia-400)]' },
   LETHAL: { icon: 'swords', cls: 'text-red-200 bg-red-500/10 [--bar:var(--red-400)]' },
   'FOLLOW-UP': { icon: 'arrow-right', cls: 'text-teal-200 bg-teal-500/10 [--bar:var(--teal-400)]' },
-  OBJECTIVE: { icon: 'target', cls: 'text-arcane-200 bg-arcane-500/10 [--bar:var(--arcane-400)]' },
-  CHECKPOINT: { icon: 'flag', cls: 'text-arcane-200 bg-arcane-500/10 [--bar:var(--arcane-400)]' },
+  OBJECTIVE: { icon: 'target', cls: 'text-lapis-200 bg-lapis-500/10 [--bar:var(--lapis-400)]' },
+  CHECKPOINT: { icon: 'flag', cls: 'text-lapis-200 bg-lapis-500/10 [--bar:var(--lapis-400)]' },
   INFO: { icon: 'info', cls: 'text-ink-200 bg-white/[0.04] [--bar:var(--ink-400)]' },
 };
 
@@ -149,13 +149,13 @@ export function GameTable(props: GameTableProps) {
     const drawback = handTrapDrawback(s, m);
     const c = m.uid ? s.cards[m.uid] : null;
     return (
-      <div key={`${m.label}:${i}`} className={`flex items-stretch gap-1 rounded-xl transition-[background-color,box-shadow] duration-150 ${isHint ? 'bg-ore-400/10 shadow-[0_0_0_1.5px_rgb(var(--ore-400))]' : 'bg-white/[0.05] shadow-[0_0_0_1px_var(--hairline)] hover:bg-white/[0.09]'}`}>
+      <div key={`${m.label}:${i}`} className={`flex items-stretch gap-1 rounded-xl transition-[background-color,box-shadow] duration-150 ${isHint ? 'bg-gold-400/10 shadow-[0_0_0_1.5px_rgb(var(--gold-400))]' : 'bg-white/[0.05] shadow-[0_0_0_1px_var(--hairline)] hover:bg-white/[0.09]'}`}>
         {opts.thumb && c && <span className="flex shrink-0 items-center pl-1.5"><CardTile cardId={c.cardId} size="xs" static /></span>}
         <button type="button" className="min-h-[44px] min-w-0 flex-1 px-3 py-2 text-left text-sm font-medium leading-snug text-ink-100 active:scale-[0.99]" onClick={() => doMove(m)} aria-label={m.label}>
-          {isHint && <Icon name="star" size={14} className="-mt-0.5 mr-1 inline text-ore-300" />}{m.label}
+          {isHint && <Icon name="star" size={14} className="-mt-0.5 mr-1 inline text-gold-300" />}{m.label}
           {drawback && <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-rose-500/15 px-1.5 py-px align-middle text-[0.625rem] font-bold uppercase tracking-wider text-rose-200"><Icon name="alert" size={11} />drawback</span>}
         </button>
-        {eff?.rule && ruleHints && m.uid && <button type="button" className="my-1 mr-1 flex min-w-[40px] items-center justify-center rounded-lg text-arcane-300 hover:bg-white/[0.08]" title="Explain the rule" aria-label={`Explain: ${m.label}`} onClick={() => openInspect({ uid: m.uid })}><Icon name="info" size={17} /></button>}
+        {eff?.rule && ruleHints && m.uid && <button type="button" className="my-1 mr-1 flex min-w-[40px] items-center justify-center rounded-lg text-lapis-300 hover:bg-white/[0.08]" title="Explain the rule" aria-label={`Explain: ${m.label}`} onClick={() => openInspect({ uid: m.uid })}><Icon name="info" size={17} /></button>}
       </div>
     );
   };
@@ -166,13 +166,13 @@ export function GameTable(props: GameTableProps) {
   const info = describeWindow(s);
 
   const resultBanner = s.result && (
-    <div className="pop pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit -translate-y-1/2 rounded-2xl px-6 py-4 text-center shadow-overlay" style={{ background: s.result.winner === 0 ? 'linear-gradient(180deg, rgb(var(--ore-400) / 0.95), rgb(var(--ore-600) / 0.95))' : 'linear-gradient(180deg, rgb(var(--base-600) / 0.96), rgb(var(--base-800) / 0.96))' }} role="status">
+    <div className="pop pointer-events-none absolute inset-x-0 top-1/2 z-30 mx-auto w-fit -translate-y-1/2 rounded-2xl px-6 py-4 text-center shadow-overlay" style={{ background: s.result.winner === 0 ? 'linear-gradient(180deg, rgb(var(--gold-400) / 0.95), rgb(var(--gold-600) / 0.95))' : 'linear-gradient(180deg, rgb(var(--base-600) / 0.96), rgb(var(--base-800) / 0.96))' }} role="status">
       <div className={`font-display text-3xl ${s.result.winner === 0 ? 'text-[#1a1305]' : 'text-ink-100'}`}>{s.result.winner === 0 ? 'Victory' : s.result.winner === 1 ? 'Defeat' : 'Draw'}</div>
       <div className={`mt-0.5 text-sm ${s.result.winner === 0 ? 'text-[#3a2a08]' : 'text-ink-300'}`}>Duel over: {s.result.winner === 0 ? 'You win' : s.result.winner === 1 ? 'You lose' : 'Draw'} · {s.result.reason}</div>
     </div>
   );
   const banner = fx.banner && s.cards[fx.banner.uid] && (fx.banner.player === 1 || s.cards[fx.banner.uid].faceUp || s.cards[fx.banner.uid].controller === 0) && (
-    <div key={fx.n} className="fx-banner pointer-events-none absolute left-1/2 top-[38%] z-30 flex max-w-[92%] items-center gap-3 rounded-2xl py-2 pl-2 pr-4 shadow-overlay" style={{ background: fx.banner.player === 1 ? 'linear-gradient(90deg, rgb(var(--rival-600) / 0.95), rgb(var(--base-800) / 0.95))' : 'linear-gradient(90deg, rgb(var(--arcane-600) / 0.95), rgb(var(--base-800) / 0.95))' }} aria-hidden>
+    <div key={fx.n} className="fx-banner pointer-events-none absolute left-1/2 top-[38%] z-30 flex max-w-[92%] items-center gap-3 rounded-2xl py-2 pl-2 pr-4 shadow-overlay" style={{ background: fx.banner.player === 1 ? 'linear-gradient(90deg, rgb(var(--carn-600) / 0.95), rgb(var(--base-800) / 0.95))' : 'linear-gradient(90deg, rgb(var(--lapis-600) / 0.95), rgb(var(--base-800) / 0.95))' }} aria-hidden>
       <CardTile cardId={fx.banner.cardId} size="xs" static />
       <div className="min-w-0 text-[#f2ede3]"><div className="text-[0.625rem] font-bold uppercase tracking-[0.16em] opacity-80">{fx.banner.player === 1 ? 'Opponent activates' : 'You activate'} · CL{fx.banner.chainNo}</div><div className="truncate font-display text-base leading-tight">{getCard(fx.banner.cardId).name}</div></div>
     </div>
@@ -205,12 +205,12 @@ export function GameTable(props: GameTableProps) {
       <div className="pb-24">
         <PlayerStrip s={s} p={1} name={props.opponentName} compact fx={fx} onOpenLog={() => { setTab('log'); setSheet('more'); }} recentCount={oppDidThings ? recent.length : 0} hideHand={props.hideOppHand !== false} lp={oppLp} />
         {props.hideOppHand === false && <Hand state={s} player={1} hidden={false} size="xs" />}
-        {hint?.text ? <div className="pop my-1.5 flex gap-2 rounded-xl bg-ore-400/10 px-3 py-2 text-sm text-ink-100 shadow-[0_0_0_1px_rgb(var(--ore-400)/0.5)]"><Icon name="bulb" size={16} className="mt-0.5 text-ore-300" /><span>{hint.text}</span></div>
-          : props.coach && props.coach.length > 0 ? <button className="my-1.5 flex w-full items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2 text-left text-sm shadow-[0_0_0_1px_var(--hairline)]" onClick={() => { setTab('actions'); setSheet('more'); }}><Icon name={CAT[props.coach[0].category].icon} size={16} className="text-arcane-300" /><span className="min-w-0 flex-1 truncate text-ink-100">{props.coach[0].title}</span><Icon name="chevron-right" size={16} className="text-ink-400" /></button> : <div className="h-1.5" />}
+        {hint?.text ? <div className="pop my-1.5 flex gap-2 rounded-xl bg-gold-400/10 px-3 py-2 text-sm text-ink-100 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.5)]"><Icon name="bulb" size={16} className="mt-0.5 text-gold-300" /><span>{hint.text}</span></div>
+          : props.coach && props.coach.length > 0 ? <button className="my-1.5 flex w-full items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2 text-left text-sm shadow-[0_0_0_1px_var(--hairline)]" onClick={() => { setTab('actions'); setSheet('more'); }}><Icon name={CAT[props.coach[0].category].icon} size={16} className="text-lapis-300" /><span className="min-w-0 flex-1 truncate text-ink-100">{props.coach[0].title}</span><Icon name="chevron-right" size={16} className="text-ink-400" /></button> : <div className="h-1.5" />}
         {matBlock}
         <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5">
           <PhaseBar state={s} compact />
-          <div className="w-24 shrink-0"><LifePoints lp={myLp} side="you" size="sm" /></div>
+          <div className="w-24"><LifePoints lp={myLp} side="you" size="sm" /></div>
         </div>
         <Restrictions s={s} p={0} />
         {(s.chain.length > 0 || fx.resolved.length > 0) && <button className="mt-1.5 w-full text-left" onClick={() => { setTab('actions'); setSheet('more'); }} aria-label="Open the Chain"><ChainStack state={s} fx={fx} compact className="panel p-2.5" /></button>}
@@ -220,16 +220,16 @@ export function GameTable(props: GameTableProps) {
         {!pending && (
           <div className="fixed inset-x-0 z-30 px-2" style={{ bottom: 'calc(3.75rem + env(safe-area-inset-bottom))' }}>
             {windowMine && info ? (
-              <div className={`panel-strong pop flex items-center gap-2 p-2 ${info.tone === 'opp' ? '[box-shadow:inset_3px_0_0_rgb(var(--rival-400)),var(--shadow-3)]' : ''}`}>
-                <button className="min-w-0 flex-1 px-1 text-left" onClick={() => setSheet('respond')}><span className="block truncate text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-crystal-400">{moves.filter((m) => m.kind !== 'pass').length} response{moves.filter((m) => m.kind !== 'pass').length === 1 ? '' : 's'}</span><span className="block truncate text-sm font-medium text-ink-100">{info.title}</span></button>
+              <div className={`panel-strong pop flex items-center gap-2 p-2 ${info.tone === 'opp' ? '[box-shadow:inset_3px_0_0_rgb(var(--carn-400)),var(--shadow-3)]' : ''}`}>
+                <button className="min-w-0 flex-1 px-1 text-left" onClick={() => setSheet('respond')}><span className="block truncate text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-sand-400">{moves.filter((m) => m.kind !== 'pass').length} response{moves.filter((m) => m.kind !== 'pass').length === 1 ? '' : 's'}</span><span className="block truncate text-sm font-medium text-ink-100">{info.title}</span></button>
                 <button className="btn-primary btn-sm !min-h-[40px]" onClick={() => setSheet('respond')}>Respond</button>
-                {generalMoves.filter((m) => m.kind === 'pass').map((m) => <button key={m.label} className={`${hintMove?.label === m.label ? 'btn-ore' : 'btn-ghost'} btn-sm !min-h-[40px]`} onClick={() => doMove(m)} aria-label={m.label}>Pass</button>)}
+                {generalMoves.filter((m) => m.kind === 'pass').map((m) => <button key={m.label} className={`${hintMove?.label === m.label ? 'btn-gold' : 'btn-ghost'} btn-sm !min-h-[40px]`} onClick={() => doMove(m)} aria-label={m.label}>Pass</button>)}
               </div>
             ) : (
               <div className="panel-strong flex items-center gap-1.5 p-1.5">
                 <div className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
                   {primary.length === 0 && <span className="px-2 py-2.5 text-xs text-ink-400">{cardMoves.length ? 'Tap a glowing card to see its actions' : 'Nothing to do right now'}</span>}
-                  {primary.map((m, i) => { const isHint = hintMove?.label === m.label; return <button key={i} onClick={() => doMove(m)} aria-label={m.label} className={`btn-sm shrink-0 whitespace-nowrap !min-h-[40px] ${isHint ? 'btn-ore' : m.kind === 'phase' ? (i === 0 ? 'btn-primary' : 'btn-ghost') : 'btn-primary'}`}>{isHint && <Icon name="star" size={13} />}{m.label.length > 30 ? `${m.label.slice(0, 28)}…` : m.label}</button>; })}
+                  {primary.map((m, i) => { const isHint = hintMove?.label === m.label; return <button key={i} onClick={() => doMove(m)} aria-label={m.label} className={`btn-sm shrink-0 whitespace-nowrap !min-h-[40px] ${isHint ? 'btn-gold' : m.kind === 'phase' ? (i === 0 ? 'btn-primary' : 'btn-ghost') : 'btn-primary'}`}>{isHint && <Icon name="star" size={13} />}{m.label.length > 30 ? `${m.label.slice(0, 28)}…` : m.label}</button>; })}
                 </div>
                 <button className="btn-ghost btn-icon !min-h-[40px]" onClick={() => setSheet('more')} aria-label="Actions, Chain and log"><Icon name="list" /></button>
               </div>
@@ -280,7 +280,7 @@ export function GameTable(props: GameTableProps) {
         {props.title && <div className="eyebrow">{props.title}</div>}
         {windowMine && <ResponseDock state={s} moves={moves} onMove={(cmd, m) => { setSelected(null); props.onMove(cmd, m); }} hintLabel={hintMove?.label} onInspect={(id) => openInspect({ cardId: id })} autoPass={props.autoPass} />}
         <ChainStack state={s} fx={fx} onInspect={(id) => openInspect({ cardId: id })} className="panel p-3" />
-        {hint?.text && <div className="pop flex gap-2.5 rounded-2xl bg-ore-400/10 px-4 py-3 text-sm leading-relaxed shadow-[inset_3px_0_0_rgb(var(--ore-400)),0_0_0_1px_rgb(var(--ore-400)/0.35)]"><Icon name="bulb" size={17} className="mt-0.5 text-ore-300" /><div><div className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-ore-300">Hint</div><div className="mt-0.5 text-ink-100">{hint.text}</div></div></div>}
+        {hint?.text && <div className="pop flex gap-2.5 rounded-2xl bg-gold-400/10 px-4 py-3 text-sm leading-relaxed shadow-[inset_3px_0_0_rgb(var(--gold-400)),0_0_0_1px_rgb(var(--gold-400)/0.35)]"><Icon name="bulb" size={17} className="mt-0.5 text-gold-300" /><div><div className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-gold-300">Hint</div><div className="mt-0.5 text-ink-100">{hint.text}</div></div></div>}
         {props.coach && <CoachPanel messages={props.coach} />}
         {oppDidThings && !windowMine && <RecentFeed s={s} since={fx.since} onOpenLog={() => setTab('log')} />}
         {props.extraPanel}
@@ -294,7 +294,7 @@ export function GameTable(props: GameTableProps) {
                 {selected && s.cards[selected] && <SelectedCard s={s} uid={selected} onInspect={() => openInspect({ uid: selected })} onClose={() => setSelected(null)} />}
                 {selected && selMoves.length === 0 && <div className="rounded-xl bg-white/[0.03] px-3 py-2.5 text-sm text-ink-300">No legal action with this card right now.</div>}
                 {selMoves.map((m, i) => moveButton(m, i))}
-                {!selected && !windowMine && (props.showAllMoves ? cardMoves.length > 0 && <><div className="label px-1 pt-1">All legal actions</div>{cardMoves.map((m, i) => moveButton(m, i, { thumb: true }))}</> : cardMoves.length > 0 && <div className="flex items-center gap-2 rounded-xl bg-white/[0.03] px-3 py-2.5 text-sm text-ink-300"><Icon name="hand" size={16} className="text-arcane-300" />Select a glowing card to see what it can do.</div>)}
+                {!selected && !windowMine && (props.showAllMoves ? cardMoves.length > 0 && <><div className="label px-1 pt-1">All legal actions</div>{cardMoves.map((m, i) => moveButton(m, i, { thumb: true }))}</> : cardMoves.length > 0 && <div className="flex items-center gap-2 rounded-xl bg-white/[0.03] px-3 py-2.5 text-sm text-ink-300"><Icon name="hand" size={16} className="text-lapis-300" />Select a glowing card to see what it can do.</div>)}
                 {!selected && windowMine && <div className="rounded-xl bg-white/[0.03] px-3 py-2.5 text-sm text-ink-300">You hold priority: answer in the panel above, or select a card to read it.</div>}
                 {otherGeneral.map((m, i) => moveButton(m, 200 + i))}
               </div>
@@ -303,7 +303,7 @@ export function GameTable(props: GameTableProps) {
           </div>
           {(phaseMoves.length > 0 || props.onUndo) && (
             <div className="flex flex-wrap gap-1.5 p-2" style={{ boxShadow: '0 -1px 0 var(--hairline)' }}>
-              {phaseMoves.map((m, i) => { const isHint = hintMove?.label === m.label; return <button key={m.label} className={`${isHint ? 'btn-ore' : i === 0 ? 'btn-primary' : 'btn-ghost'} btn-sm flex-1 !min-h-[40px] whitespace-nowrap`} onClick={() => doMove(m)} aria-label={m.label}>{isHint && <Icon name="star" size={13} />}{m.label}</button>; })}
+              {phaseMoves.map((m, i) => { const isHint = hintMove?.label === m.label; return <button key={m.label} className={`${isHint ? 'btn-gold' : i === 0 ? 'btn-primary' : 'btn-ghost'} btn-sm flex-1 !min-h-[40px] whitespace-nowrap`} onClick={() => doMove(m)} aria-label={m.label}>{isHint && <Icon name="star" size={13} />}{m.label}</button>; })}
               {props.onUndo && <button className="btn-quiet btn-sm !min-h-[40px]" disabled={!props.canUndo} onClick={props.onUndo} aria-label="Undo"><Icon name="undo" size={16} />Undo</button>}
             </div>
           )}
@@ -325,13 +325,13 @@ function PlayerStrip(props: { s: GameState; p: PlayerId; name?: string; compact?
     <>
     <div ref={ref} className="mx-auto flex w-full items-center justify-between gap-3 px-1" style={{ maxWidth: props.width }}>
       <div className="flex min-w-0 items-center gap-2">
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${p === 1 ? 'bg-rival-500/15 text-rival-300 shadow-[0_0_0_1px_rgb(var(--rival-400)/0.45)]' : 'bg-arcane-500/15 text-arcane-300'}`}><Icon name={p === 1 ? 'swords' : 'user'} size={16} /></span>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${p === 1 ? 'bg-carnelian-500/15 text-carnelian-300 shadow-[0_0_0_1px_rgb(var(--carn-400)/0.45)]' : 'bg-lapis-500/15 text-lapis-300'}`}><Icon name={p === 1 ? 'swords' : 'user'} size={16} /></span>
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-ink-100">{props.name ?? (p === 1 ? 'Opponent' : 'You')}</div>
           <div className="flex items-center gap-1.5 text-2xs text-ink-400">
             {props.hideHand && <span className="inline-flex items-center gap-1" aria-label={`${hand} cards in hand`}><span className="flex">{Array.from({ length: Math.min(hand, 7) }).map((_, i) => <span key={i} className={`card-back relative -ml-1 h-3.5 w-2.5 rounded-[2px] first:ml-0 ${props.fx.oppDraw && i >= hand - props.fx.oppDraw ? 'fx-draw' : ''}`} style={{ boxShadow: '0 0 0 1px rgb(0 0 0 / 0.3)' }} />)}</span><span className="tabular-nums">{hand} in hand</span></span>}
             <span className="tabular-nums">· Deck {s.players[p].deck.length}</span>
-            {props.recentCount > 0 && props.onOpenLog && <button className="ml-1 rounded-full bg-rival-500/15 px-1.5 py-px font-semibold text-rival-200" onClick={props.onOpenLog}>what happened ›</button>}
+            {props.recentCount > 0 && props.onOpenLog && <button className="ml-1 rounded-full bg-carnelian-500/15 px-1.5 py-px font-semibold text-carnelian-200" onClick={props.onOpenLog}>what happened ›</button>}
           </div>
         </div>
       </div>
@@ -345,7 +345,7 @@ function PlayerStrip(props: { s: GameState; p: PlayerId; name?: string; compact?
   );
 }
 
-/** Restriction chips (Lordly Lode, Droll, Called by the Grave…) with the full explanation on tap / hover. */
+/** Restriction chips (Dominus locks, Songs, Boarder count…) with the full explanation on tap / hover. */
 function Restrictions(props: { s: GameState; p: PlayerId; inline?: boolean }) {
   const list = restrictionsOf(props.s, props.p);
   const [open, setOpen] = useState<string | null>(null);
@@ -369,7 +369,7 @@ function RecentFeed(props: { s: GameState; since: number; onOpenLog: () => void 
   const shown = lines.slice(-6);
   return (
     <section className="panel p-3" aria-label="What just happened">
-      <div className="mb-1.5 flex items-center justify-between"><span className="text-xs font-bold uppercase tracking-[0.14em] text-rival-300">Since your last action</span><button className="text-xs font-medium text-arcane-300 hover:text-arcane-200" onClick={props.onOpenLog}>Full log ›</button></div>
+      <div className="mb-1.5 flex items-center justify-between"><span className="text-xs font-bold uppercase tracking-[0.14em] text-carnelian-300">Since your last action</span><button className="text-xs font-medium text-lapis-300 hover:text-lapis-200" onClick={props.onOpenLog}>Full log ›</button></div>
       <ol className="space-y-1 text-sm leading-snug">{lines.length > shown.length && <li className="text-xs text-ink-400">+{lines.length - shown.length} earlier…</li>}{shown.map((l) => <li key={l.i} className={l.tone === 'bad' ? 'text-rose-200' : l.tone === 'act' ? 'text-ink-100' : 'text-ink-300'}>{l.text}</li>)}</ol>
     </section>
   );
@@ -392,8 +392,8 @@ function SelectedCard(props: { s: GameState; uid: string; onInspect: () => void;
             {!c.faceUp && c.loc.zone !== 'hand' && <span className="chip chip-sm">Set</span>}
             {c.negated && <span className="chip-bad chip-sm">Negated</span>}
             {c.trapMonster && onField && <span className="chip chip-sm !text-fuchsia-200">Still a Trap Card</span>}
-            {c.materials.length > 0 && <span className="chip-ore chip-sm">{c.materials.length} material{c.materials.length > 1 ? 's' : ''}</span>}
-            {c.treatedAsName && c.treatedAsName !== d.name && <span className="chip-arcane chip-sm">Treated as "{c.treatedAsName}"</span>}
+            {c.materials.length > 0 && <span className="chip-gold chip-sm">{c.materials.length} material{c.materials.length > 1 ? 's' : ''}</span>}
+            {c.treatedAsName && c.treatedAsName !== d.name && <span className="chip-lapis chip-sm">Treated as "{c.treatedAsName}"</span>}
           </div>
           <button className="btn-ghost btn-sm mt-2" onClick={props.onInspect}><Icon name="eye" size={15} />Read card</button>
         </> : <><div className="font-display text-lg text-ink-100">Face-down card</div><div className="text-ink-300">Your opponent's Set card. You will see it when it is flipped or activated.</div></>}
@@ -408,7 +408,7 @@ export function ChainView(props: { s: GameState; fx?: FxFrame }) {
   return <ChainStack state={props.s} fx={props.fx} showEmpty />;
 }
 
-const TONE: Record<string, string> = { phase: 'text-arcane-200 font-semibold', bad: 'text-rose-200', good: 'text-emerald-200/90', act: 'text-ink-100', summon: 'text-ore-200', move: 'text-ink-300', lp: 'text-ink-200', battle: 'text-rival-200', info: 'text-ink-300' };
+const TONE: Record<string, string> = { phase: 'text-lapis-200 font-semibold', bad: 'text-rose-200', good: 'text-emerald-200/90', act: 'text-ink-100', summon: 'text-gold-200', move: 'text-ink-300', lp: 'text-ink-200', battle: 'text-carnelian-200', info: 'text-ink-300' };
 /** The duel log, newest at the bottom; the latest step is highlighted. */
 export function LogView(props: { s: GameState; limit?: number; since?: number }) {
   const lines = eventLines(props.s).slice(-(props.limit ?? 80));
@@ -419,7 +419,7 @@ export function LogView(props: { s: GameState; limit?: number; since?: number })
     <ol className="space-y-0.5 text-sm leading-snug">
       {lines.map((l) => l.tone === 'phase'
         ? <li key={l.i} className="flex items-center gap-2 pb-0.5 pt-2 text-2xs font-bold uppercase tracking-[0.14em] text-ink-400"><span className="h-px flex-1 bg-white/[0.08]" />{l.text.replace(/^— /, '')}<span className="h-px flex-1 bg-white/[0.08]" /></li>
-        : <li key={l.i} className={`rounded-md px-1.5 py-0.5 ${TONE[l.tone]} ${props.since !== undefined && l.i >= props.since ? 'bg-white/[0.04]' : ''}`}>{l.player === 1 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-rival-400 align-middle" />}{l.player === 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-arcane-400 align-middle" />}{l.text}</li>)}
+        : <li key={l.i} className={`rounded-md px-1.5 py-0.5 ${TONE[l.tone]} ${props.since !== undefined && l.i >= props.since ? 'bg-white/[0.04]' : ''}`}>{l.player === 1 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-carnelian-400 align-middle" />}{l.player === 0 && <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-lapis-400 align-middle" />}{l.text}</li>)}
       <div ref={end} />
     </ol>
   );
@@ -434,15 +434,6 @@ function PileModal(props: { s: GameState; player: PlayerId; pile: PileKind; onCl
     <Dialog title={<>{title} <span className="text-ink-400">({list.length})</span></>} onClose={props.onClose} size="lg">
       {props.pile === 'deck' && props.player === 0 && <div className="mb-3 flex items-start gap-2 rounded-xl bg-white/[0.04] px-3 py-2 text-sm text-ink-300"><Icon name="info" size={16} className="mt-0.5" />Your Deck is face-down; it is listed here only as a training aid (sorted by name, no order information).</div>}
       {(props.pile === 'gy' || props.pile === 'banished') && list.length > 0 && <div className="mb-3 text-sm text-ink-400">Newest first. Tap a card to read it.</div>}
-      {props.pile === 'extra' && (() => {
-        const up = faceUpExtraCount(props.s, props.player);
-        return (
-          <div className={`mb-3 flex items-start gap-2 rounded-xl px-3 py-2 text-sm ${up ? 'bg-teal-500/10 text-ink-200 shadow-[0_0_0_1px_rgb(var(--teal-400)/0.45)]' : 'bg-white/[0.04] text-ink-300'}`} role="note">
-            <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-            <span><b className="font-semibold text-ink-100">{up} face-up.</b> The Pendulum rule: a Pendulum Monster (Odd-Eyes Arc Pendulum Dragon, Odd-Eyes Rebellion Dragon) that would go from the field to the GY (destroyed, Tributed, used as material) is placed face-up in the Extra Deck instead. Both players can see those cards; effects that look at "your GY" cannot use them. A detached Xyz Material, or a Pendulum card discarded or sent from the hand or Deck, still goes to the GY. Pendulum Summoning is not simulated.</span>
-          </div>
-        );
-      })()}
       {!list.length ? <EmptyState icon="cards" title="Empty" body={props.pile === 'gy' ? 'No cards in this Graveyard yet.' : props.pile === 'banished' ? 'Nothing has been banished.' : 'No cards here.'} className="!shadow-none" /> : (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {ordered.map((u) => {
@@ -477,7 +468,7 @@ export function InspectModal(props: { s?: GameState; uid?: string; cardId?: stri
           {inst && props.s && onField && inst.faceUp && (d.cardType === 'monster' || inst.trapMonster) && <div className="rounded-xl bg-white/[0.04] px-3 py-2 text-sm text-ink-200 shadow-[0_0_0_1px_var(--hairline)]">On the field: <b className="tabular-nums text-ink-100">{currentAtk(props.s, inst.uid)} ATK / {currentDef(props.s, inst.uid)} DEF</b>{inst.trapMonster ? ` · Trap Monster (Level ${inst.trapMonster.level} ${inst.trapMonster.attribute} ${inst.trapMonster.race}), still a Trap Card` : ''}{inst.negated ? ' · effects negated' : ''}{inst.materials.length ? ` · materials: ${inst.materials.map((m) => getCard(props.s!.cards[m].cardId).name).join(', ')}` : ''}</div>}
           {d.pendulumText && <div className="rounded-xl bg-teal-500/10 p-3 text-base leading-relaxed shadow-[0_0_0_1px_rgb(var(--teal-400)/0.35)]"><div className="label !text-teal-300">Pendulum Effect</div><div className="mt-1 text-ink-100">{d.pendulumText}</div></div>}
           <div className="whitespace-pre-line rounded-xl bg-white/[0.04] p-4 text-base leading-relaxed text-ink-100 shadow-[0_0_0_1px_var(--hairline)]">{d.officialText}</div>
-          {effs.length > 0 && <div className="space-y-2"><div className="label">How the simulator plays it</div>{effs.map((e) => <div key={e.id} className="rounded-xl bg-white/[0.03] p-3 text-sm shadow-[0_0_0_1px_var(--hairline)]"><div className="font-semibold text-arcane-200">{e.label}</div><div className="mt-0.5 text-xs text-ink-400">{e.kind === 'trigger' ? 'Trigger Effect' : e.kind === 'quick' ? 'Quick Effect' : e.kind === 'ignition' ? 'Ignition Effect' : e.kind === 'pendulum' ? 'Pendulum Effect' : e.kind === 'trap' ? 'Trap activation' : e.kind === 'spell' ? 'Spell activation' : e.kind}{e.opt === 'hard' ? ' · hard once per turn' : e.opt === 'soft' ? ' · soft once per turn' : ''}{e.speed ? ` · Spell Speed ${e.speed}` : ''}</div>{e.rule && <div className="mt-1.5 leading-relaxed text-ink-200">{e.rule}</div>}</div>)}</div>}
+          {effs.length > 0 && <div className="space-y-2"><div className="label">How the simulator plays it</div>{effs.map((e) => <div key={e.id} className="rounded-xl bg-white/[0.03] p-3 text-sm shadow-[0_0_0_1px_var(--hairline)]"><div className="font-semibold text-lapis-200">{e.label}</div><div className="mt-0.5 text-xs text-ink-400">{e.kind === 'trigger' ? 'Trigger Effect' : e.kind === 'quick' ? 'Quick Effect' : e.kind === 'ignition' ? 'Ignition Effect' : e.kind === 'pendulum' ? 'Pendulum Effect' : e.kind === 'trap' ? 'Trap activation' : e.kind === 'spell' ? 'Spell activation' : e.kind}{e.opt === 'hard' ? ' · hard once per turn' : e.opt === 'soft' ? ' · soft once per turn' : ''}{e.speed ? ` · Spell Speed ${e.speed}` : ''}</div>{e.rule && <div className="mt-1.5 leading-relaxed text-ink-200">{e.rule}</div>}</div>)}</div>}
           {sup.notes && <div className="flex gap-2 rounded-xl bg-white/[0.03] p-3 text-sm text-ink-300"><Icon name="info" size={16} className="mt-0.5" />{sup.notes}</div>}
           {effs.length === 0 && d.cardType === 'monster' && d.monsterKind !== 'normal' && <div className="text-sm text-amber-200">Engine support: data-only (effects not simulated).</div>}
         </div>

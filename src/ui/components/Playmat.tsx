@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { getCard } from '../../cards';
 import type { GameState, PlayerId, CardInstance } from '../../engine/types';
 import { CardTile } from './CardTile';
-import { pointedZones, currentAtk, currentDef, originalAtk, originalDef, faceUpExtraCount } from '../../engine/state';
+import { pointedZones, currentAtk, currentDef, originalAtk, originalDef, currentName } from '../../engine/state';
 import { useIsPhone } from '../useMedia';
 import { cardArt } from '../../cards/images';
 import type { FxFrame, Ghost } from './duel/fx';
@@ -109,12 +109,11 @@ export function Playmat(props: PlaymatProps) {
     const faceUp = which === 'gy' || which === 'banished' || (which === 'extra' && !!top?.faceUp);
     const name = which === 'gy' ? 'GY' : which === 'banished' ? 'Banish' : which === 'extra' ? 'Extra' : 'Deck';
     const full = which === 'gy' ? 'Graveyard' : which === 'banished' ? 'Banished cards' : which === 'extra' ? 'Extra Deck' : 'Deck';
-    const up = which === 'extra' ? faceUpExtraCount(s, p) : 0;
+    const hot = which === 'extra' && list.some((u) => s.cards[u].faceUp);
     return (
-      <button type="button" key={`${p}:${which}`} onClick={() => props.onOpenPile?.(p, which)} className={`zone zone-pile ${up ? 'zone-pend-up' : ''}`} title={up ? `${up} face-up in the Extra Deck (Pendulum Monsters that left the field). Tap for details.` : undefined} aria-label={`${p === 0 ? 'Your' : "Opponent's"} ${full}: ${list.length} card${list.length === 1 ? '' : 's'}${up ? `, ${up} face-up` : ''}`}>
+      <button type="button" key={`${p}:${which}`} onClick={() => props.onOpenPile?.(p, which)} className={`zone zone-pile ${hot ? 'zone-pointed' : ''}`} aria-label={`${p === 0 ? 'Your' : "Opponent's"} ${full}: ${list.length} card${list.length === 1 ? '' : 's'}`}>
         {top ? <CardTile inst={top} faceDown={!faceUp} fill static variant="field" className="pointer-events-none absolute inset-[3px] !h-auto !w-auto" /> : <span className="px-0.5 text-center">{name}</span>}
         <span className="pile-count">{list.length}</span>
-        {up > 0 && <span className="pile-up" aria-hidden>{up}<svg viewBox="0 0 10 10" width="8" height="8"><path d="M5 2L9 8H1Z" fill="currentColor" /></svg></span>}
         {top && <span className="absolute inset-x-[3px] bottom-[3px] z-10 rounded-b-[4px] bg-black/70 py-px text-center text-[0.5625rem] font-bold uppercase tracking-wider text-[#f2ede3]">{name}</span>}
       </button>
     );
@@ -123,7 +122,8 @@ export function Playmat(props: PlaymatProps) {
   const fieldZone = (p: PlayerId) => slot(`${p}:field`, s.players[p].field, 'Field', 'zone-field', { title: 'Field Zone' });
   const half = (p: PlayerId) => {
     const f = s.players[p].field ? s.cards[s.players[p].field!] : null;
-    return { art: f && f.faceUp ? cardArt(getCard(f.cardId)) : null };
+    const temple = !!f && f.faceUp && currentName(s, f.uid) === 'Temple of the Kings';
+    return { temple, art: f && f.faceUp ? cardArt(getCard(f.cardId)) : null };
   };
   const ho = half(1), hm = half(0);
   const gap = phone ? 'gap-1' : 'gap-1.5';
@@ -132,7 +132,7 @@ export function Playmat(props: PlaymatProps) {
 
   return (
     <div className={`mat mx-auto w-full ${phone ? 'rounded-2xl p-1.5' : 'rounded-3xl p-2.5'}`} style={{ maxWidth: maxW }} aria-label="Duel field">
-      <div className={`mat-half ${ho.art ? 'mat-field' : ''} p-1`} aria-label="Opponent's half">
+      <div className={`mat-half ${ho.temple ? 'mat-temple' : ''} p-1`} aria-label={ho.temple ? "Opponent's half (Temple of the Kings)" : "Opponent's half"}>
         {ho.art && <img className="mat-art" src={ho.art} alt="" aria-hidden />}
         <div className={`grid ${gap}`} style={cols}>
           {pile(1, 'deck')}{[4, 3, 2, 1, 0].map((i) => zone(1, 'stz', i))}{pile(1, 'extra')}
@@ -142,13 +142,13 @@ export function Playmat(props: PlaymatProps) {
       <div className={`grid ${gap} px-1 ${phone ? 'py-1' : 'py-1.5'}`} style={cols}>
         {pile(1, 'banished')}<div />{emz(0)}
         <div className="flex items-center justify-center" aria-hidden>
-          <div className={`flex items-center justify-center rounded-full ${phone ? 'h-7 w-7' : 'h-10 w-10'} ${s.turnPlayer === 0 ? 'bg-arcane-500/15 shadow-[0_0_0_1px_rgb(var(--arcane-400)/0.5)]' : 'bg-rival-500/15 shadow-[0_0_0_1px_rgb(var(--rival-400)/0.5)]'}`}>
-            <svg viewBox="0 0 100 60" className={phone ? 'w-5' : 'w-7'}><g fill="none" stroke="rgb(var(--ore-400))" strokeWidth="5" strokeLinecap="round"><path d="M38 27C28 19 14 17 3 19M38 35C28 31 16 31 6 33" /><path d="M62 27C72 19 86 17 97 19M62 35C72 31 84 31 94 33" /></g><path d="M50 12L59 29L50 50L41 29Z" fill="rgb(var(--crystal-400))" /></svg>
+          <div className={`flex items-center justify-center rounded-full ${phone ? 'h-7 w-7' : 'h-10 w-10'} ${s.turnPlayer === 0 ? 'bg-lapis-500/15 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.5)]' : 'bg-carnelian-500/15 shadow-[0_0_0_1px_rgb(var(--carn-400)/0.5)]'}`}>
+            <svg viewBox="0 0 100 60" className={phone ? 'w-5' : 'w-7'}><g fill="none" stroke="rgb(var(--gold-400))" strokeWidth="5" strokeLinecap="round"><path d="M38 29C28 21 14 19 3 21M38 37C28 33 16 33 6 35" /><path d="M62 29C72 21 86 19 97 21M62 37C72 33 84 33 94 35" /></g><circle cx="50" cy="32" r="10" fill="rgb(var(--gold-400))" /></svg>
           </div>
         </div>
         {emz(1)}<div />{pile(0, 'banished')}
       </div>
-      <div className={`mat-half ${hm.art ? 'mat-field' : ''} p-1`} aria-label="Your half">
+      <div className={`mat-half ${hm.temple ? 'mat-temple' : ''} p-1`} aria-label={hm.temple ? 'Your half (Temple of the Kings)' : 'Your half'}>
         {hm.art && <img className="mat-art" src={hm.art} alt="" aria-hidden />}
         <div className={`grid ${gap}`} style={cols}>
           {fieldZone(0)}{[0, 1, 2, 3, 4].map((i) => zone(0, 'mmz', i))}{pile(0, 'gy')}

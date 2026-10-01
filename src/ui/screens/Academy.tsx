@@ -1,21 +1,21 @@
 import { useStore } from '../store';
 import { TRACKS, lessonsOf, lessonStatus, trackProgress } from '../../tutorials/lessons';
-import { CORE_LINES, LEVELS, type CoreLine } from '../../tutorials/coreLines';
+import { CORE_LINES, LEVELS } from '../../tutorials/coreLines';
 import { href } from '../router';
 import { CardArt } from '../components/CardTile';
 import { Icon } from '../components/Icon';
 import { PageHeader, Section, Track } from '../components/ui';
 
-const TRACK_ART: Record<string, string> = { ground: 'ash-blossom-and-joyous-spring', academy: 'primite-lordly-lode' };
-const LINE_ART: Record<CoreLine['id'], string> = { first: 'number-41-bagooska-the-terribly-tired-tapir', second: 'odd-eyes-absolute-dragon', eldlich: 'eldlich-the-golden-lord' };
+const TRACK_ART: Record<string, string> = { ground: 'solemn-warning', academy: 'treasures-of-the-kings' };
+const LINE_ART: Record<string, string> = { first: 'treasures-of-the-kings', serpent: 'apophis-the-serpent', second: 'primite-drillbeam' };
 
-/** The learning path: Returner Ground School → Deck Academy → Core Lines Lab (+ Hand Lab). */
+/** The learning path: Returner Ground School → Odion Academy → Core Lines Lab (+ Hand Lab). */
 export default function Academy() {
   const progress = useStore((s) => s.progress);
   const lines = progress.curriculum.coreLines;
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Academy" title="From returner to Primite Traps pilot" art="dark-magician"
+      <PageHeader eyebrow="Academy" title="From returner to Odion pilot" art="the-man-with-the-mark"
         subtitle="Ground School teaches what changed since ~2006; the Academy teaches your deck; the Core Lines Lab drills your turns until they are automatic. Every exercise runs on the real rules engine."
         actions={<><a className="btn-ghost" href="#/welcome?force=1"><Icon name="compass" size={16} />Orientation</a><a className="btn-ghost" href="#/glossary"><Icon name="book" size={16} />Glossary</a><a className="btn-ghost" href={href('library')}><Icon name="cards" size={16} />Card Library</a></>} />
       {TRACKS.map((t, k) => {
@@ -27,7 +27,7 @@ export default function Academy() {
               <CardArt cardId={TRACK_ART[t.id]} className="absolute right-0 top-0 h-40 w-2/3" opacity={0.18} fade />
               <div className="relative p-4 sm:p-5">
                 <p className="max-w-2xl text-sm text-ink-300">{t.blurb}</p>
-                <Track value={tp.done / Math.max(1, tp.total)} tone={tp.done === tp.total ? 'good' : 'arcane'} className="mt-3 max-w-sm" label={`${t.title} progress`} />
+                <Track value={tp.done / Math.max(1, tp.total)} tone={tp.done === tp.total ? 'good' : 'lapis'} className="mt-3 max-w-sm" label={`${t.title} progress`} />
               </div>
               <ol className="relative grid gap-1 px-2 pb-2 sm:grid-cols-2 sm:px-3 sm:pb-3">
                 {list.map((l) => {
@@ -35,10 +35,10 @@ export default function Academy() {
                   const next = tp.next?.id === l.id;
                   return (
                     <li key={l.id}>
-                      <a href={href('lesson', { id: l.id })} className={`group flex h-full items-start gap-3 rounded-xl p-3 transition-[background-color,box-shadow] duration-150 ${next ? 'bg-arcane-500/10 shadow-[0_0_0_1px_rgb(var(--arcane-400)/0.55)]' : 'hover:bg-white/[0.05]'}`}>
-                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st.complete ? 'bg-emerald-500 text-on-accent' : next ? 'bg-arcane-500 text-on-accent' : 'bg-base-600 text-ink-300'}`}>{st.complete ? <Icon name="check" size={15} strokeWidth={2.5} /> : l.order}</span>
+                      <a href={href('lesson', { id: l.id })} className={`group flex h-full items-start gap-3 rounded-xl p-3 transition-[background-color,box-shadow] duration-150 ${next ? 'bg-lapis-500/10 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.55)]' : 'hover:bg-white/[0.05]'}`}>
+                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${st.complete ? 'bg-emerald-500 text-on-accent' : next ? 'bg-lapis-500 text-on-accent' : 'bg-base-600 text-ink-300'}`}>{st.complete ? <Icon name="check" size={15} strokeWidth={2.5} /> : l.order}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-1.5"><span className="font-semibold leading-snug text-ink-100">{l.title}</span>{next && <span className="chip-arcane chip-sm">Next</span>}</span>
+                          <span className="flex flex-wrap items-center gap-1.5"><span className="font-semibold leading-snug text-ink-100">{l.title}</span>{next && <span className="chip-lapis chip-sm">Next</span>}</span>
                           <span className="mt-0.5 block text-sm leading-snug text-ink-300">{l.summary}</span>
                           <span className="mt-1 flex flex-wrap gap-x-3 text-xs text-ink-400"><span>~{l.minutes} min</span><span className="tabular-nums">checks {st.checksDone}/{st.checks}</span>{st.tables ? <span className="tabular-nums">table {st.tablesDone}/{st.tables}</span> : null}</span>
                         </span>
@@ -69,12 +69,12 @@ export default function Academy() {
             </div>
           ))}
         </div>
-        <a className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-arcane-300 hover:text-arcane-200" href={href('hands')}><Icon name="hand" size={16} />Opening Hand Lab — what to play, Set or hold<Icon name="chevron-right" size={15} /></a>
+        <a className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-lapis-300 hover:text-lapis-200" href={href('hands')}><Icon name="hand" size={16} />Opening Hand Lab — what to play, Set or hold<Icon name="chevron-right" size={15} /></a>
       </Section>
       <Section eyebrow="Then" title="Put it under pressure">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {([['Gotcha Gym', 'gym', 'Respond correctly on their turn.', 'target'], ['Judge Trainer', 'judge', 'Rulings and "can I respond?".', 'scale'], ['Matchup Lab', 'matchups', 'The eight decks at your locals.', 'swords'], ['Checkride', 'checkride', 'The final exam: Locals-ready.', 'flag']] as const).map(([t, p, d, ic]) => (
-            <a key={p} href={href(p)} className="tile flex items-start gap-3 p-4"><Icon name={ic} size={20} className="mt-0.5 text-crystal-400" /><span><span className="block font-semibold text-ink-100">{t}</span><span className="block text-sm text-ink-400">{d}</span></span></a>
+            <a key={p} href={href(p)} className="tile flex items-start gap-3 p-4"><Icon name={ic} size={20} className="mt-0.5 text-sand-400" /><span><span className="block font-semibold text-ink-100">{t}</span><span className="block text-sm text-ink-400">{d}</span></span></a>
           ))}
         </div>
       </Section>

@@ -3,7 +3,7 @@ import { SKILLS } from '../../progression/skills';
 import { navigate, href } from '../router';
 import { composeSession } from '../../puzzles/engine';
 import { putSession } from './PuzzleRunner';
-import { getCard, hasCard } from '../../cards';
+import { getCard } from '../../cards';
 import { CURATED } from '../../puzzles/curated';
 import { learningPath } from '../../progression/path';
 import { questionById, dueJudge } from '../../judge/bank';
@@ -13,11 +13,10 @@ import { extraRoute } from '../routes';
 
 const BADGES: { id: string; name: string; desc: string; icon: IconName }[] = [
   { id: 'wings', name: 'Wings', desc: 'Orientation complete', icon: 'sparkle' },
-  { id: 'hand-trapper', name: 'Right Hand, Right Time', desc: 'Optimal on a Hand Traps puzzle', icon: 'hand' },
-  { id: 'trapdoor', name: 'Trapdoor', desc: 'Optimal on a Summon Traps puzzle (Torrential, Bottomless)', icon: 'ban' },
-  { id: 'mirror-keeper', name: 'Mirror Keeper', desc: 'Optimal on an Attack Traps puzzle (Mirror Force, Cylinder)', icon: 'zap' },
-  { id: 'tired-tapir', name: 'Tired Tapir', desc: 'Optimal on a Bagooska Lock puzzle', icon: 'lock' },
-  { id: 'closer', name: 'Closer', desc: 'Optimal on a Lethal puzzle', icon: 'flag' },
+  { id: 'dominus-apprentice', name: 'Dominus Apprentice', desc: 'Optimal on a Dominus puzzle', icon: 'hand' },
+  { id: 'summon-stopper', name: 'Summon Stopper', desc: 'Optimal on a Summon-negation puzzle', icon: 'ban' },
+  { id: 'verdict-bearer', name: 'Verdict Bearer', desc: 'Optimal on a Verdict of Anubis puzzle', icon: 'scale' },
+  { id: 'serpent-tamer', name: 'Serpent Tamer', desc: 'Optimal on a Divine Serpent puzzle', icon: 'zap' },
   { id: '10-lethals', name: '10 Lethals Found', desc: 'Ten lethal puzzles solved', icon: 'swords' },
   { id: 'core-lines', name: 'Core Lines Mastered', desc: 'All three lines at level 4', icon: 'refresh' },
   { id: 'judge-apprentice', name: 'Judge Apprentice', desc: '50 answers at 80%+', icon: 'book' },
@@ -29,7 +28,7 @@ export default function Progress() {
   const progress = useStore((s) => s.progress);
   const st = progress.stats;
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-  const misplayed = Object.entries(st.cardMisplays).filter(([id]) => hasCard(id)).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const misplayed = Object.entries(st.cardMisplays).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const mistakes = Object.values(progress.mistakes).sort((a, b) => b.count - a.count);
   const drill = (tag: string) => { const ps = composeSession(progress, 'custom', { n: 5, tag }); const id = `m${Date.now()}`; putSession(id, ps.map((p) => p.id)); navigate('puzzle', { set: id, i: '0' }); };
   const conceptsDue = [
@@ -41,9 +40,9 @@ export default function Progress() {
   const rating = (id: string) => progress.ratings[id] ?? 1000;
   return (
     <div className="space-y-8">
-      <PageHeader eyebrow="Progress" title="Training dashboard" actions={<span className="chip-ore"><Icon name="trophy" size={14} />{rank.title} · <span className="tabular-nums">{progress.globalRating}</span></span>} />
+      <PageHeader eyebrow="Progress" title="Training dashboard" actions={<span className="chip-gold"><Icon name="trophy" size={14} />{rank.title} · <span className="tabular-nums">{progress.globalRating}</span></span>} />
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Puzzles solved" value={`${st.puzzlesSolved}/${st.puzzlesAttempted}`} tone="ore" />
+        <Stat label="Puzzles solved" value={`${st.puzzlesSolved}/${st.puzzlesAttempted}`} tone="gold" />
         <Stat label="Hands practiced" value={st.handsPracticed} />
         <Stat label="Starter recognition" value={`${pct(st.startsCorrect, st.startsTotal)}%`} />
         <Stat label="Combo success" value={`${pct(st.combosDone, st.combosAttempted)}%`} />
@@ -53,22 +52,22 @@ export default function Progress() {
         <Stat label="Illegal attempts" value={st.illegalAttempts} tone={st.illegalAttempts ? 'bad' : undefined} />
         <Stat label="Daily sessions" value={st.dailySessions} />
         <Stat label="Checkrides" value={progress.checkrides.length} />
-        <Stat label="Badges" value={`${BADGES.filter((b) => progress.badges.includes(b.id)).length}/${BADGES.length}`} tone="arcane" />
+        <Stat label="Badges" value={`${progress.badges.length}/${BADGES.length}`} tone="lapis" />
         <Stat label="Active days" value={progress.activityDays?.length ?? 0} />
       </div>
 
       <Section eyebrow="Badges" title="Wings and medals">
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-9">
           {BADGES.map((b) => { const on = progress.badges.includes(b.id) || (b.id === 'locals-ready' && progress.checkrides.includes('locals-ready')); return (
-            <div key={b.id} className={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center ${on ? 'bg-ore-400/10 shadow-[0_0_0_1px_rgb(var(--ore-400)/0.45)]' : 'bg-white/[0.03] shadow-[0_0_0_1px_var(--hairline)]'}`} title={b.desc}>
-              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${on ? 'bg-gradient-to-b from-ore-300 to-ore-500 text-[#2a1e06] shadow-ore' : 'bg-white/[0.06] text-ink-500'}`}><Icon name={on ? b.icon : 'lock'} size={20} /></span>
+            <div key={b.id} className={`flex flex-col items-center gap-2 rounded-2xl p-3 text-center ${on ? 'bg-gold-400/10 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.45)]' : 'bg-white/[0.03] shadow-[0_0_0_1px_var(--hairline)]'}`} title={b.desc}>
+              <span className={`flex h-11 w-11 items-center justify-center rounded-full ${on ? 'bg-gradient-to-b from-gold-300 to-gold-500 text-[#2a1e06] shadow-gold' : 'bg-white/[0.06] text-ink-500'}`}><Icon name={on ? b.icon : 'lock'} size={20} /></span>
               <span className={`text-xs font-semibold leading-tight ${on ? 'text-ink-100' : 'text-ink-400'}`}>{b.name}</span>
             </div>); })}
         </div>
       </Section>
 
       <Section eyebrow="Flight plan" title="Where you are">
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">{path.map((p) => <a key={p.id} href={href(p.route, p.params)} className="tile p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 font-semibold text-ink-100">{p.done && <Icon name="check" size={16} className="text-emerald-300" />}{p.title}</span><span className="text-xs tabular-nums text-ink-400">{Math.round(p.progress * 100)}%</span></div><Track value={p.progress} tone={p.done ? 'good' : 'arcane'} className="mt-2" label={`${p.title} progress`} /><div className="mt-1.5 text-xs text-ink-400">{p.detail}</div></a>)}</div>
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">{path.map((p) => <a key={p.id} href={href(p.route, p.params)} className="tile p-4"><div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 font-semibold text-ink-100">{p.done && <Icon name="check" size={16} className="text-emerald-300" />}{p.title}</span><span className="text-xs tabular-nums text-ink-400">{Math.round(p.progress * 100)}%</span></div><Track value={p.progress} tone={p.done ? 'good' : 'lapis'} className="mt-2" label={`${p.title} progress`} /><div className="mt-1.5 text-xs text-ink-400">{p.detail}</div></a>)}</div>
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">

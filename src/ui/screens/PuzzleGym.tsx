@@ -14,7 +14,7 @@ import { EmptyState, PageHeader, Segmented } from '../components/ui';
 import { gradeTone } from './DrillView';
 
 export function Stars(props: { n: number; className?: string }) {
-  return <span className={`inline-flex gap-px ${props.className ?? ''}`} aria-label={`${props.n} of 5 stars`}>{Array.from({ length: 5 }).map((_, i) => <svg key={i} width="11" height="11" viewBox="0 0 24 24" className={i < props.n ? 'text-ore-300' : 'text-white/[0.15]'} aria-hidden><path fill="currentColor" d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 3 1.1-6.2L3 9.7l6.2-.9z" /></svg>)}</span>;
+  return <span className={`inline-flex gap-px ${props.className ?? ''}`} aria-label={`${props.n} of 5 stars`}>{Array.from({ length: 5 }).map((_, i) => <svg key={i} width="11" height="11" viewBox="0 0 24 24" className={i < props.n ? 'text-gold-300' : 'text-white/[0.15]'} aria-hidden><path fill="currentColor" d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 3 1.1-6.2L3 9.7l6.2-.9z" /></svg>)}</span>;
 }
 
 export default function PuzzleGym(props: { filter?: Record<string, string> }) {
@@ -28,10 +28,10 @@ export default function PuzzleGym(props: { filter?: Record<string, string> }) {
   const startSession = (preset: 'quick3' | '5min' | '10min' | 'custom', custom?: { n?: number; book?: string; skill?: SkillId; tag?: string }) => { const ps = composeSession(progress, preset, custom); const setId = `s${Date.now()}`; putSession(setId, ps.map((p) => p.id)); sessionStorage.removeItem(`dfs-set-${setId}-results`); navigate('puzzle', { set: setId, i: '0' }); };
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Gotcha Gym" title="Respond correctly" art="bottomless-trap-hole"
+      <PageHeader eyebrow="Gotcha Gym" title="Respond correctly" art="solemn-warning"
         subtitle="Real engine positions: they act, you answer on the table — graded by what actually happens."
-        actions={<><button className="btn-ore" onClick={() => startSession('5min')}><Icon name="play" size={15} />5-minute session</button><button className="btn-ghost" onClick={() => startSession('quick3')}>Quick 3</button><button className="btn-ghost" onClick={() => startSession('10min')}>10 minutes</button>{book && <button className="btn-ghost" onClick={() => startSession('custom', { n: 6, book })}>This book ×6</button>}</>}>
-        <div className="mt-3 flex flex-wrap gap-2 text-sm"><span className="chip-ore">{solvedN} solved</span><span className={due.length ? 'chip-arcane' : 'chip'}>{due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due` : 'No reviews due'}</span><span className="chip">{CURATED.length} positions</span></div>
+        actions={<><button className="btn-gold" onClick={() => startSession('5min')}><Icon name="play" size={15} />5-minute session</button><button className="btn-ghost" onClick={() => startSession('quick3')}>Quick 3</button><button className="btn-ghost" onClick={() => startSession('10min')}>10 minutes</button>{book && <button className="btn-ghost" onClick={() => startSession('custom', { n: 6, book })}>This book ×6</button>}</>}>
+        <div className="mt-3 flex flex-wrap gap-2 text-sm"><span className="chip-gold">{solvedN} solved</span><span className={due.length ? 'chip-lapis' : 'chip'}>{due.length ? `${due.length} review${due.length > 1 ? 's' : ''} due` : 'No reviews due'}</span><span className="chip">{CURATED.length} positions</span></div>
       </PageHeader>
       <div className="space-y-3">
         <Segmented label="Book" scroll value={book} onChange={setBook} options={[{ value: '', label: 'All', count: CURATED.length }, ...BOOKS.map((b) => ({ value: b, label: b, count: CURATED.filter((p) => p.book === b).length })).filter((o) => o.count > 0)]} />
@@ -49,7 +49,7 @@ export default function PuzzleGym(props: { filter?: Record<string, string> }) {
                 <span>{STAR_LABEL[p.stars]} · {p.rating} · ~{p.seconds}s</span>
                 <span className="inline-flex items-center gap-1">{p.kind === 'choice' ? <><Icon name="list" size={12} />decision</> : <><Icon name="cards" size={12} />on the table</>}</span>
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1">{due.includes(p.id) && <span className="chip-ore chip-sm">review due</span>}{l && <span className={`chip chip-sm ${gradeTone(l.grade)}`}>{GRADE_LABEL[l.grade]}</span>}</div>
+              <div className="mt-1.5 flex flex-wrap gap-1">{due.includes(p.id) && <span className="chip-gold chip-sm">review due</span>}{l && <span className={`chip chip-sm ${gradeTone(l.grade)}`}>{GRADE_LABEL[l.grade]}</span>}</div>
             </div>
           </a>); })}</div>
       )}

@@ -10,11 +10,6 @@
  *    Magician of Dark Chaos (banish 1 face-down), The Fallen & The Virtuous, S:P Little Knight, then attacks.
  *  - Responses: hand traps and on-board interruptions scored by how much the opposing Chain Link threatens the AI.
  *  - Prompts: answered by title (the M1 effects export their titles) with value/threat heuristics.
- *  - Versus Primite Traps (../primite.ts): into 2+ live Set cards the Ritual Summon resolves before Black Chaos extends
- *    (unless Black Chaos is already unaffected); Mask of Restrict and a Defense-Position Bagooska are the first removal
- *    targets; no own monster effect is fed into the Bagooska lock; attacks never walk into a lethal Magic Cylinder and
- *    the smallest monster attacks first into Set cards; Mind Shuffle swaps a boss out of targeted removal (Drillbeam,
- *    Book of Moon, Eldlich, Castel) but not in response to a wipe (Torrential Tribute, Dark Ruler No More…).
  */
 import { getCard, mentions } from '../../cards';
 import type { AI } from '../../engine/ai';
@@ -32,7 +27,6 @@ import { M1_IDS as ID, M1_EFFECTS as E, M1_TITLES as T, ladrOptions } from '../.
 import {
   hoptUsed, procUsed, count, ownValue, threat, linkThreat, bestRitualTributes, tributeSetCost, attackScore, skullSearchLive, BOSSES, type TributeOption,
 } from './eval';
-import { liveSets, withoutLocked, attackRisk, bagooskaLock } from '../primite';
 
 interface C { s: GameState; me: PlayerId; opp: PlayerId; moves: LegalMove[] }
 
@@ -70,13 +64,6 @@ function mainPlay(c: C): LegalMove | null {
 
   // Board breakers that must come first.
   if (brk && (oppST.length >= 2 || oppST.some((x) => !x.faceUp))) { const m = eff(c, 'harpies'); if (m) return m; }
-  // The Bagooska Defense lock negates our monsters' effects and stops our attacks: break it with a Spell or a Link first.
-  const lock = bagooskaLock(s);
-  if (lock && s.cards[lock].controller === c.opp) {
-    const f = eff(c, E.fv, 'hand') ?? eff(c, E.fv, 'stz') ?? cardAct(c, ID.FV);
-    if (f && fvTargets(c).includes(lock)) return f;
-    const sp = spKnight(c); if (sp) return sp;
-  }
   { const m = eff(c, 'ttt'); if (m) return m; }
 
   // Celtic Mystic: Normal Summon, draw 3 (if the hand shows a card that mentions Light and Darkness Ritual).
@@ -99,13 +86,10 @@ function mainPlay(c: C): LegalMove | null {
   // Mind Shuffle search (Skull / a Ritual Monster).
   { const m = eff(c, E.msSearch); if (m) return m; }
 
-  // Into 2+ live Set cards (Torrential Tribute / Bottomless Trap Hole) the Ritual Summon resolves first, unless Black
-  // Chaos is already unaffected (a Ritual Spell in the GY): then it goes first and banishes 2 Set cards.
-  const holdBC = oppST.filter((x) => !x.faceUp).length >= 2 && liveSets(s, c.opp).length >= 2 && G(c, ID.LADR) === 0 && !!eff(c, E.ladrRitual);
-  if (brk && !holdBC) {
+  if (brk) {
     const bc = proc(c, E.bcProc); if (bc) return bc;
     const bb = eff(c, E.bcBanish); if (bb) return bb;
-  } else if (!brk) {
+  } else {
     const b = lineB(c); if (b) return b;
   }
   { const r = ritualStep(c); if (r) return r; }
@@ -231,17 +215,12 @@ function setCards(c: C): LegalMove | null {
 
 function battlePlay(c: C): LegalMove | null {
   const { s, me } = c;
-  let best: LegalMove | null = null; let bestKey: [number, number] = [-Infinity, 0];
+  let best: LegalMove | null = null; let bestScore = 0;
   for (const m of c.moves) {
     if (m.kind !== 'attack') continue;
     const cmd = m.cmd as { uid: string; target: string | null };
     const sc = attackScore(s, me, cmd.uid, cmd.target, (u) => cannotBeDestroyed(s, s.cards[u], 'battle'));
-    if (sc <= 0) continue;
-    // Live Set cards: no attack into a lethal Magic Cylinder; the least valuable monster attacks first (bait).
-    const risk = attackRisk(s, me, cmd.uid, cmd.target, (u) => ownValue(s, me, u));
-    if (risk === -Infinity) continue;
-    const key: [number, number] = [risk, sc];
-    if (key[0] > bestKey[0] || (key[0] === bestKey[0] && key[1] > bestKey[1])) { bestKey = key; best = m; }
+    if (sc > bestScore) { bestScore = sc; best = m; }
   }
   return best;
 }
@@ -258,8 +237,6 @@ function ownTurn(c: C): Command {
 // =================================================================================================================
 // Responses (window held by the AI)
 // =================================================================================================================
-/** Primite Traps effects that hit every monster (or negate them all): a monster swapped in during the Chain is hit too. */
-const WIPES = new Set(['torrential-tribute', 'dark-hole', 'drnm', 'storming-mirror-force', 'zeus-wipe', 'rebellion-wipe', 'evenly-matched', 'lightning-storm']);
 const KEEP_TRIGGER_OFF = new Set<string>([]);
 function wantsTrigger(c: C, m: LegalMove): boolean {
   const { s, me } = c;
@@ -318,8 +295,7 @@ function reactTo(c: C, l: ChainLink): LegalMove | null {
   { const il = eff(c, E.iliaNegate); if (il && th >= 55) return il; }
   {
     const sw = eff(c, E.msSwap);
-    // A wipe (or Dark Ruler No More) hits the Black Luster Soldier the swap brings in too: keep the swap for targeted removal.
-    if (sw && !WIPES.has(l.effectId)) {
+    if (sw) {
       if (targetsMyBoss(c, l)) return sw;
       const blsReady = H(c, ID.BLS) > 0 && !hoptUsed(s, me, ID.BLS, E.blsBanish) && maxThreat(c) >= 45;
       if (oppTurn && blsReady && th >= 45) return sw;
@@ -599,8 +575,7 @@ export function createLadrAI(id = 'm1-ladr'): AI {
         }
         return answerCmd(s, v);
       }
-      // Activations the Bagooska Defense lock would negate are never considered (their cost would be wasted).
-      const moves = withoutLocked(s, me, legalMoves(s, me));
+      const moves = legalMoves(s, me);
       const c: C = { s, me, opp: other(me), moves };
       if (s.window) {
         if (s.window.player !== me) return { type: 'pass' };

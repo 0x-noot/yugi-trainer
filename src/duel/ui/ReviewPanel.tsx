@@ -4,7 +4,7 @@ import { reviewDuel, type LpPoint, type ReviewItem } from '../review';
 import { narration } from '../narrate';
 import { opponentInfo } from '../opponents';
 
-const YOU = 'rgb(var(--arcane-400))';
+const YOU = 'rgb(var(--lapis-400))';
 const OPP = 'rgb(var(--rose-500))';
 
 /** LP over the duel: two step lines (you / opponent), turn gridlines, hover crosshair + tooltip, table view. */
@@ -86,7 +86,7 @@ function Items(props: { title: string; items: ReviewItem[]; empty: string; tone:
   );
 }
 
-/** Post-game review: result, missed interrupts, questionable plays, good plays, rules gotchas, LP timeline, replay log. */
+/** Post-game review: result, missed interrupts, questionable negations, LP timeline, replay log. */
 export function ReviewPanel(props: { sess: DuelSession; actions?: React.ReactNode }) {
   const rv = useMemo(() => reviewDuel(props.sess), [props.sess]);
   const log = useMemo(() => narration(props.sess.state), [props.sess]);
@@ -100,7 +100,7 @@ export function ReviewPanel(props: { sess: DuelSession; actions?: React.ReactNod
         <h2 className={`mt-1 font-display text-3xl ${won ? 'text-emerald-200' : lost ? 'text-rose-200' : 'text-ink-100'}`}>{won ? 'Victory' : lost ? 'Defeat' : 'Draw'}</h2>
         <p className="mt-1 text-ink-300">{rv.result?.reason ?? 'unfinished'} · {rv.turns} turns · you went {rv.first === 0 ? 'first' : 'second'}</p>
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[['Missed interrupts', rv.missed.length], ['Questionable plays', rv.wasted.length], ['Good plays', rv.good.length], ['Their activations', rv.stats.theirActivations]].map(([k, v]) => (
+          {[['Missed interrupts', rv.missed.length], ['Questionable negations', rv.wasted.length], ['Your activations', rv.stats.yourActivations], ['Their activations', rv.stats.theirActivations]].map(([k, v]) => (
             <div key={k as string} className="rounded-xl bg-white/[0.04] p-3 hairline"><div className="text-xs text-ink-400">{k}</div><div className="font-num text-2xl text-ink-100">{v}</div></div>
           ))}
         </div>
@@ -108,14 +108,13 @@ export function ReviewPanel(props: { sess: DuelSession; actions?: React.ReactNod
       </section>
       <section className="panel p-4"><div className="label mb-2">Life Points</div><LpChart points={rv.lp} /></section>
       <section className="panel grid gap-4 p-4 md:grid-cols-2">
-        <Items title="Missed interrupts" items={rv.missed} tone="bad" empty="None: when their boss landed, attacked or searched, you answered it (or you had nothing)." />
-        <Items title="Questionable plays" items={rv.wasted} tone="warn" empty="None: your Traps, removal and hand traps hit the cards that mattered." />
-        <Items title="Good plays" items={rv.good} tone="good" empty="No interrupt or removal used this game." />
-        <Items title="Rules that came up" items={rv.rules} tone="warn" empty="No rules gotcha this game (Pendulum to the Extra Deck, Lode's restriction, the Bagooska lock)." />
+        <Items title="Missed interrupts" items={rv.missed} tone="bad" empty="None: every time you could stop their search, Summon or Spell, you did (or you had nothing)." />
+        <Items title="Questionable negations" items={rv.wasted} tone="warn" empty="None: your negations hit effects that mattered." />
+        <Items title="Good interrupts" items={rv.goodNegations} tone="good" empty="No negation used this game." />
       </section>
       <section className="panel p-4">
         <button className="btn-ghost btn-sm" onClick={() => setShowLog(!showLog)}>{showLog ? 'Hide' : 'Show'} the replay log ({log.length} lines)</button>
-        {showLog && <ol className="mt-3 max-h-96 space-y-0.5 overflow-y-auto text-sm leading-snug text-ink-300">{log.map((l, i) => <li key={i} className={l.startsWith('—') ? 'pt-1 font-semibold text-arcane-200' : l.startsWith('⊘') ? 'text-rose-200' : ''}>{l}</li>)}</ol>}
+        {showLog && <ol className="mt-3 max-h-96 space-y-0.5 overflow-y-auto text-sm leading-snug text-ink-300">{log.map((l, i) => <li key={i} className={l.startsWith('—') ? 'pt-1 font-semibold text-lapis-200' : l.startsWith('⊘') ? 'text-rose-200' : ''}>{l}</li>)}</ol>}
       </section>
     </div>
   );

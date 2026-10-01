@@ -96,8 +96,8 @@ export const A = {
   meltdown: action({ id: 'meltdown', card: 'Magical Meltdown', kind: 'spell', from: ['hand'], tags: ['search'], label: 'Activate: you can add 1 "Aleister the Invoker" from your Deck to your hand', resolve: addNamed('Aleister the Invoker') }),
   blsBanish: action({
     id: 'bls-banish', card: 'Black Luster Soldier - Soldier of Light and Darkness', kind: 'ignition', from: ['field'], tags: ['banish'],
-    label: 'Special Summoned: target 1 card your opponent controls (your first Set card); banish it',
-    activate: (ctx) => { const t = myStz(ctx.s).find((u) => !ctx.s.cards[u].faceUp) ?? myStz(ctx.s)[0]; if (t) { ctx.link!.targets.push(t); rememberTarget(ctx, t); ctx.data.t = t; } },
+    label: 'Special Summoned: target 1 card your opponent controls (your Set Verdict of Anubis); banish it',
+    activate: (ctx) => { const t = myStz(ctx.s).find((u) => ctx.s.cards[u].cardId === 'verdict-of-anubis') ?? myStz(ctx.s)[0]; if (t) { ctx.link!.targets.push(t); rememberTarget(ctx, t); ctx.data.t = t; } },
     resolve: (ctx) => { const t = ctx.data.t as string | undefined; if (t && sameTarget(ctx, t)) banish(ctx.s, t, { byPlayer: ctx.player }); },
   }),
   lucinaSearch: action({ id: 'lucina-search', card: 'Elfnote Lucina', kind: 'ignition', from: ['field'], tags: ['search'], label: 'Main Phase: add 1 "Elfnote" monster from your Deck, except "Elfnote Lucina" (Elfnote Regina)', resolve: addNamed('Elfnote Regina') }),
@@ -136,6 +136,7 @@ export const A = {
     resolve: (ctx) => { for (const u of myStz(ctx.s).slice(0, 2)) banish(ctx.s, u, { byPlayer: 1 }); },
   }),
   wantedSearch: action({ id: 'wanted-search', card: 'WANTED: Seeker of Sinful Spoils', kind: 'spell', from: ['hand'], tags: ['search'], label: 'Add 1 "Diabellstar the Black Witch" (or a card that mentions it) from your Deck to your hand', resolve: addNamed('Diabellstar the Black Witch') }),
+  remixEffect: action({ id: 'remix-effect', card: 'Kewl Tune Remix', kind: 'ignition', from: ['field'], tags: [], label: 'A monster effect (Inspector Boarder counts it)', resolve: (ctx) => log(ctx.s, 'Kewl Tune Remix\'s effect resolves') }),
 };
 export function namesOf(s: GameState, u: string): string { return currentName(s, u); }
 

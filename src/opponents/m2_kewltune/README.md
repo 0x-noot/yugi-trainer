@@ -16,8 +16,7 @@ Sources: `work/meta/M2_map.md` (lines, choke points, going second, side deck, ve
 | `…/ai.ts` | `kewlTuneAI.decide(state, player)`: turn plan, responses, prompts, battle, greedy fallback |
 | `…/lines.ts` | `lines` (Matchup Lab), `goingSecondPlan`, `sidePlan(vsDeck, { goingFirst })` |
 | `src/engine/checks/opp/m2_kewltune.ts` | 22 card-level checks (you pilot the Kewl Tune cards) |
-| `src/engine/checks/opp/m2_kewltune_ai.ts` | AI checks: the lines vs a passive Primite Traps player; Ash / Ghost Belle / Torrential Tribute / Bottomless Trap Hole at choke points; its hand traps (Ash, Droll, Veiler, B2B) on your turn (Lordly Lode, Castel); going second (Harpie's); side plan; AI-vs-AI duel |
-| `src/engine/checks/opp/m2_kewltune_primite.ts` | AI vs Primite Traps' threats: Impermanence switches off a Defense-Position Bagooska first; Mannadium Reframing negates Primite Drillbeam; Mask of Restrict (no Tribute); no attack into a lethal Magic Cylinder |
+| `src/engine/checks/opp/m2_kewltune_ai.ts` | 17 AI checks: the lines vs a passive Odion; Dominus Purge / Dominus Impulse / Solemn Warning / Verdict of Anubis / Ash / Ghost Belle at choke points; its hand traps (Ash, Droll, Veiler, B2B) on your turn; going second (Boarder, Harpie's); side plan; AI-vs-AI duel |
 
 ## Card effects
 
@@ -28,10 +27,11 @@ JJ "Kewl Tune", Kewl Tune Synchro (up to 2 per turn), Synchro Overtake, Duelist 
 the engine's (Ash, Veiler, Impermanence, Droll, Ghost Belle, Ghost Ogre, Prosperity, Harpie's, Lightning Storm, Called
 by the Grave, Solemns, Mulcharmies, Bystials).
 
-Tags the hand traps read: Cue's trigger `specialSummon`+`ssFromDeck`+`ssFromGY` (Ash, Belle); Reco/Mix adds
-`search`+`gyToHand` (Ash, Droll, Belle); JJ's Tribute effect `search`+`ssFromDeck`+`specialSummon`; Kewl Tune Synchro
-`search` (Ash stops the search AND its Synchro); Overtake all add/Summon tags; Clip, Remix, B2B, Crackle's revive
-`specialSummon` (+ GY tags). Tribute costs (JJ, Remix) check Mask of Restrict in their condition.
+Tags that Odion's cards read: Cue's trigger `specialSummon`+`ssFromDeck`+`ssFromGY` (Impulse, Warning, Ash, Belle);
+Reco/Mix adds `search`+`gyToHand` (Purge, Ash, Droll, Belle); JJ's Tribute effect `search`+`ssFromDeck`+`specialSummon`;
+Kewl Tune Synchro `search` (Ash/Purge stop the search AND its Synchro); Overtake all add/Summon tags; Clip, Remix, B2B,
+Crackle's revive `specialSummon` (+ GY tags). Spell Card activations (JJ, Kewl Tune Synchro, Genesis, Overtake, Over
+Tuning, F&V, Prosperity) are answerable by Verdict of Anubis.
 
 **Partial** (Library notes via `setSupport`):
 - Kewl Tune B2B, Kewl Tune RS — their "Levels of your opponent's monsters +2 / +1" are not applied (no Level modifier
@@ -74,37 +74,33 @@ Crackle**, Line C **Remix + Cue** (or the map's optional Loudness War), Overtake
 after a negation the search simply re-plans from the real state (e.g. Impulse on Cue → at most a lone Loudness War).
 
 **Going second.** Lightning Storm / Harpie's Feather Duster first when your Spells/Traps are worth it; Infinite
-Impermanence (from the hand while it controls no cards) / F&V / RS on a Defense-Position Bagooska (the lock negates its
-monsters' effects and stops its attacks) or TY-PHON; then the combo with removal bonuses in the search (Mix = a destroyable monster, Reco =
+Impermanence (from the hand while it controls no cards) / F&V / RS on Inspector Boarder or TY-PHON, and on The Man with
+the Mark when it protects Temple; then the combo with removal bonuses in the search (Mix = a destroyable monster, Reco =
 a destroyable Spell/Trap, Track Maker = any card); material triggers whose targets are all protected are declined.
-Battle: best attack by damage + value destroyed (B2B's second attack is used); into your live Set cards the least
-valuable monster attacks first, and never with a monster whose ATK would make Magic Cylinder lethal.
+Battle: best attack by damage + value destroyed (B2B's second attack is used).
 
-**Your turn (interaction).** Ash on searches / Deck summons / Deck-to-GY worth ≥ 40 (Lordly Lode's search and Summon,
-Pot of Prosperity); Ghost Belle on GY plays; Droll right after your first add in Main Phase 1;
+**Your turn (interaction).** Ash on searches / Deck summons / Deck-to-GY worth ≥ 40 (Terraforming, Treasures' search,
+The Man with the Mark, Lordly Lode…); Ghost Belle on GY plays; Droll right after your first add in Main Phase 1;
 Veiler / Impermanence on the on-field monster whose effect is on the Chain; Ghost Ogre on an activating card that can be
 destroyed; Harmonia on your on-field monster effects (reveals 5, Malong first when it can bounce); B2B, Loudness War,
 Remix, Set Kewl Tune Synchro and Clip only when the search finds a real gain (removal); Zalen negates the opponent's
 link in a Chain of 2; RS negates the activating face-up card. Side Counter Traps (Judgment, Accusation, Reframing) on
-the Bagooska / AA-ZEUS / Arc Rebellion / Absolute Dragon Summons and on Torrential Tribute, Dark Ruler No More, Primite
-Drillbeam, Book of Moon and the like (threats from `src/opponents/primite.ts`). No own monster effect is activated
-into the Bagooska lock. Remix / Set Kewl Tune Synchro are otherwise
+Treasures / Divine Serpent / Boarder / TY-PHON and valuable Trap activations. Remix / Set Kewl Tune Synchro are otherwise
 cashed in during your End Phase when they still gain value.
 
 **Off-script.** Any remaining legal command is tried with a rollout (the AI answers its own prompts, passive opponent)
 and kept if the static board value improves; otherwise Set Kewl Tune Synchro / Impermanence / F&V / Counter Traps and
 move on.
 
-**Side plan** (`sidePlan(vsDeck, { goingFirst })`, map §8; any `vsDeck` that is not a meta deck id is your Primite
-Traps): going second +Harpie's Feather Duster, +2 Lightning Storm; going first +Solemn Judgment, +Solemn Accusation,
-+Mannadium Reframing; out 2 Droll (one Lordly Lode search per turn) and 1 Ghost Belle (few GY effects). Against other
-decks: Mulcharmies in, F&V/Prosperity out.
+**Side plan** (`sidePlan('odion', { goingFirst })`, map §8): going second +Harpie's Feather Duster, +2 Lightning Storm;
+going first +Solemn Judgment, +Solemn Accusation, +Mannadium Reframing; out 2 Ghost Belle and 1 Harmonia (Odion barely
+uses the GY or on-field monster effects). Against other decks: Mulcharmies in, F&V/Prosperity out.
 
 ## Judge calls
 - Permissive reading of "1 Tuner + 1+ Synchro Monsters" (B2B, Zalen), as in the map.
 - Kewl Tune Synchro's "then immediately after this effect resolves, you can Synchro Summon" is not "an effect that
-  Special Summons": its activation is tagged `search` only (Ash answers it; cards that answer Special Summon effects do
-  not) — as in `src/content/matchups.ts`. Clip, Remix and B2B do Special Summon as part of the effect.
+  Special Summons": its activation is tagged `search` only (Ash / Dominus Purge / Verdict answer it, not Dominus Impulse
+  or Solemn Warning) — as in `src/content/matchups.ts`. Clip, Remix and B2B do Special Summon as part of the effect.
 - Synchro Summons made "immediately after this effect resolves" open no Summon-negation window (RULES_SCOPE §4).
 - A Summon-negated Synchro still sent its materials to the GY "as Synchro Material": their triggers activate.
 
@@ -112,6 +108,6 @@ decks: Mulcharmies in, F&V/Prosperity out.
 - Level modifiers (B2B/RS) — see above.
 - "Missing the timing" is not modeled engine-wide; a Summon trigger of a monster that leaves the field in the same Chain
   resolution is not offered.
-- The AI does not hold back its Synchros against Torrential Tribute / Bottomless Trap Hole, nor play around Nibiru
-  (modest heuristics: it breaks the backrow first with Harpie's / Lightning Storm when sided).
-- The abstract search models Reco/Mix adds only from the Deck.
+- The AI does not "bait" Solemn Warning with a smaller Synchro or play around Nibiru (not in Odion's list).
+- The abstract search ignores Inspector Boarder's activation count (the engine still enforces it; the AI negates Boarder
+  first when it can) and models Reco/Mix adds only from the Deck.

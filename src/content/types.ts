@@ -1,4 +1,4 @@
-// Duel Flight School V4 (Primite Traps): curriculum content schemas.
+// Duel Flight School V3: curriculum content schemas.
 // Pure data types: no React, no engine imports. Later agents map these onto screens, the engine
 // (ScenarioSpec) and the opponent AIs. See docs/content/CONTENT_NOTES.md for wiring notes.
 
@@ -29,7 +29,7 @@ export type SourceKind =
   | 'konami-qa'
   /** Verified meta maps work/meta/M#_map.md (including the verifier corrections at the end). */
   | 'meta-map'
-  /** Player guide: deliverables/collection_deck/PRIMITE_TRAPS.md */
+  /** deliverables/odion/LEARN_THIS_FIRST.md */
   | 'player-guide'
   /** Orchestrator-verified in research (triage / red-team reports, meta_field.json). */
   | 'research'
@@ -38,7 +38,7 @@ export type SourceKind =
 
 export interface Source {
   kind: SourceKind;
-  /** File/section/id, e.g. "Torrential Tribute", "Rulebook v10 p.41 Damage Step rules", "QA 16986", "M1_map §5 choke 7". */
+  /** File/section/id, e.g. "Solemn Warning", "Rulebook v10 p.41 Damage Step rules", "QA 16986", "M1_map §5 choke 7". */
   ref: string;
   /** Exact quoted words when the claim hangs on them. */
   quote?: string;
@@ -69,14 +69,14 @@ export type InteractionKind =
   | 'linkSummon'
   | 'ritualSummon'
   // where cards come from
-  /** Adds a card from the Deck to the hand (Ash Blossom and Droll & Lock Bird answer it). */
+  /** Adds a card from the Deck to the hand (Ash, Droll after an earlier add, Dominus Purge). */
   | 'search'
   | 'ssFromDeck'
   | 'ssFromHand'
   | 'ssFromGy'
   | 'ssFromExtra'
   | 'sendFromDeck'
-  /** Sets a card from the Deck (NOT a search: Ash Blossom and Droll cannot stop it). */
+  /** Sets a card from the Deck (NOT a search: Ash/Droll/Purge cannot stop it). */
   | 'setFromDeck'
   /** Places a card face-up from the Deck without activating it (NOT a search, NOT an activation). */
   | 'placeFromDeck'
@@ -87,7 +87,7 @@ export type InteractionKind =
   | 'fieldSpellActivation'
   | 'ritualSpell'
   | 'trapActivation'
-  /** Effect of an already face-up Spell/Trap (not a card activation: cards that answer "a Spell/Trap Card is activated" cannot answer it). */
+  /** Effect of an already face-up Spell/Trap (not a card activation: Verdict/Solemn Judgment cannot answer it). */
   | 'faceUpSpellTrapEffect'
   | 'monsterEffectOnField'
   | 'handEffect'
@@ -130,7 +130,7 @@ export interface FieldMonster {
   card: CardName | TokenName;
   zone?: MonsterZone;
   position: 'atk' | 'def' | 'set';
-  /** A Trap Card on the field as a monster (Paleozoic Olenoides summoned from the GY: a Normal Monster, NOT a Trap). */
+  /** An Apophis trap that Special Summoned itself: a Normal Monster that is also still a Trap. */
   trapMonster?: boolean;
   summonedBy?: 'normal' | 'tribute' | 'special' | 'ritual' | 'fusion' | 'synchro' | 'xyz' | 'link' | 'set';
   summonedThisTurn?: boolean;
@@ -148,7 +148,7 @@ export interface FieldSpellTrap {
   faceUp: boolean;
   /** Set this turn: a Trap/Quick-Play Set this turn cannot be activated this turn unless a card allows it. */
   setThisTurn?: boolean;
-  /** Free-text state the schema does not model. */
+  /** e.g. "Set by Apophis the Serpent: can be activated this turn". */
   note?: string;
 }
 
@@ -167,9 +167,9 @@ export interface PlayerSetup {
   deck?: CardName[];
   extra?: CardName[];
   normalSummonUsed?: boolean;
-  /** Persistent player restrictions, e.g. "Activated Primite Lordly Lode's Summon this turn". */
+  /** Persistent player restrictions, e.g. "Activated Dominus Impulse from hand earlier this Duel". */
   restrictions?: string[];
-  /** Things already used this turn (once-per-turn effects, the Normal Summon...). */
+  /** Things already used this turn (OPTs, monster-effect activations for Inspector Boarder...). */
   usedThisTurn?: string[];
 }
 
@@ -253,7 +253,7 @@ export interface TableScenario {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Ground School and Deck Academy
+// Ground School and Odion Academy
 // ---------------------------------------------------------------------------------------------
 
 export interface ExplainerBlock {
@@ -281,9 +281,8 @@ export interface GroundSchoolModule {
 
 export type DeckSection = 'main' | 'extra' | 'side' | 'upgrade';
 
-export type DeckRole =
+export type OdionRole =
   | 'engine'
-  | 'normal-monster'
   | 'starter'
   | 'searcher'
   | 'extender'
@@ -291,10 +290,6 @@ export type DeckRole =
   | 'negation'
   | 'hand-trap'
   | 'removal'
-  | 'summon-trap'
-  | 'attack-trap'
-  | 'revival'
-  | 'protection'
   | 'draw'
   | 'floodgate'
   | 'boss'
@@ -302,14 +297,12 @@ export type DeckRole =
   | 'side-tech'
   | 'burn';
 
-/** One card of the Primite Traps 70 (Main 40 / Extra 15 / Side 15), in the Library's ROLE/WANTS/ENABLES/MISTAKE style. */
-export interface DeckCardEntry {
+/** One card of the Odion 75 (or an optional upgrade), in the Library's ROLE/WANTS/ENABLES/MISTAKE style. */
+export interface OdionCardEntry {
   name: CardName;
   section: DeckSection;
   copies: number;
-  roles: DeckRole[];
-  /** Other sections that also hold copies (Nibiru: 1 Main + 1 Side). */
-  alsoIn?: { section: DeckSection; copies: number }[];
+  roles: OdionRole[];
   /** ROLE: what the card is for, one sentence. */
   role: string;
   /** WHAT IT WANTS: conditions / what you need around it. */
@@ -338,7 +331,7 @@ export interface AcademyStage {
   order: number;
   title: string;
   goal: string;
-  /** Cards this stage introduces (link to DeckCardEntry). */
+  /** Cards this stage introduces (link to OdionCardEntry). */
   cards: CardName[];
   lessons: ExplainerBlock[];
   checks: CheckQuestion[];
@@ -356,9 +349,9 @@ export type JudgeTopic =
   | 'chains'
   /** When Traps can be activated: Set turn, from hand, phase restrictions. */
   | 'trap-timing'
-  /** Primite Traps' own cards. */
-  | 'deck'
-  /** Primite Traps cards vs the meta decks' cards. */
+  /** Odion's own cards. */
+  | 'odion'
+  /** Odion cards vs the meta decks' cards. */
   | 'meta'
   /** Side decking, match procedure. */
   | 'tournament';
@@ -417,8 +410,8 @@ export interface LineStep {
   chainable: boolean;
   /** Running Special Summon count after this step, when the map gives it. */
   ssCount?: number;
-  /** Your (Primite Traps) cards that can stop this step (and how). */
-  answers?: { card: CardName; how: string }[];
+  /** Odion cards that can stop this step (and how). */
+  odionAnswers?: { card: CardName; how: string }[];
   /** What the AI does if this step is negated/stopped (branching). */
   ifStopped?: string;
   note?: string;
@@ -441,7 +434,7 @@ export interface OppLine {
 export interface ChokePoint {
   step: string;
   why: string;
-  answers: { card: CardName; how: string }[];
+  odionAnswers: { card: CardName; how: string }[];
   playThrough: string;
 }
 
@@ -475,13 +468,11 @@ export interface MatchupEntry {
   /** Their going-second breaker plan (for AIs and the Matchup Lab). */
   goingSecondPlan: LineStep[];
   chokePoints: ChokePoint[];
-  goingFirst: { set: CardName[]; hold: CardName[]; plan: string[] };
-  goingSecond: { handTrapTargets: string[]; breakers: CardName[]; plan: string[] };
-  /** Removal to keep for their real threat (not the first monster they play). */
-  saveRemoval?: { card: CardName; why: string }[];
+  odionGoingFirst: { set: CardName[]; hold: CardName[]; plan: string[] };
+  odionGoingSecond: { handTrapTargets: string[]; breakers: CardName[]; plan: string[] };
   sidePlan: { in: SideSwap[]; out: SideSwap[]; notes: string };
   theirSideIns: TheirSideIn[];
-  /** Warnings: things in their deck that punish Primite Traps. */
+  /** Warnings: things in their deck that punish Odion. */
   dangerCards: { card: CardName; why: string }[];
   sources: Source[];
 }
@@ -491,18 +482,19 @@ export interface MatchupEntry {
 // ---------------------------------------------------------------------------------------------
 
 export type GotchaSkill =
-  /** Hand traps: the right target (Ash the search that matters, Imperm, Droll). */
-  | 'hand-trap'
-  /** "When a monster is Summoned" Traps: Torrential Tribute, Bottomless Trap Hole. */
-  | 'summon-trap'
-  /** "When an attack is declared" Traps: Storming Mirror Force, Magic Cylinder. */
-  | 'attack-trap'
+  | 'purge-first-search'
+  | 'impulse-vs-warning'
+  | 'verdict'
   | 'drillbeam'
-  | 'bagooska'
+  | 'divine-serpent'
+  | 'boarder-count'
   | 'turn1-set'
   | 'lethal'
   | 'siding'
-  | 'hold-your-fire';
+  | 'apophis-timing'
+  | 'hold-your-fire'
+  | 'songs'
+  | 'protection';
 
 export interface GotchaOption {
   id: string;

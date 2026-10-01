@@ -36,20 +36,20 @@ export default function JudgeTrainer() {
   const modes: [JudgeMode, string, string, IconName][] = [['mixed', 'Mixed session', 'Quiz questions and response drills, 10 at a time.', 'layers'], ['quiz', 'Rulings quiz', 'Multiple choice, with the ruling and its source.', 'book'], ['respond', 'Can I respond?', 'A board, their action, your cards: which can you activate, and which actually stop it?', 'zap'], ['review', `Review missed (${due.length})`, 'Questions you got wrong, on a spaced schedule.', 'refresh']];
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Judge Trainer" title="Rulings that win games" art="ring-of-destruction"
+      <PageHeader eyebrow="Judge Trainer" title="Rulings that win games" art="verdict-of-anubis"
         subtitle={'Every answer cites card text, the rulebook or a Konami ruling. Unsettled rulings are marked "judge call" with both readings. Missed questions come back for review.'}>
-        <div className="mt-4 flex flex-wrap gap-2 text-sm"><span className="chip-ore tabular-nums">{acc.pct}% accuracy</span><span className="chip tabular-nums">{acc.answered} answered</span><span className={due.length ? 'chip-arcane' : 'chip'}>{due.length} review{due.length === 1 ? '' : 's'} due</span></div>
+        <div className="mt-4 flex flex-wrap gap-2 text-sm"><span className="chip-gold tabular-nums">{acc.pct}% accuracy</span><span className="chip tabular-nums">{acc.answered} answered</span><span className={due.length ? 'chip-lapis' : 'chip'}>{due.length} review{due.length === 1 ? '' : 's'} due</span></div>
       </PageHeader>
       <div className="space-y-2.5">
         <Segmented label="Topic" scroll value={topic} onChange={(v) => setTopic(v as JudgeTopic | '')} options={[{ value: '' as string, label: 'All topics' }, ...TOPICS.map((t) => ({ value: t.id as string, label: t.label }))]} />
-        <Segmented label="Difficulty" tone="ore" size="sm" value={difficulty} onChange={(v) => setDifficulty(v as Difficulty | 0)} options={([0, 1, 2, 3] as const).map((d) => ({ value: d as number, label: d ? DIFFICULTY_LABEL[d] : 'Any difficulty' }))} />
+        <Segmented label="Difficulty" tone="gold" size="sm" value={difficulty} onChange={(v) => setDifficulty(v as Difficulty | 0)} options={([0, 1, 2, 3] as const).map((d) => ({ value: d as number, label: d ? DIFFICULTY_LABEL[d] : 'Any difficulty' }))} />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {modes.map(([m, t, d, ic], i) => {
           const disabled = m === 'review' && !Object.values(judge.answers).some((a) => !a.lastCorrect) && !due.length;
           return (
             <button key={m} className="tile rise flex flex-col items-start p-5 disabled:pointer-events-none disabled:opacity-50" style={{ ['--i' as string]: i }} disabled={disabled} onClick={() => start(m)}>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-crystal-400"><Icon name={ic} size={20} /></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/[0.06] text-sand-400"><Icon name={ic} size={20} /></span>
               <span className="mt-3 font-display text-xl text-ink-100">{t}</span>
               <span className="mt-1 text-sm leading-snug text-ink-300">{d}</span>
             </button>
@@ -90,7 +90,7 @@ function QuestionRunner(props: { q: JudgeQuestion; idx: number; total: number; o
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2"><BackLink to="judge" label="Judge Trainer" onClick={props.onQuit} /><span className="chip chip-sm">{topicLabel(q.topic)} · {DIFFICULTY_LABEL[q.difficulty]} · <span className="tabular-nums">{props.idx + 1}/{props.total}</span></span></div>
-      <Track value={(props.idx + (answered !== null ? 1 : 0)) / props.total} tone="ore" label="Session progress" />
+      <Track value={(props.idx + (answered !== null ? 1 : 0)) / props.total} tone="gold" label="Session progress" />
       {q.judgeCall && <div className="flex gap-2 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm leading-relaxed text-amber-100 shadow-[0_0_0_1px_rgb(var(--amber-400)/0.35)]"><Icon name="scale" size={17} className="mt-0.5 text-amber-300" /><span><b>Judge call:</b> this ruling is not settled by a source we have. The answer is the safer reading; both readings are explained after you answer.</span></div>}
       {q.kind === 'mc'
         ? <CheckView q={{ ...q, sources: q.sources, judgeCallReadings: q.judgeCallReadings }} eyebrow="Ruling" onAnswer={(ok) => record(ok)} />
@@ -112,14 +112,14 @@ function RespondView(props: { q: JudgeRespondDrill; onAnswer: (correct: boolean)
   const check = () => { const r = gradeRespond(q, answers); setResult(r); play(r.correct ? 'good' : 'bad'); props.onAnswer(r.correct); };
   const YN = (p: { on: boolean | null | undefined; onSet: (v: boolean) => void; disabled?: boolean; label: string }) => (
     <div className="inline-grid grid-cols-2 gap-0.5 rounded-lg bg-white/[0.04] p-0.5 shadow-[0_0_0_1px_var(--hairline)]" role="radiogroup" aria-label={p.label}>
-      {[true, false].map((v) => <button key={String(v)} role="radio" aria-checked={p.on === v} disabled={p.disabled} onClick={() => p.onSet(v)} className={`min-h-[36px] min-w-[3rem] rounded-md px-2 text-xs font-semibold transition-colors duration-150 disabled:opacity-40 ${p.on === v ? 'bg-arcane-500 text-on-accent' : 'text-ink-300 hover:bg-white/[0.07]'}`}>{v ? 'Yes' : 'No'}</button>)}
+      {[true, false].map((v) => <button key={String(v)} role="radio" aria-checked={p.on === v} disabled={p.disabled} onClick={() => p.onSet(v)} className={`min-h-[36px] min-w-[3rem] rounded-md px-2 text-xs font-semibold transition-colors duration-150 disabled:opacity-40 ${p.on === v ? 'bg-lapis-500 text-on-accent' : 'text-ink-300 hover:bg-white/[0.07]'}`}>{v ? 'Yes' : 'No'}</button>)}
     </div>
   );
   return (
     <div className="space-y-4">
       <div className="panel p-5">
         <div className="eyebrow">Can I respond?</div>
-        <p className="mt-2 flex gap-2 text-base text-ink-100"><Icon name="swords" size={18} className="mt-0.5 text-rival-300" /><span><span className="font-semibold text-rival-200">Opponent</span> {q.declared.action}</span></p>
+        <p className="mt-2 flex gap-2 text-base text-ink-100"><Icon name="swords" size={18} className="mt-0.5 text-carnelian-300" /><span><span className="font-semibold text-carnelian-200">Opponent</span> {q.declared.action}</span></p>
         {q.board.note && <p className="mt-1 text-sm text-ink-400">{q.board.note}</p>}
       </div>
       {state && !table && <div><Playmat state={state} compact /><Hand state={state} player={0} size="sm" /></div>}
@@ -156,8 +156,8 @@ function Summary(props: { session: { qs: JudgeQuestion[]; results: { id: string;
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <section className="panel-strong pop relative overflow-hidden p-8 text-center">
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-ore-400/15 to-transparent" aria-hidden />
-        <div className="relative"><div className="eyebrow">Session complete</div><div className="mt-3 font-num text-6xl text-ore-300">{right}<span className="text-3xl text-ink-400">/{r.length}</span></div><p className="mx-auto mt-3 max-w-sm text-base text-ink-300">{missed.length ? 'Missed questions come back for review in 10 minutes, then 1, 3, 7 and 21 days.' : 'Clean session. Nothing to review.'}</p></div>
+        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-gold-400/15 to-transparent" aria-hidden />
+        <div className="relative"><div className="eyebrow">Session complete</div><div className="mt-3 font-num text-6xl text-gold-300">{right}<span className="text-3xl text-ink-400">/{r.length}</span></div><p className="mx-auto mt-3 max-w-sm text-base text-ink-300">{missed.length ? 'Missed questions come back for review in 10 minutes, then 1, 3, 7 and 21 days.' : 'Clean session. Nothing to review.'}</p></div>
       </section>
       {missed.length > 0 && <div className="panel p-5"><div className="eyebrow">To review</div><ul className="mt-2 space-y-2">{missed.map((q) => <li key={q.id} className="flex gap-2 text-sm leading-snug text-ink-100"><Icon name="refresh" size={15} className="mt-0.5 shrink-0 text-ink-400" />{q.kind === 'mc' ? q.prompt : `Can I respond? ${q.declared.action}`}</li>)}</ul></div>}
       <div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={props.onDone}>Back to the Judge Trainer</button><a className="btn-ghost" href={href('home')}><Icon name="home" size={16} />Home</a></div>

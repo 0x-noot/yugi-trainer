@@ -66,7 +66,7 @@ export function Section(props: { title?: ReactNode; eyebrow?: ReactNode; action?
 }
 
 /** A pressable tile with card art on the right: navigation cards, modes, matchups, puzzles. */
-export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string; href?: string; onClick?: () => void; i?: number; meta?: ReactNode; badge?: ReactNode; minH?: string; disabled?: boolean; className?: string; ariaLabel?: string; /** A choice tile that is currently chosen (arcane ring + check; aria-pressed). */ selected?: boolean }) {
+export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string; href?: string; onClick?: () => void; i?: number; meta?: ReactNode; badge?: ReactNode; minH?: string; disabled?: boolean; className?: string; ariaLabel?: string; /** A choice tile that is currently chosen (lapis ring + check; aria-pressed). */ selected?: boolean }) {
   const body = (
     <>
       {props.art && <CardArt cardId={props.art} className="absolute inset-y-0 right-0 h-full w-1/2 transition-transform duration-500 ease-out group-hover:scale-[1.04]" opacity={0.5} />}
@@ -74,14 +74,14 @@ export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string
       <div className="relative flex h-full flex-col">
         <div className="flex items-start justify-between gap-2">
           <div className="font-display text-lg leading-snug text-ink-100">{props.title}</div>
-          <span className="flex shrink-0 items-center gap-1.5">{props.badge}{props.selected && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-arcane-500 text-on-accent" aria-hidden><Icon name="check" size={14} strokeWidth={2.6} /></span>}</span>
+          <span className="flex shrink-0 items-center gap-1.5">{props.badge}{props.selected && <span className="flex h-6 w-6 items-center justify-center rounded-full bg-lapis-500 text-on-accent" aria-hidden><Icon name="check" size={14} strokeWidth={2.6} /></span>}</span>
         </div>
         {props.sub && <div className="mt-1 max-w-[70%] text-sm leading-snug text-ink-300">{props.sub}</div>}
         {props.meta && <div className="mt-auto pt-3">{props.meta}</div>}
       </div>
     </>
   );
-  const cls = `tile group rise block p-4 ${props.minH ?? 'min-h-[8rem]'} ${props.disabled ? 'pointer-events-none opacity-60' : ''} ${props.selected ? '![box-shadow:0_0_0_2px_rgb(var(--arcane-400)),var(--shadow-2)]' : ''} ${props.className ?? ''}`;
+  const cls = `tile group rise block p-4 ${props.minH ?? 'min-h-[8rem]'} ${props.disabled ? 'pointer-events-none opacity-60' : ''} ${props.selected ? '![box-shadow:0_0_0_2px_rgb(var(--lapis-400)),var(--shadow-2)]' : ''} ${props.className ?? ''}`;
   const style = { ['--i' as string]: props.i ?? 0 };
   if (props.href) return <a href={props.href} className={cls} style={style} aria-label={props.ariaLabel}>{body}</a>;
   return <button type="button" onClick={props.onClick} className={`${cls} w-full`} style={style} disabled={props.disabled} aria-label={props.ariaLabel} aria-pressed={props.selected === undefined ? undefined : props.selected}>{body}</button>;
@@ -90,7 +90,7 @@ export function ArtTile(props: { title: ReactNode; sub?: ReactNode; art?: string
 export function EmptyState(props: { icon?: IconName; title: ReactNode; body?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={`panel flex flex-col items-center px-6 py-10 text-center ${props.className ?? ''}`}>
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.06] text-crystal-400"><Icon name={props.icon ?? 'ankh'} size={24} /></span>
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.06] text-sand-400"><Icon name={props.icon ?? 'ankh'} size={24} /></span>
       <div className="mt-3 font-display text-lg text-ink-100">{props.title}</div>
       {props.body && <p className="mt-1 max-w-sm text-sm text-ink-300">{props.body}</p>}
       {props.action && <div className="mt-4">{props.action}</div>}
@@ -103,7 +103,7 @@ export function Spinner(props: { size?: number; className?: string }) {
   return <svg width={s} height={s} viewBox="0 0 24 24" className={`spin ${props.className ?? ''}`} aria-hidden><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="2.5" /><path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>;
 }
 export function LoadingState(props: { label?: string; className?: string }) {
-  return <div className={`flex items-center justify-center gap-3 py-10 text-sm text-ink-300 ${props.className ?? ''}`} role="status"><Spinner className="text-arcane-300" />{props.label ?? 'Loading…'}</div>;
+  return <div className={`flex items-center justify-center gap-3 py-10 text-sm text-ink-300 ${props.className ?? ''}`} role="status"><Spinner className="text-lapis-300" />{props.label ?? 'Loading…'}</div>;
 }
 
 export function ErrorState(props: { title?: string; detail?: string; onRetry?: () => void }) {
@@ -131,8 +131,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
 }
 
 /** Single-choice segmented control / filter chips (radio semantics). */
-export function Segmented<T extends string | number>(props: { value: T; options: { value: T; label: ReactNode; title?: string; count?: number }[]; onChange: (v: T) => void; label?: string; size?: 'sm' | 'md'; scroll?: boolean; tone?: 'arcane' | 'ore' }) {
-  const on = props.tone === 'ore' ? 'bg-ore-400/15 text-ore-200 shadow-[0_0_0_1px_rgb(var(--ore-400)/0.55)]' : 'bg-arcane-500/15 text-arcane-200 shadow-[0_0_0_1px_rgb(var(--arcane-400)/0.6)]';
+export function Segmented<T extends string | number>(props: { value: T; options: { value: T; label: ReactNode; title?: string; count?: number }[]; onChange: (v: T) => void; label?: string; size?: 'sm' | 'md'; scroll?: boolean; tone?: 'lapis' | 'gold' }) {
+  const on = props.tone === 'gold' ? 'bg-gold-400/15 text-gold-200 shadow-[0_0_0_1px_rgb(var(--gold-400)/0.55)]' : 'bg-lapis-500/15 text-lapis-200 shadow-[0_0_0_1px_rgb(var(--lapis-400)/0.6)]';
   return (
     <div role="radiogroup" aria-label={props.label} className={`flex gap-1.5 ${props.scroll ? 'no-scrollbar -mx-3 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0' : 'flex-wrap'}`}>
       {props.options.map((o) => {
@@ -156,40 +156,40 @@ export function Toggle(props: { checked: boolean; onChange: (v: boolean) => void
       <span className="min-w-0"><span className="block text-base text-ink-100">{props.label}</span>{props.description && <span className="block text-sm text-ink-400">{props.description}</span>}</span>
       <span className="relative inline-flex shrink-0">
         <input id={id} type="checkbox" role="switch" className="peer sr-only" checked={props.checked} disabled={props.disabled} onChange={(e) => props.onChange(e.target.checked)} />
-        <span className="h-7 w-12 rounded-full bg-white/[0.12] shadow-[inset_0_0_0_1px_var(--hairline-strong)] transition-colors duration-200 peer-checked:bg-arcane-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[rgb(var(--focus))]" />
+        <span className="h-7 w-12 rounded-full bg-white/[0.12] shadow-[inset_0_0_0_1px_var(--hairline-strong)] transition-colors duration-200 peer-checked:bg-lapis-500 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[rgb(var(--focus))]" />
         <span className="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full bg-[#fff] shadow transition-transform duration-200 ease-out peer-checked:translate-x-5" />
       </span>
     </label>
   );
 }
 
-export function Track(props: { value: number; tone?: 'arcane' | 'ore' | 'good' | 'sky'; className?: string; label?: string }) {
+export function Track(props: { value: number; tone?: 'lapis' | 'gold' | 'good' | 'sky'; className?: string; label?: string }) {
   const pct = Math.round(Math.max(0, Math.min(1, props.value)) * 100);
-  const bar = props.tone === 'ore' ? 'bg-gradient-to-r from-ore-500 to-ore-300' : props.tone === 'good' ? 'bg-emerald-500' : props.tone === 'sky' ? 'bg-gradient-to-r from-sky-600 to-sky-400' : 'bg-gradient-to-r from-arcane-600 to-arcane-400';
+  const bar = props.tone === 'gold' ? 'bg-gradient-to-r from-gold-500 to-gold-300' : props.tone === 'good' ? 'bg-emerald-500' : props.tone === 'sky' ? 'bg-gradient-to-r from-sky-600 to-sky-400' : 'bg-gradient-to-r from-lapis-600 to-lapis-400';
   return <div className={`track ${props.className ?? ''}`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={props.label}><span className={bar} style={{ width: `${pct}%` }} /></div>;
 }
 
-export function Ring(props: { value: number; size?: number; stroke?: number; children?: ReactNode; tone?: 'ore' | 'arcane'; label?: string }) {
+export function Ring(props: { value: number; size?: number; stroke?: number; children?: ReactNode; tone?: 'gold' | 'lapis'; label?: string }) {
   const size = props.size ?? 96, sw = props.stroke ?? 6, r = (size - sw) / 2, c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(1, props.value));
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={props.label}>
       <svg viewBox={`0 0 ${size} ${size}`} className="ring-progress" width={size} height={size}>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgb(var(--white) / 0.1)" strokeWidth={sw} fill="none" />
-        <circle cx={size / 2} cy={size / 2} r={r} stroke={props.tone === 'arcane' ? 'rgb(var(--arcane-400))' : 'rgb(var(--ore-400))'} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: 'stroke-dashoffset 700ms var(--ease-out)' }} />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={props.tone === 'lapis' ? 'rgb(var(--lapis-400))' : 'rgb(var(--gold-400))'} strokeWidth={sw} fill="none" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: 'stroke-dashoffset 700ms var(--ease-out)' }} />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">{props.children}</div>
     </div>
   );
 }
 
-export function Stat(props: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: 'ore' | 'arcane' | 'good' | 'bad' }) {
-  const tone = props.tone === 'ore' ? 'text-ore-300' : props.tone === 'arcane' ? 'text-arcane-200' : props.tone === 'good' ? 'text-emerald-300' : props.tone === 'bad' ? 'text-rose-300' : 'text-ink-100';
+export function Stat(props: { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: 'gold' | 'lapis' | 'good' | 'bad' }) {
+  const tone = props.tone === 'gold' ? 'text-gold-300' : props.tone === 'lapis' ? 'text-lapis-200' : props.tone === 'good' ? 'text-emerald-300' : props.tone === 'bad' ? 'text-rose-300' : 'text-ink-100';
   return <div className="panel-inset p-4"><div className="label">{props.label}</div><div className={`mt-1 font-num text-2xl ${tone}`}>{props.value}</div>{props.hint && <div className="mt-0.5 text-xs text-ink-400">{props.hint}</div>}</div>;
 }
 
 export function BackLink(props: { to: string; params?: Record<string, string>; label: string; onClick?: () => void }) {
-  const cls = 'inline-flex min-h-[40px] items-center gap-1 rounded-lg pr-2 text-sm font-medium text-arcane-300 hover:text-arcane-200';
+  const cls = 'inline-flex min-h-[40px] items-center gap-1 rounded-lg pr-2 text-sm font-medium text-lapis-300 hover:text-lapis-200';
   if (props.onClick) return <button className={cls} onClick={props.onClick}><Icon name="chevron-left" size={16} />{props.label}</button>;
   return <a className={cls} href={href(props.to, props.params)}><Icon name="chevron-left" size={16} />{props.label}</a>;
 }
@@ -242,8 +242,8 @@ export function Dialog(props: { onClose?: () => void; title?: ReactNode; eyebrow
   );
 }
 
-export function ConfirmDialog(props: { title: ReactNode; eyebrow?: ReactNode; children: ReactNode; confirmLabel: ReactNode; cancelLabel?: ReactNode; tone?: 'danger' | 'primary' | 'ore'; onConfirm: () => void; onCancel: () => void }) {
-  const btn = props.tone === 'danger' ? 'btn-danger' : props.tone === 'ore' ? 'btn-ore' : 'btn-primary';
+export function ConfirmDialog(props: { title: ReactNode; eyebrow?: ReactNode; children: ReactNode; confirmLabel: ReactNode; cancelLabel?: ReactNode; tone?: 'danger' | 'primary' | 'gold'; onConfirm: () => void; onCancel: () => void }) {
+  const btn = props.tone === 'danger' ? 'btn-danger' : props.tone === 'gold' ? 'btn-gold' : 'btn-primary';
   return (
     <Dialog title={props.title} eyebrow={props.eyebrow} onClose={props.onCancel} size="sm" z={70}
       footer={<><button className="btn-ghost" onClick={props.onCancel}>{props.cancelLabel ?? 'Cancel'}</button><button className={btn} onClick={props.onConfirm} autoFocus>{props.confirmLabel}</button></>}>

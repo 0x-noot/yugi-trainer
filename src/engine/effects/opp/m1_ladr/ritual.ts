@@ -7,7 +7,7 @@ import { getCard, isExtraDeckCard, mentions } from '../../../../cards';
 import { register, setSupport, type EffectDef } from '../../types';
 import { targetFrom, opts, listCards, uniqueByCard, addFromDeck, addFromZone, discard, reveal, hasTarget, canAffect, setFromDeck, targetable } from '../../helpers';
 import { rememberTarget, sameTarget } from '../../generic/handtraps';
-import { registerContinuous, registerSummonCondition, summonForbidden, tributeForbidden, type ContinuousDef } from '../../../continuous';
+import { registerContinuous, registerSummonCondition, summonForbidden, type ContinuousDef } from '../../../continuous';
 import { registerProcedure, ritualMaterialPool, runMaterialHooks, subsets, type RitualOptions } from '../../../summon';
 import { specialSummon } from '../../../commands';
 import {
@@ -154,7 +154,7 @@ const ladr: EffectDef[] = [
   {
     id: E.ladrRitual, cardId: ID.LADR, label: 'Ritual Summon "Magician of Dark Chaos - Black Chaos" or "Black Luster Soldier - Soldier of Light and Darkness" from your hand (Tribute from hand/field and/or banish from your GY, total Levels 8 or more)', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: ['specialSummon', 'ritualSummon'], speed: 1,
     condition: (s, c, p) => ladrCanSummon(s, p, c.uid),
-    rule: 'The Ritual Summon happens when the Spell resolves (the Tributes are part of the effect): if the Spell is negated nothing is Tributed. Griffoh alone can be the entire Tribute. Under Mask of Restrict nothing can be Tributed: only monsters banished from the GY can pay (a judge call, RULES_SCOPE §4). The Summoned Ritual Monster is unaffected by your untargeted activated effects (Torrential Tribute, Bottomless Trap Hole): answer it with Primite Drillbeam, Book of Moon or Eldlich.',
+    rule: 'The Ritual Summon happens when the Spell resolves (the Tributes are part of the effect): negate the Spell with Verdict of Anubis, Dominus Impulse or Solemn Warning and nothing is Tributed. Griffoh alone can be the entire Tribute. Summon negation cannot touch the Ritual Summon itself.',
     resolve: (ctx) => { ladrRitualSummon(ctx); },
   },
   {
@@ -191,7 +191,7 @@ const ragged: EffectDef[] = [
   {
     id: E.raggedSearch, cardId: ID.RAGGED, label: 'Reveal 1 Ritual Spell from your hand or Deck; add 1 monster that mentions it from your Deck to your hand', kind: 'spell', from: ['hand', 'set'], opt: 'hard', tags: ['search'], speed: 1,
     condition: (s, c, p) => !s.players[p].flags.noAddFromDeck && raggedSpells(s, p, c.uid).length > 0,
-    rule: 'A search (Ash Blossom). It is usually the FIRST card added from the Deck in a turn, so Droll & Lock Bird cannot stop it — Droll only stops the adds after it.',
+    rule: 'A search (Ash Blossom, Dominus Purge). It is usually the FIRST card added from the Deck in a turn, so Droll & Lock Bird cannot stop it — Droll only stops the adds after it.',
     resolve: (ctx) => {
       const s = ctx.s;
       const spells = raggedSpells(s, ctx.player, ctx.card.uid);
@@ -242,7 +242,7 @@ const blackChaos: EffectDef[] = [
   {
     id: E.bcPlace, cardId: ID.BC, label: 'Discard this card: place 1 Continuous Trap that mentions "Light and Darkness Ritual" from your Deck or GY face-up on your field', kind: 'ignition', from: ['hand'], opt: 'none', tags: [], speed: 1,
     condition: (s, _c, p) => freeSpellTrapZones(s, p) > 0 && bcPlaceCands(s, p).length > 0,
-    rule: 'Placing Mind Shuffle face-up is NOT an activation: nothing that answers a Trap Card activation can answer it. Its effects are still activations once it is on the field.',
+    rule: 'Placing Mind Shuffle face-up is NOT an activation: Trap-negation (Solemn Judgment, Verdict of Anubis) cannot answer it. Its effects are still activations once it is on the field.',
     activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { byPlayer: ctx.player }); log(ctx.s, 'Black Chaos is discarded (cost)'); },
     resolve: (ctx) => {
       const s = ctx.s;
@@ -256,7 +256,7 @@ const blackChaos: EffectDef[] = [
   {
     id: E.bcBanish, cardId: ID.BC, label: 'Once per turn, Main Phase: banish 2 cards your opponent controls', kind: 'ignition', from: ['field'], opt: 'soft', tags: ['banish'], speed: 1,
     condition: (s, _c, p) => allFieldCards(s, other(p)).length >= 2,
-    rule: 'Does not target: it goes through "cannot be targeted" and hits face-down cards. "Cannot be destroyed" (Eldlich, Primite Roar\'s battle protection) does not stop a banish.',
+    rule: 'Does not target: it goes through "cannot be targeted" and hits face-down cards. The Man with the Mark only stops destruction, not banishing.',
     resolve: (ctx) => {
       const cands = oppCardUids(ctx.s, ctx.player).filter((u) => canAffect(ctx, u));
       if (!cands.length) return;
@@ -271,7 +271,7 @@ const blackChaos: EffectDef[] = [
 const griffohSetFilter = (d: ReturnType<typeof getCard>) => ((d.cardType === 'spell' && d.spellKind === 'quick-play') || d.cardType === 'trap') && mentionsLadr(d);
 const griffoh: EffectDef = {
   id: E.griffoh, cardId: ID.GRIFFOH, label: 'Quick Effect: discard this card, then Set 1 Quick-Play Spell/Trap that mentions "Light and Darkness Ritual" from your Deck (it can be activated this turn), or make the next damage you take this turn 0', kind: 'quick', from: ['hand'], opt: 'hard', tags: (ctx) => (ctx.data.mode === 'set' ? ['setFromDeck'] : []), speed: 2,
-  rule: 'Setting Mind Shuffle is not adding it: Ash Blossom and Droll & Lock Bird cannot stop it. Discarding Griffoh is the cost. In the hand or on the field Griffoh can also be the ENTIRE Tribute for a Level 8 Ritual Summon (Light and Darkness Ritual).',
+  rule: 'Setting Mind Shuffle is not adding it: Ash Blossom, Droll & Lock Bird and Dominus Purge cannot stop it. Discarding Griffoh is the cost. In the hand or on the field Griffoh can also be the ENTIRE Tribute for a Level 8 Ritual Summon (Light and Darkness Ritual).',
   activate: (ctx) => {
     const s = ctx.s;
     toGY(s, ctx.card.uid, { byPlayer: ctx.player });
@@ -334,7 +334,7 @@ const skull: EffectDef[] = [
     id: E.skullSearch, cardId: ID.SKULL, label: 'Sent to the GY: send 1 Ritual Spell from your hand or Deck to the GY (cost); add 1 Ritual Monster named on it from your Deck', kind: 'trigger', from: ['gy'], opt: 'hard', tags: ['search'], speed: 1,
     trigger: (ev, c) => ev.t === 'toGY' && ev.uid === c.uid,
     condition: (s, _c, p) => skullSpells(s, p).length > 0,
-    rule: 'Sending the Ritual Spell is the COST: if Ash Blossom negates the add, Light and Darkness Ritual still lands in the GY (Black Chaos\'s protection, the Ritual Spell\'s GY effect).',
+    rule: 'Sending the Ritual Spell is the COST: if Ash Blossom / Dominus Purge negate the add, Light and Darkness Ritual still lands in the GY (Black Chaos\'s protection, the Ritual Spell\'s GY effect).',
     activate: (ctx) => {
       const s = ctx.s;
       const cands = skullSpells(s, ctx.player);
@@ -388,7 +388,7 @@ const celtic: EffectDef[] = [
   },
   {
     id: E.celticTribute, cardId: ID.CELTIC, label: 'Tribute this card: Special Summon 1 Ritual Monster that mentions "Light and Darkness Ritual" from your hand', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['specialSummon'], speed: 1,
-    condition: (s, _c, p) => celticRituals(s, p).length > 0 && !tributeForbidden(s, p),
+    condition: (s, _c, p) => celticRituals(s, p).length > 0,
     activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player }); },
     resolve: (ctx) => {
       const s = ctx.s;
@@ -417,13 +417,13 @@ export function msReturnable(s: GameState, p: PlayerId): string[] {
 const mindShuffle: EffectDef[] = [
   {
     id: E.msActivate, cardId: ID.MS, label: 'Activate (Continuous Trap)', kind: 'trap', from: ['set'], opt: 'none', tags: [], speed: 2,
-    rule: 'Activating the Set card is a Trap Card activation (Mystical Space Typhoon / Paleozoic Olenoides can destroy it in response). Its two effects are separate activations of a face-up Trap afterwards.',
+    rule: 'Activating the Set card is a Trap Card activation (Verdict of Anubis, Solemn Judgment can negate it). Its two effects are separate activations of a face-up Trap afterwards.',
     resolve: (ctx) => { log(ctx.s, 'Mind Shuffle is face-up'); },
   },
   {
     id: E.msSearch, cardId: ID.MS, label: 'Add 1 monster that mentions "Light and Darkness Ritual" from your Deck to your hand, then discard 1 card', kind: 'quick', from: ['field'], opt: 'hard', tags: ['search'], speed: 2,
     condition: (s, c, p) => c.loc.zone === 'stz' && !msEffectInChain(s) && !s.chain.some((l) => l.uid === c.uid) && !s.players[p].flags.noAddFromDeck && msAddable(s, p),
-    rule: 'An effect of a face-up Continuous Trap: Ash Blossom negates it (not a card activation). Destroying Mind Shuffle in response does not stop the search. Once per turn, on EITHER player\'s turn.',
+    rule: 'An effect of a face-up Continuous Trap: Ash Blossom / Dominus Purge negate it; Verdict of Anubis cannot (it is not a card activation). Destroying Mind Shuffle in response does not stop the search. Once per turn, on EITHER player\'s turn.',
     resolve: (ctx) => {
       const u = addFromDeck(ctx, (d) => d.cardType === 'monster' && mentionsLadr(d), T.msAdd);
       if (!u) return;
@@ -438,7 +438,7 @@ const mindShuffle: EffectDef[] = [
       if (msEffectInChain(s) || s.chain.some((x) => x.uid === c.uid)) return false;
       return msReturnable(s, p).length > 0;
     },
-    rule: 'Returning the monster is the cost: it dodges a removal aimed at it, then the Summoned Black Luster Soldier banishes 1 of your cards. The Black Luster Soldier it Summons arrives before your removal resolves: against a wipe (Torrential Tribute, Dark Ruler No More) the swap saves nothing.',
+    rule: 'Returning the monster is the cost: it dodges a removal aimed at it, then the Summoned Black Luster Soldier banishes 1 of your cards. It Special Summons: Dominus Impulse can negate it (Solemn Warning cannot: it is an effect of a face-up Trap, not a card activation or monster effect).',
     activate: (ctx) => {
       const s = ctx.s;
       const cands = msReturnable(s, ctx.player);
@@ -464,7 +464,7 @@ if (raggedMine) register(ragged);
 
 setSupport(ID.BLS, 'full', 'Unaffected by your non-targeting activated effects, battle-indestructible, banish on Special Summon, +1500 ATK and a second attack after destroying a monster by battle (modelled as 1 extra attack this turn).');
 setSupport(ID.MODC, 'full', 'Unaffected clause, Spell add, face-down banish, and its Spell/Trap protection (not destroyed or banished by your opponent\'s card effects).');
-setSupport(ID.BC, 'full', 'Own-procedure Special Summon (an inherent Summon: Bottomless Trap Hole / Torrential Tribute answer it once it succeeds, if no Ritual Spell is in its controller\'s GY yet), "place" Mind Shuffle (not an activation), unaffected while a Ritual Spell is in its controller\'s GY, non-targeting banish of 2.');
+setSupport(ID.BC, 'full', 'Own-procedure Special Summon (Solemn Warning can negate it), "place" Mind Shuffle (not an activation), unaffected while a Ritual Spell is in its controller\'s GY, non-targeting banish of 2.');
 setSupport(ID.GRIFFOH, 'full', 'Set mode, the one-shot damage shield (the next battle or effect damage this turn becomes 0) and the Ritual Tribute substitute (Light and Darkness Ritual).');
 setSupport(ID.SKULL, 'full');
 setSupport(ID.CELTIC, 'partial', 'Both effects implemented; the "only 1 Special Summon from the Extra Deck" restriction is tracked while Celtic Mystic is in the hand, field, GY or face-up banishment (not if it was shuffled into the Deck).');

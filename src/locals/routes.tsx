@@ -6,6 +6,6 @@ registerRoute({
   path: 'locals',
   title: 'Locals Simulator',
   render: (params) => <LocalsScreen params={params} />,
-  nav: { label: 'Locals Simulator', desc: 'Friday night locals: 5 rounds of Swiss vs the meta, best-of-3 with side decking, top cut.', icon: 'trophy', art: 'number-41-bagooska-the-terribly-tired-tapir', section: 'play' },
+  nav: { label: 'Locals Simulator', desc: 'Friday night locals: 5 rounds of Swiss vs the meta, best-of-3 with side decking, top cut.', icon: 'trophy', art: 'the-man-with-the-mark', section: 'play' },
   tab: 'labs',
 });

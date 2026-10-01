@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { GameTable, type CoachMessage } from '../../ui/components/GameTable';
 import { Segmented, Toggle, ConfirmDialog } from '../../ui/components/ui';
 import { useStore } from '../../ui/store';
-import { coachHint, turnHints } from '../answers';
+import { coachHint } from '../answers';
 import { reviewDuel } from '../review';
 import { opponentInfo } from '../opponents';
 import type { AutoPass, DuelSession } from '../session';
@@ -12,8 +12,7 @@ const DELAY: Record<string, number> = { off: 0, fast: 260, normal: 620 };
 
 /**
  * One duel on the table: GameTable + Duel controls (auto-pass, coach, undo in practice, concede) + live coach hints
- * ("Bottomless Trap Hole could destroy and banish …", Lode's restriction, Bagooska's position). `onChange` persists;
- * `onFinish` fires once when the Duel ends.
+ * ("Dominus Purge could negate that search"). `onChange` persists; `onFinish` fires once when the Duel ends.
  */
 export function DuelView(props: { initial: () => DuelSession; onChange?: (s: DuelSession) => void; onFinish?: (s: DuelSession) => void; title?: string; allowUndo?: boolean }) {
   const anim = useStore((s) => s.settings.animSpeed);
@@ -39,9 +38,8 @@ export function DuelView(props: { initial: () => DuelSession; onChange?: (s: Due
     const out: CoachMessage[] = [];
     if (s.lastError) out.push({ category: 'LEGALITY', title: 'Not allowed', body: s.lastError });
     if (!sess.config.coach) return out;
-    const hint = !game.busy ? coachHint(s, 0, sess.config.opponent) : null;
+    const hint = !game.busy ? coachHint(s) : null;
     if (hint) out.push({ category: 'INTERACTION', title: hint.title, body: hint.body });
-    if (!game.busy) for (const t of turnHints(s, 0, sess.config.opponent).slice(0, 2)) out.push({ category: 'RULE', title: t.title, body: t.body });
     const rv = reviewDuel(sess);
     const lastMiss = rv.missed[rv.missed.length - 1];
     if (lastMiss && lastMiss.turn >= s.turn - 1) out.push({ category: 'STRATEGY', title: lastMiss.title, body: lastMiss.body });
@@ -55,7 +53,7 @@ export function DuelView(props: { initial: () => DuelSession; onChange?: (s: Due
       <div className="flex items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="eyebrow">{props.title ?? 'Duel'}</div>
-          <div className="truncate text-sm text-ink-200">vs {opp.name} <span className={opp.fidelity === 'lite' ? 'chip-warn chip chip-sm' : 'chip-arcane chip chip-sm'}>{opp.fidelity === 'lite' ? 'Lite' : 'Full'}</span></div>
+          <div className="truncate text-sm text-ink-200">vs {opp.name} <span className={opp.fidelity === 'lite' ? 'chip-warn chip chip-sm' : 'chip-lapis chip chip-sm'}>{opp.fidelity === 'lite' ? 'Lite' : 'Full'}</span></div>
         </div>
         {game.busy && <span className="chip chip-sm animate-pulse" aria-live="polite">Opponent is acting…</span>}
       </div>

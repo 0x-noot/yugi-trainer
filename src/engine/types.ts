@@ -30,9 +30,7 @@ export interface CardInstance {
   normalSummoned?: boolean;
   /** How it was last Summoned (undefined if it was Set or placed by a scenario). */
   summonKind?: SummonKind;
-  /** How it was Summoned the last time it was on the field, kept after it leaves ("If this Xyz Summoned card is sent to the GY"). */
-  lastSummonKind?: SummonKind;
-  /** Id of the summon procedure used ("Special Summoned by its own procedure" etc.). */
+  /** Id of the summon procedure used ("Special Summoned by Tributing 2 Apophis monsters" etc.). */
   procedure?: string;
   summonedTurn?: number;
   attacks: number;
@@ -50,7 +48,7 @@ export interface CardInstance {
   activatedTurn?: number;
   /** Turn a Spell/Trap was Set. */
   setTurn?: number;
-  /** Set this turn but may still be activated this turn ("It can be activated this turn"). */
+  /** Set this turn but may still be activated this turn (Apophis the Serpent: "It can be activated this turn"). */
   canActivateSetTurn?: number;
   /** Set by an effect that forbids activation this turn. */
   lockedTurn?: number;
@@ -61,7 +59,7 @@ export interface CardInstance {
   attackedTargets?: Record<string, number>;
   /** A Trap Card that Special Summoned itself as a monster: it is a monster AND still a Trap while on the field. */
   trapMonster?: TrapMonsterStats;
-  /** Per-instance counters used by continuous effects (e.g. counting activations per player). */
+  /** Per-instance counters used by continuous effects (Inspector Boarder counts monster effect activations per player). */
   counters?: Record<string, number>;
   /** Free per-instance storage for card modules (cleared when the card leaves the field). */
   mem?: Record<string, unknown>;
@@ -110,6 +108,8 @@ export interface PlayerFlags {
   oppHandOrGYMonsterEffectThisTurn?: boolean;
   /** Dominus drawbacks: you cannot activate the effects of monsters with these Attributes for the rest of the Duel. */
   lockedAttributes: string[];
+  /** Songs of the Dominators from hand: no effects of monsters in hand/GY/banishment through the end of this turn number. */
+  handGYBanishedLockUntilTurn?: number;
   /** Primite Lordly Lode: you cannot activate the effects of Special Summoned monsters on the field during this turn number. */
   noSpecialSummonedFieldEffectsTurn?: number;
   /** Cannot Normal or Special Summon for the rest of this turn (TY-PHON). */
@@ -162,7 +162,7 @@ export type GameEvent =
   | { t: 'toDeck'; uid: string; from: ZoneKind; player: PlayerId }
   | { t: 'activate'; linkId: number; effectId: string; uid: string; player: PlayerId; label: string; cardActivation: boolean; cardType: 'monster' | 'spell' | 'trap'; fromZone: ZoneKind }
   | { t: 'resolve'; linkId: number; effectId: string; uid: string; negated: boolean }
-  | { t: 'negate'; linkId: number; by: string; kind?: 'activation' | 'effect'; /** negated when it resolved (continuous lock / negated card), not by a Chain Link */ atResolution?: boolean }
+  | { t: 'negate'; linkId: number; by: string; kind?: 'activation' | 'effect' }
   | { t: 'negateCard'; uid: string; by: string }
   | { t: 'draw'; player: PlayerId; uids: string[] }
   | { t: 'lp'; player: PlayerId; delta: number; reason: string }
@@ -187,7 +187,7 @@ export type EffectTag =
   | 'ssFromDeck'
   /** sends a card from the Deck to the GY (Ash Blossom) */
   | 'sendDeckToGY'
-  /** Special Summons a monster (Dominus Impulse, Solemn Warning, Solemn Strike) */
+  /** Special Summons a monster (Dominus Impulse, Solemn Warning, Solemn Strike, Retaliating "C") */
   | 'specialSummon'
   | 'fusionSummon'
   | 'ritualSummon'
@@ -235,7 +235,7 @@ export interface ChainLink {
   /** Entry id of the card when activated, to know if it is still "that card" at resolution. */
   entryId: number;
   /** "The activation … cannot be negated" (Magical Meltdown, "this card's activation cannot be negated"): negating the ACTIVATION
-   *  fails (Solemn Warning / Solemn Judgment can be activated but do nothing); negating the EFFECT still works. */
+   *  fails (Verdict of Anubis / Solemn Warning / Solemn Judgment can be activated but do nothing); negating the EFFECT still works. */
   activationUnnegatable?: boolean;
   /** "Neither player can activate cards or effects in response to this card's activation" (Super Polymerization). */
   noResponses?: boolean;
@@ -280,11 +280,10 @@ export type Command =
   | { type: 'setSpellTrap'; uid: string; choices?: unknown[] }
   | { type: 'placeScale'; uid: string; choices?: unknown[] }
   | { type: 'pendulumSummon'; uids?: string[]; zones?: Location[]; choices?: unknown[] }
-  /** `position`: Xyz Monsters can be Summoned in face-up Attack or face-up Defense Position (default Attack). */
-  | { type: 'xyzSummon'; uid: string; materials?: string[]; zone?: Location; position?: 'attack' | 'defense'; choices?: unknown[] }
+  | { type: 'xyzSummon'; uid: string; materials?: string[]; zone?: Location; choices?: unknown[] }
   | { type: 'linkSummon'; uid: string; materials?: string[]; zone?: Location; choices?: unknown[] }
   | { type: 'synchroSummon'; uid: string; materials?: string[]; zone?: Location; choices?: unknown[] }
-  /** Summon by a card's own procedure (Black Chaos, alternative Xyz such as AA-ZEUS, Nomi…). */
+  /** Summon by a card's own procedure ("Special Summoned by Tributing 2 Apophis monsters", alternative Xyz, Nomi…). */
   | { type: 'procedureSummon'; uid: string; procId: string; choices?: unknown[] }
   | { type: 'attack'; uid: string; target: string | null; choices?: unknown[] }
   | { type: 'changePosition'; uid: string; choices?: unknown[] }
@@ -368,12 +367,6 @@ export interface GameState {
   endTurnRequested?: boolean;
   /** Quick windows already offered at this event index (avoid re-offering when nothing changed). */
   quickOfferedAt?: number;
-  /**
-   * The last successful Summon, for "When a monster is Summoned" activations (Torrential Tribute, Bottomless Trap Hole):
-   * set when an inherent Summon succeeds (after the Summon-negation window) or when the last Chain Link that resolved
-   * Summoned. `at` = event index; the moment lasts until the game moves on (see `summonResponse` in commands.ts).
-   */
-  summonMoment?: { uids: string[]; player: PlayerId; kind: SummonKind; at: number } | null;
 }
 
 export type CardDataLookup = (id: string) => CardData;

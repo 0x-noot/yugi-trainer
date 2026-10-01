@@ -1,5 +1,5 @@
 /**
- * Checkride (docs/PRIMITE_PLAN.md §4 item 9): a rules quiz + 3 gotcha puzzles + a best-of-3 against M1 (Light and Darkness
+ * Checkride (docs/ODION_PLAN.md §4.9): a rules quiz + 3 gotcha puzzles + a best-of-3 against M1 (Light and Darkness
  * Ritual). Passing all three unlocks the "Locals-ready" badge.
  *
  * The Bo3 is played by Stage 3's duel/locals code: it registers itself with `registerCheckrideDuel`, and reports the
@@ -58,6 +58,6 @@ export function checkridePuzzles(seed: number): DrillPuzzle[] {
 }
 
 export function checkrideStatus(c: CheckrideState | undefined): { quiz: boolean; puzzles: boolean; bo3: boolean; complete: boolean } {
-  const quiz = !!c?.quiz?.passed, puzzles = !!c?.puzzles?.passed, bo3 = !!c?.bo3; // finishing the Bo3 passes: winning vs M1 is rare for a casual deck (about 2% of games)
+  const quiz = !!c?.quiz?.passed, puzzles = !!c?.puzzles?.passed, bo3 = !!c?.bo3?.won;
   return { quiz, puzzles, bo3, complete: quiz && puzzles && bo3 };
 }

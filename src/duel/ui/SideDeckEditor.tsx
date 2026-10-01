@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { getCard, isExtraDeckCard } from '../../cards';
 import type { DeckList, MetaDeckId } from '../../cards/decks';
 import { CardTile } from '../../ui/components/CardTile';
-import { applyPlan, sideErrors, sideWarnings, suggestedSide, EMPTY_PLAN, type SidePlanIds } from '../sides';
+import { applyPlan, sideErrors, suggestedSide, EMPTY_PLAN, type SidePlanIds } from '../sides';
 
 const sorted = (r: Record<string, number>) => Object.entries(r).filter(([, n]) => n > 0).sort(([a], [b]) => getCard(a).name.localeCompare(getCard(b).name));
 const total = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0);
@@ -15,7 +15,6 @@ export function SideDeckEditor(props: { base: DeckList; opponent: MetaDeckId; pl
   const [plan, setPlan] = useState<SidePlanIds>(props.plan);
   const sug = useMemo(() => suggestedSide(props.base, props.opponent), [props.base, props.opponent]);
   const errors = sideErrors(props.base, plan);
-  const warnings = sideWarnings(props.base, plan);
   const deck = applyPlan(props.base, plan);
   const bump = (dir: 'in' | 'out', id: string, d: number) => {
     const r = { ...plan[dir] };
@@ -46,7 +45,6 @@ export function SideDeckEditor(props: { base: DeckList; opponent: MetaDeckId; pl
         {sug.lines.length > 0 && <ul className="mt-2 space-y-1 text-sm">{sug.lines.map((l, i) => <li key={i}><span className={l.dir === 'in' ? 'text-emerald-200' : 'text-rose-200'}>{l.dir === 'in' ? '+' : '−'}{l.count} {l.card}</span> <span className="text-ink-400">— {l.why}</span></li>)}</ul>}
         {sug.skipped.length > 0 && <p className="mt-2 text-xs text-ink-400">Not applied (your list differs from the guide): {sug.skipped.join('; ')}.</p>}
         {props.theirNotes && <p className="mt-2 text-sm text-amber-100">Their side deck: {props.theirNotes}</p>}
-        {warnings.length > 0 && <p className="mt-2 text-sm text-amber-100" role="note">Check your list: {warnings.join('; ')}.</p>}
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn-ghost btn-sm" onClick={() => setPlan(sug.plan)}>Use the suggested plan</button>
           <button className="btn-ghost btn-sm" onClick={() => setPlan(EMPTY_PLAN)}>No changes</button>

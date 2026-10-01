@@ -116,9 +116,9 @@ export function CardTile(props: CardTileProps) {
               <div className={`mt-auto px-1 pb-1 text-[#fff]/80 ${textSize}`}>{statLine(d)}</div>
             </div>
           )}
-          {treated && !faceDown && !small && <div className="absolute inset-x-0 top-0 z-10 truncate bg-ore-500/90 px-1 py-px text-center text-[8px] font-bold leading-tight text-[#1a1305]" style={{ fontSize: 'clamp(6px, 12cqw, 9px)' }}>{shortName(inst!.treatedAsName!)}</div>}
+          {treated && !faceDown && !small && <div className="absolute inset-x-0 top-0 z-10 truncate bg-gold-500/90 px-1 py-px text-center text-[8px] font-bold leading-tight text-[#1a1305]" style={{ fontSize: 'clamp(6px, 12cqw, 9px)' }}>{shortName(inst!.treatedAsName!)}</div>}
           {negated && <div className="absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 bg-rose-600/90 py-px text-center font-bold uppercase tracking-wider text-[#fff]" style={{ fontSize: 'clamp(6px, 13cqw, 9px)' }}>Negated</div>}
-          {props.badge && <div className="absolute left-0 top-0 z-10 rounded-br-md bg-arcane-500 px-1.5 py-0.5 text-[9px] font-bold text-on-accent">{props.badge}</div>}
+          {props.badge && <div className="absolute left-0 top-0 z-10 rounded-br-md bg-lapis-500 px-1.5 py-0.5 text-[9px] font-bold text-on-accent">{props.badge}</div>}
           {props.setThisTurn && <div className="absolute bottom-[6%] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/60 p-[2px] text-[#f0d79a]" title="Set this turn: cannot be activated until your opponent's turn / next turn"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9" /></svg></div>}
         </div>
       </div>
@@ -128,9 +128,9 @@ export function CardTile(props: CardTileProps) {
         </div>
       )}
       {trapMon && !small && <span className="badge-dot -left-1 -top-1 bg-[#b0386f] px-1 py-[2px] text-[7px] tracking-wider text-[#fff]" title="Trap Monster: a monster that is still a Trap Card">TRAP</span>}
-      {inst && inst.materials.length > 0 && <span className="badge-dot -right-1 -top-1 h-4 min-w-[16px] bg-ore-400 px-1 text-[9px] text-[#1a1305]" title={`${inst.materials.length} material(s) attached`}>{inst.materials.length}</span>}
+      {inst && inst.materials.length > 0 && <span className="badge-dot -right-1 -top-1 h-4 min-w-[16px] bg-gold-400 px-1 text-[9px] text-[#1a1305]" title={`${inst.materials.length} material(s) attached`}>{inst.materials.length}</span>}
       {inst?.counters && Object.entries(inst.counters).filter(([, n]) => n > 0).slice(0, 1).map(([k, n]) => <span key={k} className="badge-dot -bottom-1 -right-1 h-4 min-w-[16px] bg-sky-500 px-1 text-[9px] text-[#fff]" title={`${k}: ${n}`}>{n}</span>)}
-      {props.chainLink !== undefined && <span className="badge-dot -left-1.5 top-1/3 h-5 min-w-[20px] bg-ore-400 px-1 text-[9px] text-[#1a1305] fx-link-in" title={`Chain Link ${props.chainLink}`}>{props.chainLink}</span>}
+      {props.chainLink !== undefined && <span className="badge-dot -left-1.5 top-1/3 h-5 min-w-[20px] bg-gold-400 px-1 text-[9px] text-[#1a1305] fx-link-in" title={`Chain Link ${props.chainLink}`}>{props.chainLink}</span>}
       {props.children}
     </Tag>
   );

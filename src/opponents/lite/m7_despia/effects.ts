@@ -17,7 +17,7 @@ import {
 } from '../../../engine/state';
 import type { GameState, PlayerId } from '../../../engine/types';
 import { IllegalChoice, type Ctx } from '../../../engine/effects/types';
-import { liteCard, inZone, optsOf, cd, top, fusionPlans, chooseAndFuse, monstersOf, destroyWith, banishWith, fieldCards, faceUpOf, canTribute } from '../common';
+import { liteCard, inZone, optsOf, cd, top, fusionPlans, chooseAndFuse, monstersOf, destroyWith, banishWith, fieldCards, faceUpOf } from '../common';
 import { assign, isAlbaz, attrIs, raceIs, kindIs, effectMon, nameHas, any, mentionsAlbaz, and } from '../shared';
 
 export const M7 = {
@@ -89,7 +89,7 @@ liteCard({ cardId: M7.ALBAZ, note: 'Summoned: discard 1; Fusion Summon using thi
   tags: ['fusionSummon', 'specialSummon'], speed: 1,
   trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind !== 'flip',
   condition: (s, c, p) => hasOtherHand(s, p, c.uid) && albazPlans(s, p, c.uid, 1).length > 0,
-  rule: 'It fuses with YOUR monsters: no targeting, no destruction, so Eldlich\'s protection does not help.',
+  rule: 'It fuses with YOUR monsters: no targeting, no destruction, so The Man with the Mark\'s protection does not help.',
   activate: (ctx) => discardCost(ctx, T7.albazDiscard),
   resolve: (ctx) => { if (inMonsterZone(ctx.card)) fuse(ctx, T7.albazFuse, albazPlans(ctx.s, ctx.player, ctx.card.uid), () => 'send'); },
 }] });
@@ -145,7 +145,7 @@ liteCard({ cardId: M7.INCREDIBLE, note: 'Own procedure (opponent controls more m
   effects: [{
     id: 'm7-incredible-quick', cardId: M7.INCREDIBLE, label: 'Main Phase (Quick Effect): Tribute this card; Special Summon 1 "Swordsoul" monster or 1 "Fallen of Albaz" from your hand or Deck', kind: 'quick', from: ['field'], opt: 'hard',
     tags: ['specialSummon', 'ssFromDeck'], speed: 2, phases: ['main1', 'main2'],
-    condition: (s, c, p) => inMonsterZone(c) && incredibleTargets(s, p).length > 0 && canTribute(s, p),
+    condition: (s, c, p) => inMonsterZone(c) && incredibleTargets(s, p).length > 0,
     activate: (ctx) => { toGY(ctx.s, ctx.card.uid, { asMaterial: 'tribute', byPlayer: ctx.player }); },
     resolve: (ctx) => { const pool = incredibleTargets(ctx.s, ctx.player); if (!pool.length) return; const u = ctx.choose<string>(T7.incredible, optsOf(ctx.s, pool, (x) => ({ group: ctx.s.cards[x].loc.zone }))); specialSummon(ctx, u, {}); },
   }],
@@ -177,7 +177,7 @@ liteCard({ cardId: M7.BFUSION, note: 'Fusion Summon an Albaz Fusion with 2 mater
   id: 'm7-branded-fusion', cardId: M7.BFUSION, label: 'Fusion Summon 1 Fusion Monster that mentions "Fallen of Albaz", using 2 monsters from your hand, Deck or field', kind: 'spell', from: ['hand', 'set'], opt: 'none', oncePerTurnCard: true,
   tags: ['fusionSummon', 'specialSummon', 'sendDeckToGY'], speed: 1,
   condition: (s, _c, p) => bfusionPlans(s, p, 1).length > 0,
-  rule: 'It can send Fusion Materials from the Deck: Ash Blossom can negate it.',
+  rule: 'It can send Fusion Materials from the Deck: Ash Blossom can negate it, as can Verdict of Anubis, Dominus Impulse and Solemn Warning.',
   resolve: (ctx) => { fuse(ctx, T7.bfusion, bfusionPlans(ctx.s, ctx.player), () => 'send'); },
 }] });
 const despiaInDeck = (s: GameState, p: PlayerId) => inZone(s, p, 'deck', (d) => d.cardType === 'monster' && isDespia(d), true);
@@ -248,7 +248,7 @@ liteCard({ cardId: M7.LUBELLION, note: 'Fusion Summoned: discard 1; Fusion Summo
     tags: ['fusionSummon', 'specialSummon'], speed: 1,
     trigger: (ev, c) => ev.t === 'summon' && ev.uid === c.uid && ev.kind === 'fusion',
     condition: (s, c, p) => hasOtherHand(s, p, c.uid) && lubPlans(s, p, c.uid, 1).length > 0,
-    rule: 'Destroying Lubellion in response does not stop it: it can be a material from the GY. Stop it with Infinite Impermanence.',
+    rule: 'Destroying Lubellion in response does not stop it: it can be a material from the GY. Stop it with Infinite Impermanence, Songs or Dominus Impulse.',
     activate: (ctx) => discardCost(ctx, T7.lubDiscard),
     resolve: (ctx) => { if (inMonsterZone(ctx.card)) ctx.card.cannotAttack = true; fuse(ctx, T7.lubFuse, lubPlans(ctx.s, ctx.player, ctx.card.uid), () => 'shuffle'); },
   }],
@@ -261,7 +261,7 @@ liteCard({ cardId: M7.MIRRORJADE, note: 'Quick Effect banish (non-targeting; not
       id: 'm7-mirrorjade-banish', cardId: M7.MIRRORJADE, label: '(Quick Effect) Send 1 Fusion Monster that mentions "Fallen of Albaz" from your Extra Deck to the GY; banish 1 monster on the field (this card cannot use this effect next turn)', kind: 'quick', from: ['field'], opt: 'soft',
       tags: ['banish'], speed: 2,
       condition: (s, c, p) => mjUsable(s, c) && inZone(s, p, 'extra', albazFusion).length > 0 && bothFields(s).some((u) => u !== c.uid),
-      rule: 'Non-targeting: "cannot be targeted" does not help. If YOUR card removes a Fusion Summoned Mirrorjade (Storming Mirror Force, Primite Drillbeam), all your monsters are destroyed in the End Phase (Eldlich after its GY return survives).',
+      rule: 'Non-targeting: Primite Drillbeam-proof protections do not matter. If YOUR card removes a Fusion Summoned Mirrorjade, all your monsters are destroyed in the End Phase (The Man with the Mark + Temple save yours).',
       activate: (ctx) => { const u = ctx.choose<string>(T7.mjCost, optsOf(ctx.s, inZone(ctx.s, ctx.player, 'extra', albazFusion, true))); toGY(ctx.s, u, { byPlayer: ctx.player }); ctx.card.mem = { ...(ctx.card.mem ?? {}), mjTurn: ctx.s.turn }; },
       resolve: (ctx) => {
         const s = ctx.s; const p = ctx.player;
