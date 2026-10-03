@@ -77,7 +77,8 @@ const normalNamesAvailable = (s: GameState, p: PlayerId) => [...new Set([...s.pl
 const lode: EffectDef[] = [
   {
     id: 'lode-activate', cardId: 'primite-lordly-lode', label: 'Activate: add 1 "Primite" card from your Deck (once per turn)', kind: 'spell', from: ['hand', 'set'], opt: 'none', tags: (ctx) => (ctx.data.search ? ['search'] : []), speed: 1,
-    rule: 'The search on activation is once per turn (a second copy can still be activated, without the search). Ash Blossom / Dominus Purge negate the search, but the Continuous Spell stays on the field.',
+    condition: (s, _c, p) => !s.players[p].hopt.includes(LODE_SEARCH) && !s.players[p].flags.noAddFromDeck && s.players[p].deck.some(u => inArchetype(getCard(s.cards[u].cardId).name, 'Primite') && s.cards[u].cardId !== 'primite-lordly-lode'),
+    rule: 'The activation search is mandatory and once per turn. Ash can negate the effect while the Continuous Spell stays on the field.',
     activate: (ctx) => { const p = ctx.s.players[ctx.player]; if (!p.hopt.includes(LODE_SEARCH)) { p.hopt.push(LODE_SEARCH); ctx.data.search = true; } },
     resolve: (ctx) => {
       if (!ctx.data.search) return;
@@ -91,9 +92,9 @@ const lode: EffectDef[] = [
     },
   },
   {
-    id: 'lode-summon', cardId: 'primite-lordly-lode', label: 'Declare a Normal Monster name; Special Summon 1 from your hand, Deck or GY in Defense Position (then no effects of Special Summoned monsters on the field this turn)', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['specialSummon', 'ssFromDeck', 'ssFromGY'], speed: 1,
+    id: 'lode-summon', cardId: 'primite-lordly-lode', label: 'Declare a Normal Monster name; Special Summon 1 from your hand, Deck or GY in Defense Position (no further effects of Special Summoned monsters on the field this turn)', kind: 'ignition', from: ['field'], opt: 'hard', tags: ['specialSummon', 'ssFromDeck', 'ssFromGY'], speed: 1,
     condition: (s, _c, p) => normalNamesAvailable(s, p).length > 0 && s.players[p].mmz.includes(null),
-    rule: '"also you cannot activate the effects of Special Summoned monsters on the field this turn" applies to YOUR Special Summoned monsters (incl. Divine Serpent Apophis) even if the Summon is negated. Plan it last.',
+    rule: '"also you cannot activate the effects of Special Summoned monsters on the field this turn" applies to YOUR Special Summoned monsters (incl. Divine Serpent Apophis) after this effect resolves, even if no monster was Summoned. Earlier activations do not prevent using Lode. If this effect is negated, the restriction is not applied.',
     activate: (ctx) => { ctx.data.name = ctx.choose<string>('Declare 1 Normal Monster Card name', normalNamesAvailable(ctx.s, ctx.player).map((n) => ({ label: n, value: n }))); },
     resolve: (ctx) => {
       const s = ctx.s; const p = s.players[ctx.player];

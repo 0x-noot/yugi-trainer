@@ -177,12 +177,12 @@ export function originalDef(s: GameState, uid: string): number {
 }
 export function currentAtk(s: GameState, uid: string): number {
   const c = card(s, uid);
-  const atk = originalAtk(s, uid) + c.atkMod + (c.permAtkMod ?? 0) + continuousAtkMod(s, c);
+  const atk = (Number(c.mem?.eldlichUntil ?? -1) >= s.turn ? 1000 : 0) + originalAtk(s, uid) + c.atkMod + (c.permAtkMod ?? 0) + continuousAtkMod(s, c);
   return Math.max(0, atk);
 }
 export function currentDef(s: GameState, uid: string): number {
   const c = card(s, uid);
-  return Math.max(0, originalDef(s, uid) + (c.defMod ?? 0) + continuousDefMod(s, c));
+  return Math.max(0, (Number(c.mem?.eldlichUntil ?? -1) >= s.turn ? 1000 : 0) + originalDef(s, uid) + (c.defMod ?? 0) + continuousDefMod(s, c));
 }
 /** Monster card types on the field (Ritual, Fusion, Synchro, Xyz, Pendulum, Link) — Inspector Boarder. */
 export function monsterCardTypesOnField(s: GameState): number {
@@ -216,7 +216,7 @@ export function fieldSpellTraps(s: GameState, player: PlayerId): CardInstance[] 
 }
 /** Every Spell/Trap a player controls as the rules count them (incl. Trap Monsters and Set cards). */
 export function spellTrapsControlled(s: GameState, player: PlayerId): CardInstance[] {
-  return [...fieldSpellTraps(s, player), ...fieldMonsters(s, player).filter((m) => !!m.trapMonster)];
+  return [...fieldSpellTraps(s, player), ...fieldMonsters(s, player).filter((m) => !!m.trapMonster && m.cardId !== 'paleozoic-olenoides')];
 }
 export function allFieldCards(s: GameState, player: PlayerId): CardInstance[] {
   return [...fieldMonsters(s, player), ...fieldSpellTraps(s, player)];
@@ -377,6 +377,7 @@ export function toExtraDeck(s: GameState, uid: string, faceUp = false) {
 }
 export function toDeck(s: GameState, uid: string, top = false) {
   const c = card(s, uid);
+  if (isOnField(c) && c.banishIfLeavesField) { banish(s, uid, {noProtect:true}); return; }
   if (isExtraDeckCard(getCard(c.cardId))) { toExtraDeck(s, uid, false); return; }
   const wasOnField = isOnField(c);
   if (wasOnField && vanishToken(s, uid)) return;

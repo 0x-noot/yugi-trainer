@@ -42,30 +42,30 @@ function Setup(props: { onStart: (cfg: { opponent: MetaDeckId; first: PlayerId; 
   const prefs = useDuelStore((s) => s.prefs);
   const setPrefs = useDuelStore((s) => s.setPrefs);
   const history = useDuelStore((s) => s.history);
-  const opps = useMemo(() => allOpponents(), []);
+  const opps = useMemo(() => allOpponents().filter(o => o.fidelity === 'full'), []);
   // A preselected opponent (#/duel?opp=M4, e.g. "Duel this deck" in the Matchup Lab) becomes the saved choice once;
   // the tiles then change it as usual.
   const preset = props.opp && META_DECKS.some((d) => d.id === props.opp) ? props.opp : null;
   useEffect(() => { if (preset && preset !== prefs.opponent) setPrefs({ opponent: preset }); }, [preset]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sel = prefs.opponent;
+  const sel = opps.some(o => o.id === prefs.opponent) ? prefs.opponent : 'M1';
   const pick = (first: PlayerId | 'coin') => (first === 'coin' ? coin() : first);
   const order = (): PlayerId => pick(prefs.order === 'first' ? 0 : prefs.order === 'second' ? 1 : 'coin');
   const rec = (id: MetaDeckId) => { const h = history.filter((x) => x.opponent === id); return h.length ? `${h.filter((x) => x.winner === 0).length}-${h.filter((x) => x.winner === 1).length}` : null; };
   return (
     <div className="space-y-6">
       {props.bo3
-        ? <PageHeader eyebrow="Duel Mode · best-of-3" title="A match, locals-style" art="divine-serpent-apophis" subtitle="Game 1 by coin flip, then the loser chooses; you side between games (the play guide's plan is prefilled). Their AI sides against you too." />
-        : <PageHeader eyebrow="Duel Mode" title="Duel the meta" art="divine-serpent-apophis" subtitle="Full duels with your deck against any of the eight decks of the current meta. Their AI plays its real lines; you get response prompts on their turn, optional coach hints and a post-game review." />}
+        ? <PageHeader eyebrow="Duel Mode · best-of-3" title="A match, locals-style" art="divine-serpent-apophis" subtitle="Game 1 by coin flip, then the loser chooses; you side between games (choose exchanges from your actual Side Deck). Their AI sides against you too." />
+        : <PageHeader eyebrow="Duel Mode" title="Practice a simulated duel" art="divine-serpent-apophis" subtitle="Use your assembled deck against a scripted opponent. Start with coach hints and undo, then try a game without hints." />}
       <Section title="Opponent" eyebrow="Step 1">
         <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" role="group" aria-label="Opponent">
           {opps.map((o, i) => (
             <ArtTile key={o.id} i={i} art={oppArt(o.id)} title={o.name} ariaLabel={`${o.name} (${o.fidelity === 'lite' ? 'Lite' : 'Full'})`} minH="min-h-[6.5rem] sm:min-h-[8rem]"
-              sub={`${Math.round(o.weight * 100)}% of the field${rec(o.id) ? ` · you ${rec(o.id)}` : ''}`}
+              sub={`Scripted practice opponent${rec(o.id) ? ` · you ${rec(o.id)}` : ''}`}
               badge={<span className={`chip chip-sm ${o.fidelity === 'lite' ? 'chip-warn' : 'chip-lapis'}`} title={o.fidelity === 'lite' ? 'Lite: real card data, simplified effects and a scripted AI' : 'Full: real card effects and a line-script AI'}>{o.fidelity === 'lite' ? 'Lite' : 'Full'}</span>}
               selected={sel === o.id} onClick={() => setPrefs({ opponent: o.id })} />
           ))}
         </div>
-        <p className="mt-2 text-sm text-ink-400">Lite decks use real card data with simplified effects (correctly tagged, so your Dominus, Solemn and Verdict answers work by the rules) and a scripted AI that builds their typical board.</p>
+        <p className="mt-2 text-sm text-ink-400">These are the three detailed opponent models already supported by the trainer. Their decisions are scripted; they do not represent current tournament strength.</p>
       </Section>
       <Section title="Table settings" eyebrow="Step 2">
         <div className="panel grid gap-4 p-4 md:grid-cols-2">
@@ -79,7 +79,7 @@ function Setup(props: { onStart: (cfg: { opponent: MetaDeckId; first: PlayerId; 
             <p className="mt-1 text-xs text-ink-400">Smart skips the windows where none of your cards answers what they are doing.</p>
           </div>
           <div className="space-y-1">
-            <Toggle checked={prefs.coach} onChange={(v) => setPrefs({ coach: v })} label="Coach hints" description="“Dominus Purge could negate that search” — and a note when you miss one." />
+            <Toggle checked={prefs.coach} onChange={(v) => setPrefs({ coach: v })} label="Coach hints" description="“Ash could negate that search” — and a note when you miss one." />
             {!props.bo3 && <Toggle checked={prefs.practice} onChange={(v) => setPrefs({ practice: v })} label="Practice mode" description="Undo your moves (single duels only)." />}
           </div>
         </div>
@@ -117,7 +117,7 @@ function FreeDuel(props: { opp?: MetaDeckId }) {
       <ReviewPanel sess={finished} actions={<>
         <button className="btn-primary" onClick={() => start(finished.config.opponent, order())}>Rematch</button>
         <button className="btn-ghost" onClick={() => { setFinished(null); setCurrent(null); }}>Change opponent</button>
-        <a className="btn-ghost" href={`#/matchups?id=${finished.config.opponent}`}>Study this matchup</a>
+        <a className="btn-ghost" href="#/journal">Record one decision</a>
       </>} />
     );
   }

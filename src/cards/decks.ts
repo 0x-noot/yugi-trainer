@@ -1,4 +1,5 @@
 import { DECK_DATA } from './deckData';
+import { CURRENT_DECK } from '../current/deck';
 
 export interface DeckList {
   name: string;
@@ -17,7 +18,7 @@ export const ODION_DECK: DeckList = {
   side: copy(DECK_DATA.odion.side),
 };
 /** The default deck of the app is the Odion list. */
-export const DEFAULT_DECK: DeckList = ODION_DECK;
+export const DEFAULT_DECK: DeckList = CURRENT_DECK;
 /** Optional upgrades from the newest Odion lists (docs/ODION_PLAN.md §2). Data + effects; not in the default list. */
 export const ODION_UPGRADES: string[] = [...DECK_DATA.upgrades];
 

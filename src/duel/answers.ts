@@ -38,6 +38,7 @@ export function relevance(s: GameState, m: LegalMove, user: PlayerId = 0): strin
   const w = s.window;
   if (!w || w.player !== user) return null;
   if (w.kind === 'trigger') return 'your Trigger Effect';
+  if (['torrential','book-moon','azurune-negate','goat-summon','goat-effects','olenoides-destroy','olenoides-revive','roar-activate','zeus-send'].includes(eff.id)) return 'Review this legal response; its value depends on the board. Removal does not automatically negate an effect.';
   if (w.kind === 'summon') {
     if (!eff.negatesSummon || !s.summoning || s.summoning.player === user) return null;
     return `negate the Summon of ${s.summoning.uids.map((u) => getCard(s.cards[u].cardId).name).join(', ')}`;

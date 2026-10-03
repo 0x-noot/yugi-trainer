@@ -32,3 +32,17 @@ Research date for V3 data: **2026-09-26**.
 - No third-party rulings database decides engine behavior. Rulings that are not settled by the card text and S7–S13 are
   marked **judge call** in `RULES_SCOPE.md` (e.g. whether a Trap Monster used as Xyz Material still counts as a Reptile).
 - Artwork is used for personal study only (see README, Legal).
+
+
+## Owned-deck update — 2026-10-03
+
+Current card additions link to official database pages in `src/cards/currentCardData.ts`; the source snapshot was the locally archived YGOPRODeck card dataset, checked against official text for the newly implemented effects.
+
+Lode sequencing was explicitly checked against Konami's card Q&A:
+https://www.db.yugioh-card.com/yugiohdb/faq_search.action?cid=20534&ope=4&request_locale=ja
+
+The official Japanese supplemental notes say the Special Summoned field-effect restriction applies after resolution; earlier activations do not prevent using it. Negating that effect prevents the restriction. This differs from interpreting the English “this turn” phrase as a retrospective activation restriction. Regression coverage exercises Divine recovery before Lode's summon. The mandatory activation search also needs an available target and cannot be reused that turn.
+
+Statue effect classifications and activation conditions were also checked against these official supplemental notes on October 3:
+- https://www.db.yugioh-card.com/yugiohdb/faq_search.action?cid=11753&ope=4&request_locale=ja
+- https://www.db.yugioh-card.com/yugiohdb/faq_search.action?cid=15770&ope=4&request_locale=ja

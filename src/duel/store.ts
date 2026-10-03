@@ -26,7 +26,7 @@ interface DuelStore {
   setCheckrideMatch: (m: MatchState | null) => void;
   addHistory: (r: DuelRecordLite) => void;
 }
-const key = () => { let id: string | null = null; try { id = activeProfileId(); } catch { id = null; } return `dfs-duel-v1:${id ?? 'default'}`; };
+const key = () => { let id: string | null = null; try { id = activeProfileId(); } catch { id = null; } return `dfs-duel-owned-2026-10-02:${id ?? 'default'}`; };
 export const useDuelStore = create<DuelStore>()(persist((set, get) => ({
   prefs: { autoPass: 'smart', coach: true, practice: true, opponent: 'M1', order: 'coin' },
   current: null,

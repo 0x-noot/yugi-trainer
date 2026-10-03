@@ -1,3 +1,25 @@
+# Owned-deck flight school — 2026-10-03
+
+## Scope verified
+
+- Snapshot matches canonical assembled `decks/primite-apophis-control/deck.json` exactly: 40 Main, 15 Extra, 15 Side. All 70 slots fit owned quantities; the separate 11-card incoming list matches `inventory/ordered.json`.
+- Eight new lessons and three engine exercises are the only curriculum exposed. Historical Blue-Eyes and target profiles cannot be selected; stale player-deck hydration is replaced and duel storage is versioned.
+- Simulated singles and best-of-three use the same assembled list. Player choosing Side Deck swaps is intentional; no historical target-deck side plan is suggested.
+
+## Local validation
+
+- `yarn test`: **23 files / 658 tests passed**, including all three new guided answer replays and 29 assembled-deck tests. Six current-deck headless games (M1/M2/M3 × first/second; seeds 42/43; 12-turn ceiling) reach an engine result with no AI/engine error. These are completion/invariant checks, not skill or win-rate estimates.
+- `yarn test:e2e`: **5 tests passed**. Desktop completes the first lesson and Lode table exercise, then starts/concedes an actual duel and sees review. Phone repeats the lesson/table activation/duel/review flow. Separate tests cover old-route redirects, journal persistence, and best-of-three equal-swap enforcement using Dark Hole / Solemn Judgment before game 2.
+- `yarn build`: TypeScript and Vite/PWA build pass. Existing large-bundle warning remains (~1.49 MB JS before compression); no build error.
+- Screenshots reviewed at 1440×1000 and 390×844. No horizontal overflow or runtime page errors in the tested journeys. Missing field artwork found during review was added for all twelve new card entries.
+- Official Lode supplemental notes checked; the restriction applies after resolution, not retrospectively. Covered by Divine recovery → Lode summon regression. Anguish does not trigger from its own summon; Azurune recognizes Special Summon windows, excluding Flip Summons.
+
+## Limitations shown in the app
+
+Scripted opponent policies; review flags are heuristics; optional “When” timing and damage-calculation windows remain simplified. Black Goat declarations cover the simulated card pool. Paleozoic face-down resets are simplified. Scope and per-card notes are reachable in the player UI. Historical tests below do not make obsolete routes or lists current.
+
+---
+
 # QA log — V3 Stage 4 (integration & QA), 2026-09-27
 
 ## Blue-Eyes Tonight addendum — 2026-10-01

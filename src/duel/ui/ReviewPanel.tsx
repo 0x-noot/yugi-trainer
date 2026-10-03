@@ -107,9 +107,10 @@ export function ReviewPanel(props: { sess: DuelSession; actions?: React.ReactNod
         {props.actions && <div className="mt-4 flex flex-wrap gap-2">{props.actions}</div>}
       </section>
       <section className="panel p-4"><div className="label mb-2">Life Points</div><LpChart points={rv.lp} /></section>
+      <p className="text-sm text-ink-400">Review flags are coaching heuristics. Holding a legal response can be correct; use the log to decide what you would change.</p>
       <section className="panel grid gap-4 p-4 md:grid-cols-2">
-        <Items title="Missed interrupts" items={rv.missed} tone="bad" empty="None: every time you could stop their search, Summon or Spell, you did (or you had nothing)." />
-        <Items title="Questionable negations" items={rv.wasted} tone="warn" empty="None: your negations hit effects that mattered." />
+        <Items title="Missed interrupts" items={rv.missed} tone="bad" empty="No unused response was flagged by the coach." />
+        <Items title="Questionable negations" items={rv.wasted} tone="warn" empty="No questionable negation was flagged by the coach." />
         <Items title="Good interrupts" items={rv.goodNegations} tone="good" empty="No negation used this game." />
       </section>
       <section className="panel p-4">

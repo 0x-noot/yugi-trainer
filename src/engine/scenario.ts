@@ -1,5 +1,5 @@
 import { getCard } from '../cards';
-import { DEFAULT_DECK, expandDeck, type DeckList } from '../cards/decks';
+import { ODION_DECK as DEFAULT_DECK, expandDeck, type DeckList } from '../cards/decks';
 import { emptyState, newInstance, shuffleDeck, placeMonster, placeSpellTrap, placeScale, EngineError } from './state';
 import type { GameState, PlayerId, Phase, PlayerFlags, SummonKind } from './types';
 

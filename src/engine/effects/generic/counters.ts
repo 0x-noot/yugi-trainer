@@ -10,7 +10,7 @@ const top = (s: GameState): ChainLink | undefined => s.chain[s.chain.length - 1]
 /** In the Summon-negation window, against the other player's Summon. */
 export function summonWindowFor(s: GameState, p: PlayerId, specialOnly = false): boolean {
   if (s.window?.kind !== 'summon' || !s.summoning || s.summoning.player === p) return false;
-  if (specialOnly && (s.summoning.kind === 'normal' || s.summoning.kind === 'tribute')) return false;
+  if (specialOnly && (s.summoning.kind === 'normal' || s.summoning.kind === 'tribute' || s.summoning.kind === 'flip')) return false;
   return true;
 }
 /**

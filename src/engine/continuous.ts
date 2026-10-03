@@ -185,6 +185,8 @@ export function continuousDefMod(s: GameState, target: CardInstance): number {
   return n;
 }
 export function cannotBeDestroyed(s: GameState, target: CardInstance, by: 'battle' | 'effect', src?: SourceInfo): boolean {
+  if (by === 'effect' && Number(target.mem?.eldlichUntil ?? -1) >= s.turn) return true;
+  if (by === 'battle' && ((s.players[target.controller].flags.duelMem.roarProtection as {name:string;until:number}[]) ?? []).some(r => r.until >= s.turn && (getCard(target.cardId).name.startsWith('Primite') || ((target.trapMonster?.kind === 'normal' || getCard(target.cardId).monsterKind === 'normal') && getCard(target.cardId).name === r.name)))) return true;
   if (by === 'effect' && target.protectedThisTurn) return true;
   if (by === 'effect' && target.mem?.immuneToOppDestroy && src && src.player !== target.controller) return true;
   for (const { def, card } of activeContinuous(s)) if (def.cannotBeDestroyed && def.cannotBeDestroyed(s, card, target, by, src)) return true;
@@ -273,7 +275,8 @@ export function activationForbidden(s: GameState, player: PlayerId, c: CardInsta
   }
   return null;
 }
-export function summonForbidden(s: GameState, player: PlayerId, cardId: string, kind: SummonKind, byEffect: boolean): string | null {
+export function summonForbidden(s: GameState, player: PlayerId, cardId: string, kind: SummonKind, byEffect: boolean, fromZone?: string): string | null {
+  if (!['normal','tribute','flip'].includes(kind) && fromZone !== 'gy' && ((s.players[player].flags.turnMem.goatSummonNames as string[]) ?? []).includes(getCard(cardId).name)) return 'The Black Goat Laughs: this name can only be Special Summoned from the GY this turn';
   const own = summonConditions.get(cardId);
   if (own) { const why = own(s, player, cardId, kind, byEffect); if (why) return why; }
   const f = s.players[player].flags;

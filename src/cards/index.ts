@@ -1,4 +1,6 @@
-import { CARD_DATA } from './cardData';
+import { CARD_DATA as LEGACY_CARD_DATA } from './cardData';
+import { CURRENT_CARD_DATA } from './currentCardData';
+const CARD_DATA = [...LEGACY_CARD_DATA, ...CURRENT_CARD_DATA];
 import type { CardData } from './types';
 
 const byId = new Map<string, CardData>();

@@ -68,6 +68,7 @@ export function unswap(plan: SidePlanIds, dir: 'in' | 'out', id: string): SidePl
 
 /** The play guide's side plan for this matchup, clamped to your actual deck and made 1-for-1. */
 export function suggestedSide(base: DeckList, opp: MetaDeckId): SuggestedSide {
+  if (base.name === 'Primite–Apophis Control') return { plan: {in:{},out:{}}, notes: 'Start from your real Side Deck. Exchange one-for-one based on what you observed; no old target-list plan is prefilled.', lines: [], skipped: [] };
   const entry = MATCHUPS.find((m) => m.id === opp);
   if (!entry) return { plan: EMPTY_PLAN, notes: '', lines: [], skipped: [] };
   const skipped: string[] = [];

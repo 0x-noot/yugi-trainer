@@ -74,7 +74,7 @@ export function MatchView(props: { match: MatchState; onChange: (m: MatchState) 
         <section className="panel p-5">
           <div className="eyebrow">{m.games.length ? `You lost game ${m.games.length}` : 'Coin flip: you won'}</div>
           <h2 className="mt-1 font-display text-2xl">Go first or second?</h2>
-          <p className="mt-1 text-sm text-ink-300">{m.games.length ? 'The loser of the previous game decides.' : 'The winner of the coin flip decides.'} Odion likes going first: Treasures of the Kings sets up the Temple board before they act.</p>
+          <p className="mt-1 text-sm text-ink-300">{m.games.length ? 'The loser of the previous game decides.' : 'The winner of the coin flip decides.'} Going first gives your traps time to become live. Going second lets you practice using your removal to recover a position.</p>
           <div className="mt-4 flex flex-wrap gap-2"><button className="btn-primary" onClick={() => update(chooseTurnOrder(m, true))}>Go first</button><button className="btn-ghost" onClick={() => update(chooseTurnOrder(m, false))}>Go second</button></div>
         </section>
       )}

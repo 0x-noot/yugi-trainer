@@ -46,7 +46,7 @@ export function SideDeckEditor(props: { base: DeckList; opponent: MetaDeckId; pl
         {sug.skipped.length > 0 && <p className="mt-2 text-xs text-ink-400">Not applied (your list differs from the guide): {sug.skipped.join('; ')}.</p>}
         {props.theirNotes && <p className="mt-2 text-sm text-amber-100">Their side deck: {props.theirNotes}</p>}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button className="btn-ghost btn-sm" onClick={() => setPlan(sug.plan)}>Use the suggested plan</button>
+          {sug.lines.length > 0 && <button className="btn-ghost btn-sm" onClick={() => setPlan(sug.plan)}>Use the suggested plan</button>}
           <button className="btn-ghost btn-sm" onClick={() => setPlan(EMPTY_PLAN)}>No changes</button>
         </div>
       </section>

@@ -6,6 +6,7 @@ import './generic/handtraps';
 import './generic/counters';
 import './generic/staples';
 import './generic/extra';
+import './generic/current';
 import './odion/temple';
 import './odion/apophis';
 import './odion/primite';

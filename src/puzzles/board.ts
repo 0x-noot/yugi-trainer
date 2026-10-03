@@ -5,7 +5,7 @@
  */
 import '../engine';
 import { findCardByName, getCard } from '../cards';
-import { DEFAULT_DECK, expandDeck } from '../cards/decks';
+import { ODION_DECK as DEFAULT_DECK, expandDeck } from '../cards/decks';
 import { scenario, type FieldSpec, type ScenarioSpec, type SideSpec, type SpellSpec } from '../engine/scenario';
 import type { GameState, Phase as EnginePhase, SummonKind } from '../engine/types';
 import type { BoardSpec, CardName, FieldMonster, FieldSpellTrap, Phase, PlayerSetup, TokenName } from '../content/types';

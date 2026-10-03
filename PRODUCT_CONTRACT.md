@@ -2,14 +2,13 @@
 
 Status: binding requirements for the replacement trainer.
 
-## Blue-Eyes physical companion addendum (2026-10-01)
+## Assembled-deck flight school addendum (2026-10-03)
 
-The active Blue-Eyes Attrition list may be taught through a separate physical-deck companion at `#/blue-eyes` while
-the deterministic simulator remains scoped to Primite Odion. That companion must identify itself as non-simulation,
-show the exact built 40/15/15 list, keep each physical action on one screen, provide optional spoken instructions, and
-teach the opening line, interaction timing, opening-hand roles and side-deck swap without requiring the player to move
-back and forth between prose and the real deck. Its advice is deterministic and covered by data and browser tests; it
-must never present an unimplemented Blue-Eyes card effect as engine-validated.
+The user explicitly requested restoring the trainer and confirmed that **simulated duels are essential**. The only active player list is the assembled October 2 Primite–Apophis Control 40/15/15. Remove the Blue-Eyes companion and historical target profiles from reachable UI. Historical fixtures may remain for regression coverage.
+
+Teach roles and short repeatable decisions through eight card lessons, three guided engine exercises, random owned-deck hands, then simulated single games and best-of-three matches. Simulation must use the same player list throughout. Keep the confirmed 11-card October 3 order incoming-only until delivery is confirmed; it does not alter practice hands or side decking.
+
+The parity requirements below are a quality target, not a statement that the current engine has no omissions. Show practical timing and card-specific limitations in the active UI. Do not label an automated practice result as evidence of locals competitiveness. Post-game review is heuristic advice, not a judge verdict.
 
 ## Goal
 

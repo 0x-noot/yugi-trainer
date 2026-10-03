@@ -268,7 +268,7 @@ function procedureSummonCmd(s: GameState, me: PlayerId, uid: string, procId: str
   const p = s.players[me];
   const key = hoptKey(data(s, uid).name, `proc:${proc.id}`);
   if (proc.oncePerTurn && p.hopt.includes(key)) throw new EngineError(`You can only Special Summon "${data(s, uid).name}" once per turn this way`);
-  const why = summonForbidden(s, me, c.cardId, proc.kind, false);
+  const why = summonForbidden(s, me, c.cardId, proc.kind, false, c.loc.zone);
   if (why) throw new EngineError(why);
   if (!proc.condition(s, me, uid)) throw new EngineError('The Summon condition is not met');
   const ctx = makeCtx(s, me, c, stream);
@@ -382,7 +382,7 @@ export function isCardActivation(c: { loc: Location; faceUp: boolean }, eff: Eff
  */
 export function isMonsterEffect(cardId: string, eff: EffectDef, zone?: ZoneKind): boolean {
   const d = getCard(cardId);
-  if (d.cardType !== 'monster' || eff.kind === 'spell' || eff.kind === 'trap' || eff.kind === 'pendulum') return false;
+  if ((d.cardType !== 'monster' && !(d.trapMonster?.kind === 'effect' && (zone === 'mmz' || zone === 'emz' || zone === undefined))) || eff.kind === 'spell' || eff.kind === 'trap' || eff.kind === 'pendulum') return false;
   if (zone === 'pzone') return false;
   if (zone === undefined && eff.from.length > 0 && eff.from.every((f) => f === 'pzone')) return false;
   return true;
@@ -830,6 +830,7 @@ function resolveBattle(s: GameState) {
     }
   }
   for (const u of destroyed) destroy(s, u, 'battle', { force: true });
+  if ([a.uid, b.target].some(u => u && getCard(s.cards[u].cardId).monsterKind === 'xyz')) for (const p of s.players) p.flags.turnMem.xyzBattled = true;
   emit(s, { t: 'battleResult', attacker: a.uid, target: b.target, damage, destroyed });
 }
 function consumeProtect(t: { battleProtectOnce?: boolean }): boolean {
@@ -956,6 +957,7 @@ export function sourceOf(ctx: Ctx, targets = false): SourceInfo {
 }
 
 export interface SpecialSummonOpts {
+  asTrapNormal?: boolean;
   position?: 'attack' | 'defense';
   /** Ask the controller for the battle position (face-up Attack or Defense). */
   choosePosition?: boolean;
@@ -980,8 +982,8 @@ export function specialSummon(ctx: Ctx, uid: string, opts: SpecialSummonOpts = {
   const d = getCard(c.cardId);
   const from = c.loc.zone;
   const kind = opts.kind ?? 'special';
-  if (d.cardType !== 'monster') throw new IllegalChoice('Only monsters can be Special Summoned');
-  if (!opts.ignoreConditions) { const why = summonForbidden(s, player, d.id, kind, true); if (why) { log(s, `${d.name} cannot be Special Summoned: ${why}`); return false; } }
+  if (d.cardType !== 'monster' && !opts.asTrapNormal) throw new IllegalChoice('Only monsters can be Special Summoned');
+  if (!opts.ignoreConditions) { const why = summonForbidden(s, player, d.id, kind, true, from); if (why) { log(s, `${d.name} cannot be Special Summoned: ${why}`); return false; } }
   const fromExtra = from === 'extra';
   if (fromExtra && !isExtraDeckCard(d) && !d.isPendulum) throw new IllegalChoice('Cannot Special Summon that from the Extra Deck');
   const needsLink = fromExtra && (d.monsterKind === 'link' || (!!d.isPendulum && c.faceUp));
@@ -991,6 +993,7 @@ export function specialSummon(ctx: Ctx, uid: string, opts: SpecialSummonOpts = {
   const position = opts.position ?? (opts.choosePosition && d.monsterKind !== 'link' ? ctx.choose<'attack' | 'defense'>(`${d.name}: Special Summon in which position?`, [{ label: 'Attack Position', value: 'attack' }, { label: 'Defense Position', value: 'defense' }], { player }) : 'attack');
   c.controller = player;
   placeMonster(s, uid, zone, opts.faceDown ? 'defense' : position, !opts.faceDown);
+  if (opts.asTrapNormal) c.trapMonster = {kind:'normal',race:'Aqua',attribute:'WATER',level:2,atk:1200,def:0};
   if (opts.negate) { c.negated = 'field'; emit(s, { t: 'negateCard', uid, by: getCard(ctx.card.cardId).name }); }
   if (opts.cannotAttack) c.cannotAttack = true;
   if (opts.destroyAtEnd) c.destroyAtEnd = true;
@@ -1017,7 +1020,7 @@ export function summonSelfAsTrapMonster(ctx: Ctx, opts: { position?: 'attack' | 
   placeMonster(s, c.uid, zone, position, true);
   c.trapMonster = stats;
   markSummon(s, c.uid, 'special', ctx.player, 'stz');
-  log(s, `${d.name} is Special Summoned as a Normal Monster (${stats.race}/${stats.attribute}/Level ${stats.level}/ATK ${stats.atk}/DEF ${stats.def}); it is still a Trap`);
+  log(s, `${d.name} is Special Summoned as a ${stats.kind === 'normal' ? 'Normal' : 'Effect'} Monster (${stats.race}/${stats.attribute}/Level ${stats.level}/ATK ${stats.atk}/DEF ${stats.def}); it is still a Trap`);
   return true;
 }
 /** Can a trap monster Special Summon itself right now (used in activation conditions)? */

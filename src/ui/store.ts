@@ -2,7 +2,6 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { idbStorage } from '../progression/persist';
 import { DEFAULT_DECK, type DeckList } from '../cards/decks';
-import { hasCard } from '../cards';
 import { SKILLS, type SkillId } from '../progression/skills';
 import { storeKey } from './profiles';
 import { emptyCurriculum, emptyJudge, type CurriculumProgress, type JudgeProgress } from '../progression/curriculum';
@@ -111,7 +110,7 @@ export const useStore = create<Store>()(
       }),
       awardBadge: (id) => get().update((p) => { if (!p.badges.includes(id)) p.badges.push(id); }),
     }),
-    { name: storeKey(), storage: createJSONStorage(() => idbStorage), partialize: (s) => ({ settings: s.settings, progress: s.progress, deck: s.deck }), merge: (persisted, current) => { const p = persisted as Partial<Store> | undefined; const deckOk = !!p?.deck && (['main', 'extra', 'side'] as const).every((z) => Object.keys(p.deck![z] ?? {}).every(hasCard)); return { ...current, ...p, deck: deckOk ? p!.deck! : DEFAULT_DECK, settings: { ...current.settings, ...(p?.settings ?? {}) }, progress: { ...current.progress, ...(p?.progress ?? {}), stats: { ...current.progress.stats, ...(p?.progress?.stats ?? {}) }, judge: { ...emptyJudge(), ...(p?.progress?.judge ?? {}) }, curriculum: { ...emptyCurriculum(), ...(p?.progress?.curriculum ?? {}) } } }; } },
+    { name: storeKey(), storage: createJSONStorage(() => idbStorage), partialize: (s) => ({ settings: s.settings, progress: s.progress, deck: s.deck }), merge: (persisted, current) => { const p = persisted as Partial<Store> | undefined; return { ...current, ...p, deck: DEFAULT_DECK, settings: { ...current.settings, ...(p?.settings ?? {}) }, progress: { ...current.progress, ...(p?.progress ?? {}), stats: { ...current.progress.stats, ...(p?.progress?.stats ?? {}) }, judge: { ...emptyJudge(), ...(p?.progress?.judge ?? {}) }, curriculum: { ...emptyCurriculum(), ...(p?.progress?.curriculum ?? {}) } } }; } },
   ),
 );
 
