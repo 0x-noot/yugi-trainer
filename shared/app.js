@@ -137,7 +137,10 @@
         + `<div class="card"><h3>When you choose to practise</h3><p>The saved deck is ready to import after your studies.</p><div class="actions"><a class="primary button-link" href="dueling-nexus.ydk" download>↓ Download Nexus import</a><a href="deck-list.md">Read exact deck list ↗</a></div></div>`;
       document.getElementById('save-notes').onclick = () => { state.notes = document.getElementById('notes').value; save(); document.getElementById('saved-message').textContent = 'Saved in this browser.'; };
     }
-    document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => go({ lessons: '#lessons', route: '#decisions', deck: '#cards', notes: '#notes' }[button.dataset.view]));
+    document.querySelectorAll('[data-view]').forEach(button => {
+      button.onclick = () => go({ lessons: '#lessons', route: '#decisions', deck: '#cards', notes: '#notes' }[button.dataset.view]);
+      button.disabled = false;
+    });
     window.addEventListener('hashchange', navigate);
     updateProgress(); navigate();
   }

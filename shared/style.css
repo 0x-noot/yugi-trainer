@@ -30,6 +30,7 @@ h1 em { color:var(--gold); font-style:normal; }
 .rail-title { color:#8fa6ad; font-size:11px; letter-spacing:.18em; font-weight:700; padding:0 11px 11px; }
 .nav-item { width:100%; border:0; display:flex; align-items:center; gap:12px; padding:12px; border-radius:10px; background:transparent; color:#d6e1df; text-align:left; font-weight:600; }
 .nav-item:hover,.nav-item:focus-visible { background:#223743; }
+.nav-item:disabled { cursor:wait; opacity:.55; }
 .nav-item.active { color:var(--gold); background:#334044; box-shadow:inset 3px 0 var(--gold); }
 .nav-item span { color:#85a7a8; font-size:11px; letter-spacing:.1em; }
 .nav-item small { margin-left:auto; color:#a8bcbd; }
