@@ -1,0 +1,1207 @@
+{
+  "id": "blue-eyes",
+  "storageKey": "blue-eyes-primite-academy-v1",
+  "title": "Blue-Eyes / Primite Academy",
+  "shortName": "BLUE-EYES / PRIMITE",
+  "mark": "◇",
+  "hero": [
+    "Meet your small starters.",
+    "Understand your Dragons."
+  ],
+  "eyebrow": "Know Yu-Gi-Oh? Start fresh with Blue-Eyes / Primite.",
+  "intro": "Begin with Sage and Blue-Eyes White Dragon. Learn the support cards a few at a time, then read the Sage, Wishes and Primite routes through worked examples and decision checks. Study here at your own pace; use your own duels for practice afterwards.",
+  "deckStatus": "Your committed owned build · 40 / 15 / 15 · 3 Maiden, 2 Wishes · audited against the October 19 list.",
+  "startNote": "Lesson 1 introduces only Sage and Blue-Eyes White Dragon. Maiden, the Link bridge and your first Synchro follow in small steps. You do not need to know the full deck to begin.",
+  "deckIntro": "Learn Sage and Blue-Eyes, then Maiden / True Light, the Link Spirit / Mausoleum, and finally Beryl / Lode. This exact list has 3 Maiden and 2 Wishes; no Alternative White Dragon or Ultimate Fusion is included.",
+  "notesPrompt": "Explain one name or restriction in your own words. Save a route you understand, or a question to revisit before you choose to practise.",
+  "studyPlan": [
+    [
+      "First pass · Lessons 1–5",
+      "Learn Sage, Maiden, the Link bridge and the first Synchro route. Wishes and Roar provide a second opening. Pause whenever a name is unfamiliar."
+    ],
+    [
+      "Add Primite · Lessons 6–9",
+      "Understand Beryl and Lode, compare two worked openings, and study the three different restrictions."
+    ],
+    [
+      "Understand the choices · Lessons 10–16",
+      "Read the interaction, recovery and Extra Deck lessons, then use the decision lab to check the reasons behind your choices."
+    ]
+  ],
+  "glossary": [
+    [
+      "Tuner",
+      "A monster used as the Tuner requirement of a Synchro Summon. Maiden is Level 1; Blue-Eyes is a Level 8 non-Tuner."
+    ],
+    [
+      "Link Spirit",
+      "Spirit with Eyes of Blue: the Link-1 bridge that finds Mausoleum and limits Special Summons while face-up."
+    ],
+    [
+      "Spirit Dragon",
+      "Blue-Eyes Spirit Dragon: the Level 9 Synchro with a Graveyard-effect negate."
+    ],
+    [
+      "Ultimate Spirit",
+      "Blue-Eyes Ultimate Spirit Dragon: the Level 12 Synchro whose negate responds to activations on the field."
+    ],
+    [
+      "Normal Monster",
+      "A monster category, not a statement that a monster was Normal Summoned. Blue-Eyes White Dragon is Normal; Beryl is an Effect Monster."
+    ],
+    [
+      "Follow-up",
+      "Cards or effects preserved or recovered for your next useful turn."
+    ]
+  ],
+  "featured": [
+    "Sage with Eyes of Blue",
+    "Blue-Eyes White Dragon",
+    "Maiden of White",
+    "True Light",
+    "Spirit with Eyes of Blue",
+    "Mausoleum of White",
+    "Wishes for Eyes of Blue",
+    "Roar of the Blue-Eyed Dragons",
+    "Primite Dragon Ether Beryl",
+    "Primite Lordly Lode",
+    "Primite Drillbeam",
+    "Blue-Eyes Spirit Dragon",
+    "Blue-Eyes Ultimate Spirit Dragon"
+  ],
+  "roles": {
+    "Blue-Eyes White Dragon": [
+      "Engine material",
+      "Level 8 Normal Dragon; the shared resource for Blue-Eyes and Primite."
+    ],
+    "Blue-Eyes Jet Dragon": [
+      "Recovery",
+      "Needs Blue-Eyes on field/GY to activate its destruction-trigger summon or battle bounce."
+    ],
+    "Maiden of White": [
+      "Setup / Tuner",
+      "Places True Light, then can revive from GY after a Blue-Eyes Special Summon."
+    ],
+    "Sage with Eyes of Blue": [
+      "Starter / Tuner",
+      "Normal Summon to find a different Level 1 LIGHT Tuner."
+    ],
+    "Neo Kaiser Sea Horse": [
+      "Extension / Tuner",
+      "Extends with Blue-Eyes; its field-to-GY trigger can load an eligible monster."
+    ],
+    "Primite Dragon Ether Beryl": [
+      "Primite starter",
+      "Normal Summon to Set a Primite Spell/Trap; can Tribute itself for Normal Monster GY setup."
+    ],
+    "Wishes for Eyes of Blue": [
+      "Access",
+      "Discard to find a Level 1 LIGHT Tuner and eligible Blue-Eyes support."
+    ],
+    "Roar of the Blue-Eyed Dragons": [
+      "Summon / Fusion access",
+      "Use only one effect per turn; its summon effect limits later Extra Deck summons to Dragons."
+    ],
+    "Mausoleum of White": [
+      "Setup",
+      "Extra Normal Summon for a Level 1 LIGHT Tuner; targets your monster to send a Normal Monster."
+    ],
+    "Primite Lordly Lode": [
+      "Primite access",
+      "Activation searches; its summon effect later prevents Special Summoned on-field monster-effect activations that turn."
+    ],
+    "Primite Drillbeam": [
+      "Targeted interaction",
+      "Reveal another Primite/Normal card or meet its on-field alternative; negate and then banish a face-up target."
+    ],
+    "Majesty of the White Dragons": [
+      "Trap interaction",
+      "Show available Blue-Eyes White Dragon copies, then destroy that many opposing cards."
+    ],
+    "True Light": [
+      "Follow-up",
+      "One summon-or-Set choice per turn; face-up sent-to-GY effect destroys your monsters."
+    ],
+    "Ash Blossom & Joyous Spring": [
+      "Interaction",
+      "Negates a qualifying effect that includes specific movement from Deck."
+    ],
+    "Effect Veiler": [
+      "Interaction",
+      "Opposing Main Phase; negate a targeted face-up opposing Effect Monster."
+    ],
+    "Infinite Impermanence": [
+      "Interaction",
+      "Targeted monster negate; hand activation requires you to control no cards."
+    ],
+    "Mulcharmy Fuwalos": [
+      "Going-second draws",
+      "Control no cards to activate; watches opponent Special Summons from Deck/Extra Deck."
+    ],
+    "Mulcharmy Purulia": [
+      "Going-second draws",
+      "Control no cards to activate; watches opponent Normal/Special Summons from hand."
+    ],
+    "Droll & Lock Bird": [
+      "Search limit",
+      "After its trigger condition, prevents further Main Deck adds for the turn."
+    ],
+    "D.D. Crow": [
+      "Graveyard interaction",
+      "Discard to target and banish an opposing Graveyard card."
+    ],
+    "Nibiru, the Primal Being": [
+      "Summon pressure",
+      "Main Phase after the opponent’s fifth monster Normal/Special Summoned that turn; read the Tribute effect and Token."
+    ],
+    "Triple Tactics Thrust": [
+      "Conditional access",
+      "Requires an opposing monster effect that turn; the card it Sets cannot be used that turn."
+    ],
+    "Pot of Prosperity": [
+      "Access / Extra cost",
+      "Banish chosen Extra cards face-down; no card-effect draws that turn and later opposing damage halved."
+    ],
+    "Blue-Eyes Spirit Dragon": [
+      "First Synchro",
+      "Level 9; GY negate and a Tribute swap if this copy was Synchro Summoned."
+    ],
+    "Blue-Eyes Ultimate Spirit Dragon": [
+      "Field interaction",
+      "Level 12; negates an activation on the field and protects your GY from opposing banishment."
+    ],
+    "Spirit with Eyes of Blue": [
+      "Link bridge",
+      "Finds Mausoleum; permits only Dragon Special Summons while face-up."
+    ],
+    "Indigo-Eyes Silver Dragon": [
+      "Rank 8 utility",
+      "Two Level 8 Dragons; check Lode before relying on its on-field effects."
+    ],
+    "Azure-Eyes Silver Dragon": [
+      "Protection / revival",
+      "Special Summon trigger protects current Dragons temporarily; own Standby revival."
+    ],
+    "Neo Blue-Eyes Ultimate Dragon": [
+      "Fusion / equip option",
+      "Read its three-Blue-Eyes material line; Wishes can equip it without Fusion Summoning it."
+    ],
+    "Blue-Eyes Tyrant Dragon": [
+      "Fusion alternative",
+      "Trap resistance; Fusion Summon or its equipped-Blue-Eyes Tribute procedure."
+    ],
+    "Blue-Eyes Twin Burst Dragon": [
+      "Battle answer",
+      "Can use two on-field Blue-Eyes through its own procedure without Polymerization."
+    ],
+    "Hieratic Seal of the Heavenly Spheres": [
+      "Dragon Link utility",
+      "Two Dragons; its opponent-turn interaction has a Tribute cost."
+    ],
+    "S:P Little Knight": [
+      "Generic Link utility",
+      "Not a Dragon; first check the Link Spirit and Roar restrictions."
+    ],
+    "Super Starslayer TY-PHON - Sky Crisis": [
+      "Emergency Extra option",
+      "Read its alternate procedure and Special Summon restriction before choosing it."
+    ],
+    "Accesscode Talker": [
+      "Generic Link finisher",
+      "Not a Dragon; needs legal Link material and freedom from Dragon restrictions."
+    ],
+    "Mulcharmy Meowls": [
+      "Side / draw tool",
+      "Control no cards to activate; watches opposing Special Summons from GY/banishment."
+    ],
+    "Cosmic Cyclone": [
+      "Side / backrow",
+      "Pay 1000 LP to target and banish a Spell/Trap."
+    ],
+    "Dark Ruler No More": [
+      "Side / monster board",
+      "Negates current face-up opposing monsters; no opposing damage that turn."
+    ],
+    "Ultimate Slayer": [
+      "Side / Extra removal",
+      "Send matching Extra Deck monster type to GY, then shuffle the target into Deck."
+    ],
+    "Lightning Storm": [
+      "Side / removal",
+      "Requires no face-up cards you control; choose opposing Attack Position monsters or backrow."
+    ],
+    "Dark Hole": [
+      "Side / monster removal",
+      "Destroys all monsters on the field."
+    ],
+    "Book of Moon": [
+      "Side / disruption",
+      "Targets a face-up monster and changes it to face-down Defense Position."
+    ],
+    "Solemn Judgment": [
+      "Side / Counter Trap",
+      "Pay half LP to negate a relevant Summon or Spell/Trap activation."
+    ],
+    "Solemn Warning": [
+      "Side / Counter Trap",
+      "Pay 2000 LP; read the specific summon-related activation window."
+    ],
+    "Torrential Tribute": [
+      "Side / summon response",
+      "Respond to a summon to destroy all monsters on the field."
+    ]
+  },
+  "lessons": [
+    {
+      "stage": "Meet the deck",
+      "title": "Your first two names",
+      "subtitle": "Sage starts; Blue-Eyes supplies the large Dragon.",
+      "lead": "You know the game rules. Start here as if this is your first Blue-Eyes / Primite deck. Small monsters and support cards find and recycle Blue-Eyes White Dragon; the Extra Deck turns those resources into interaction and later damage.",
+      "cards": [
+        [
+          "Sage with Eyes of Blue",
+          "Level 1 LIGHT Tuner · starter",
+          "Its Normal Summon can search a different Level 1 LIGHT Tuner. This is a small setup monster, not your attacker."
+        ],
+        [
+          "Blue-Eyes White Dragon",
+          "Level 8 Normal Dragon · engine material",
+          "The familiar 3000 ATK Dragon. Many cards summon or reuse it, and its Normal Monster status connects the two engines."
+        ]
+      ],
+      "blocks": [
+        [
+          "A useful first goal",
+          "Understand how a small Tuner and Blue-Eyes can become a Synchro Monster. The first route arrives in Lesson 4, after the supporting names are introduced."
+        ],
+        [
+          "Leave the full list for later",
+          "The saved deck has 40 Main, 15 Extra and 15 Side cards. You only need these two names for this check."
+        ]
+      ],
+      "example": {
+        "title": "Read the jobs",
+        "setup": "Imagine Sage and Blue-Eyes White Dragon are both in your hand.",
+        "steps": [
+          "Sage can be Normal Summoned without a Tribute and can find another Tuner.",
+          "Blue-Eyes is a Level 8 Normal Monster. The deck usually uses an effect to summon it instead of spending two Tributes."
+        ],
+        "takeaway": "A starter is the card that begins useful setup; the largest monster in your hand is not automatically the starter."
+      },
+      "q": "Which card is the first small Normal Summon to recognize?",
+      "options": [
+        "Sage with Eyes of Blue",
+        "Blue-Eyes White Dragon",
+        "Every Level 8 monster"
+      ],
+      "answer": 0,
+      "explain": "Sage is the Level 1 starter. Blue-Eyes is a resource the support cards help place on the field."
+    },
+    {
+      "stage": "Meet the support",
+      "title": "Maiden and True Light",
+      "subtitle": "A card in your hand can become a face-up support trap.",
+      "lead": "Maiden has two connected jobs: place True Light, then return from the Graveyard after Blue-Eyes is Special Summoned. Track where Maiden is before expecting either job.",
+      "cards": [
+        [
+          "Maiden of White",
+          "Level 1 LIGHT Tuner · setup and return",
+          "Send it from hand or field to the Graveyard to place True Light face-up from hand, Deck or Graveyard."
+        ],
+        [
+          "True Light",
+          "Continuous Trap · recurring support",
+          "Its once-per-turn choice can summon Blue-Eyes from hand or Graveyard, or Set eligible support from Deck."
+        ]
+      ],
+      "blocks": [
+        [
+          "Place is different from Set",
+          "Maiden places True Light face-up. You do not wait a turn to flip that placed card. Its effect still has its own legal targets and once-per-turn limit."
+        ],
+        [
+          "The risk belongs to the card",
+          "If face-up True Light is sent from your Spell & Trap Zone to the Graveyard, its effect destroys all your monsters. Its Set option also excludes names you already control or have in the Graveyard."
+        ]
+      ],
+      "example": {
+        "title": "Watch Maiden change zones",
+        "setup": "Assume Maiden is in hand, True Light is available in Deck, and Blue-Eyes is in your Graveyard.",
+        "steps": [
+          "Send Maiden from hand to the Graveyard to place True Light face-up.",
+          "Use True Light’s summon option to revive Blue-Eyes, assuming nothing prevents it.",
+          "Maiden was in the Graveyard when Blue-Eyes was Special Summoned, so her return effect can activate."
+        ],
+        "takeaway": "Maiden returns through a Graveyard effect. You must still be allowed to Special Summon her Spellcaster type."
+      },
+      "q": "What does Maiden’s first effect do?",
+      "options": [
+        "Places True Light face-up and sends Maiden to the Graveyard as its cost",
+        "Sets True Light face-down for a later turn",
+        "Directly Synchro Summons a boss"
+      ],
+      "answer": 0,
+      "explain": "Maiden sends herself first, then places True Light. Those two zone changes prepare later revival."
+    },
+    {
+      "stage": "Meet the bridge",
+      "title": "The Link Spirit and Mausoleum",
+      "subtitle": "Two more names that connect your small monsters to Blue-Eyes.",
+      "lead": "Spirit with Eyes of Blue is a Link-1. It converts a small Dragon or Spellcaster into access to Mausoleum, then can Tribute itself to summon a Blue-Eyes from hand or Graveyard.",
+      "cards": [
+        [
+          "Spirit with Eyes of Blue",
+          "Link-1 Dragon · the bridge",
+          "Needs one Level 4 or lower Dragon or Spellcaster. Its Link Summon can find Mausoleum of White."
+        ],
+        [
+          "Mausoleum of White",
+          "Field Spell · extra Normal Summon and Graveyard setup",
+          "Gives an additional Normal Summon for a Level 1 LIGHT Tuner. Its other effect targets a face-up monster you control and sends a Normal Monster from hand or Deck to the Graveyard."
+        ]
+      ],
+      "blocks": [
+        [
+          "The Link Spirit has a live restriction",
+          "While it is face-up, you can Special Summon only Dragons. Maiden is a Spellcaster. Normal Summoning Maiden is allowed; Special Summoning her is not."
+        ],
+        [
+          "Why the Tribute matters",
+          "Tributing the Link Spirit removes that restriction before its summon effect resolves. Blue-Eyes can then arrive, followed by Maiden’s Graveyard trigger."
+        ]
+      ],
+      "example": {
+        "title": "Choose the extra Normal Summon",
+        "setup": "Assume you already Normal Summoned Sage and now control Mausoleum.",
+        "steps": [
+          "Mausoleum can supply an additional Normal Summon for Maiden, because she is a Level 1 LIGHT Tuner.",
+          "It does not provide an unrestricted second Normal Summon for Beryl or Blue-Eyes.",
+          "Its send effect still needs a face-up monster on your field to target."
+        ],
+        "takeaway": "Mausoleum provides two separate resources: a specific extra Normal Summon and a way to load a Normal Monster."
+      },
+      "q": "While the Link Spirit is face-up, which Special Summon is prevented?",
+      "options": [
+        "Maiden of White, a Spellcaster",
+        "Blue-Eyes White Dragon, a Dragon",
+        "Every Dragon summon"
+      ],
+      "answer": 0,
+      "explain": "The restriction checks the monster’s Type. It lasts while the Link Spirit remains face-up."
+    },
+    {
+      "stage": "Your first route",
+      "title": "Read the Sage route",
+      "subtitle": "A full example, now that the supporting cards have names.",
+      "lead": "The first endpoint is Blue-Eyes Spirit Dragon, a Level 9 Synchro. Blue-Eyes is Level 8 and Maiden is a Level 1 Tuner. The route below assumes no interruption, unused effects, and the named search targets still available.",
+      "cards": [
+        [
+          "Blue-Eyes Spirit Dragon",
+          "Level 9 Synchro · first destination",
+          "A Tuner plus non-Tuner Blue-Eyes material. It can answer a Graveyard effect and, if Synchro Summoned, Tribute itself for another LIGHT Dragon Synchro."
+        ],
+        [
+          "Sage with Eyes of Blue",
+          "Starter",
+          "Its Normal Summon search supplies Maiden."
+        ],
+        [
+          "Maiden of White",
+          "Returning Tuner",
+          "She waits in the Graveyard for Blue-Eyes to be Special Summoned."
+        ]
+      ],
+      "blocks": [
+        [
+          "Remember the reasons",
+          "Sage finds Maiden. The Link Spirit finds Mausoleum. Mausoleum loads Blue-Eyes. Maiden places True Light. The Link Spirit revives Blue-Eyes and leaves the field so Maiden can return."
+        ],
+        [
+          "Track the actual zones",
+          "Blue-Eyes must be in hand or Graveyard for the Link Spirit’s Tribute effect. Maiden must already be in the Graveyard when Blue-Eyes is Special Summoned."
+        ]
+      ],
+      "example": {
+        "title": "Sage → Spirit Dragon",
+        "setup": "Start with Sage in hand and an otherwise empty field. Other hand cards are not used in this example.",
+        "steps": [
+          "Normal Summon Sage; search Maiden.",
+          "Link Summon Spirit with Eyes of Blue using Sage; add Mausoleum from Deck.",
+          "Activate Mausoleum; use its extra Normal Summon for Maiden.",
+          "Use Mausoleum targeting Maiden; send Blue-Eyes White Dragon from Deck to the Graveyard.",
+          "Send Maiden from field to the Graveyard to place True Light face-up.",
+          "Tribute the Link Spirit; summon Blue-Eyes from your Graveyard.",
+          "With the Link Spirit gone, use Maiden’s Graveyard trigger to summon her.",
+          "Use Level 1 Maiden plus Level 8 Blue-Eyes to Synchro Summon Blue-Eyes Spirit Dragon."
+        ],
+        "takeaway": "The endpoint is the Level 9 Synchro, not the similarly named Link. True Light can provide further revival if its effect is still unused."
+      },
+      "q": "Why does the Link Spirit leave before Maiden’s return?",
+      "options": [
+        "Its Dragon-only restriction would prevent her Spellcaster Special Summon",
+        "Maiden must be destroyed by battle first",
+        "All Link Monsters prevent Synchro Summons"
+      ],
+      "answer": 0,
+      "explain": "Tributing the Link Spirit removes its continuous restriction before Blue-Eyes is summoned and Maiden triggers."
+    },
+    {
+      "stage": "Another opening",
+      "title": "Wishes and Roar",
+      "subtitle": "A search spell can supply a different route.",
+      "lead": "Wishes costs a discard, then finds two cards. Roar brings a Blue-Eyes onto the field. This opening can avoid the Link Spirit entirely.",
+      "cards": [
+        [
+          "Wishes for Eyes of Blue",
+          "Normal Spell · two-part search",
+          "Discard one card as the activation cost, then find a Level 1 LIGHT Tuner and eligible Blue-Eyes support."
+        ],
+        [
+          "Roar of the Blue-Eyed Dragons",
+          "Normal Spell · summon or later Fusion",
+          "Its summon effect can bring Blue-Eyes White Dragon from Deck, Graveyard or banishment. You may use only one of its two effects per turn."
+        ]
+      ],
+      "blocks": [
+        [
+          "Plan the discard first",
+          "A discarded card is spent even if Wishes is negated. Avoid discarding a card that the rest of your hand still needs."
+        ],
+        [
+          "Roar sets a turn restriction",
+          "After its summon effect resolves, further Extra Deck summons that turn must be Dragons. Its Graveyard Fusion effect cannot also be used that same turn."
+        ]
+      ],
+      "example": {
+        "title": "Wishes → Maiden + Roar",
+        "setup": "Assume Wishes and a suitable discard are in hand, and Maiden plus Roar remain in Deck.",
+        "steps": [
+          "Activate Wishes, pay the discard, then add Maiden and Roar if it resolves.",
+          "Send Maiden from hand to the Graveyard to place True Light.",
+          "Use Roar’s summon effect for Blue-Eyes White Dragon.",
+          "With no Link Spirit blocking Spellcasters, Maiden can return from the Graveyard.",
+          "Synchro Summon Blue-Eyes Spirit Dragon using Maiden and Blue-Eyes."
+        ],
+        "takeaway": "Roar supplies the large Dragon; Maiden supplies the Tuner. Each card has a distinct job."
+      },
+      "q": "After using Roar’s summon effect, can you also use its Graveyard Fusion effect that turn?",
+      "options": [
+        "No; only one Roar effect may be used that turn",
+        "Yes, because Roar changed zones",
+        "Yes, if you use a second copy"
+      ],
+      "answer": 0,
+      "explain": "The name-wide limit permits only one of Roar’s effects per turn."
+    },
+    {
+      "stage": "Meet Primite",
+      "title": "Beryl and Lordly Lode",
+      "subtitle": "Why a Normal Dragon connects the engines.",
+      "lead": "Primite adds access to a Normal Monster and repeatable resources. Blue-Eyes White Dragon is both your Blue-Eyes engine card and the Normal Monster Primite can use.",
+      "cards": [
+        [
+          "Primite Dragon Ether Beryl",
+          "Level 4 Dragon · Primite starter",
+          "On Normal Summon, it can Set a Primite Spell/Trap directly from Deck. It can also Tribute itself to send a Normal Monster from Deck to Graveyard."
+        ],
+        [
+          "Primite Lordly Lode",
+          "Continuous Spell · search and summon",
+          "Its activation finds another Primite card. A separate effect declares a Normal Monster’s name and summons one from hand, Deck or Graveyard."
+        ]
+      ],
+      "blocks": [
+        [
+          "Set does not mean add to hand",
+          "Beryl places the selected card face-down in your Spell & Trap Zone. A Continuous Spell such as Lode may be activated that turn; a Set Quick-Play Spell must wait until a later turn."
+        ],
+        [
+          "Separate Lode’s effects",
+          "Activating Lode performs its Primite search. Its Normal Monster summon is a separate choice, with an on-field monster-effect restriction after resolution. You do not have to use it immediately."
+        ]
+      ],
+      "example": {
+        "title": "Two ways to find the same pair",
+        "setup": "Compare an opening Beryl with an opening Lode.",
+        "steps": [
+          "Normal Summon Beryl to Set Lode, then activate that Continuous Spell to search an eligible Primite card.",
+          "Or activate Lode from hand to search Beryl, then Normal Summon Beryl to Set another Primite Spell/Trap.",
+          "If a needed search target is no longer in Deck, re-evaluate the route rather than assuming a second copy exists."
+        ],
+        "takeaway": "Beryl and Lode provide access to each other. Neither is a substitute for every missing Tuner."
+      },
+      "q": "What does Beryl’s Normal Summon effect do?",
+      "options": [
+        "Sets a Primite Spell/Trap from Deck",
+        "Adds Maiden directly to hand",
+        "Synchro Summons Spirit Dragon"
+      ],
+      "answer": 0,
+      "explain": "Beryl’s direct Set effect is the first Primite action to recognize."
+    },
+    {
+      "stage": "Connect the engines",
+      "title": "Beryl plus Maiden",
+      "subtitle": "A Primite route that does not use the Link Spirit.",
+      "lead": "These two cards can supply Blue-Eyes and a returning Tuner without leaving a Dragon-only Link monster on the field. Lode’s restriction still matters, so the destination prepares interaction for the next turn.",
+      "cards": [
+        [
+          "Primite Dragon Ether Beryl",
+          "Starter and Graveyard setup",
+          "Can Set Lode, then Tribute itself to send Blue-Eyes from Deck."
+        ],
+        [
+          "Maiden of White",
+          "Support and returning Tuner",
+          "Can send herself from hand, then return after Lode summons Blue-Eyes."
+        ],
+        [
+          "Primite Lordly Lode",
+          "Normal Monster access",
+          "Can summon the Blue-Eyes Beryl sent to the Graveyard."
+        ]
+      ],
+      "blocks": [
+        [
+          "The Graveyard effect still works",
+          "Lode prevents activating effects of Special Summoned monsters on the field after its summon effect resolves. Maiden’s revival activates in the Graveyard, so that specific restriction does not stop it."
+        ],
+        [
+          "A smaller opening is still understandable",
+          "Beryl alone does not guarantee the Tuner in this example. State the second card rather than treating every Primite hand as the same full route."
+        ]
+      ],
+      "example": {
+        "title": "Beryl + Maiden → a Synchro",
+        "setup": "Assume Beryl and Maiden are in hand, named Deck targets are available, and no interruption or other restriction applies.",
+        "steps": [
+          "Normal Summon Beryl; Set Lode from Deck.",
+          "Activate Lode; search Primite Drillbeam for later interaction.",
+          "Tribute Beryl to send Blue-Eyes White Dragon from Deck to the Graveyard.",
+          "Send Maiden from hand to the Graveyard to place True Light.",
+          "Use Lode’s summon effect for Blue-Eyes White Dragon; its on-field effect restriction now applies for the rest of this turn.",
+          "Use Maiden’s Graveyard trigger to summon her; Synchro Summon Spirit Dragon.",
+          "True Light can revive the Blue-Eyes used as material if its effect is unused. Set Drillbeam for a later turn."
+        ],
+        "takeaway": "Spirit Dragon’s activated on-field effects must wait until Lode’s restriction ends. Also check Drillbeam’s reveal/Normal Monster condition before calling it usable."
+      },
+      "q": "Where does Maiden activate her revival effect in this route?",
+      "options": [
+        "In the Graveyard",
+        "As a Special Summoned monster on the field",
+        "In the Extra Deck"
+      ],
+      "answer": 0,
+      "explain": "Lode’s restriction does not prevent an effect that activates in the Graveyard."
+    },
+    {
+      "stage": "Connect the engines",
+      "title": "Beryl plus Sage",
+      "subtitle": "A second worked route, with the Link bridge removed in time.",
+      "lead": "Beryl and Sage together can use Mausoleum’s additional Normal Summon. The safe teaching route loads Blue-Eyes with Mausoleum, then Tributes the Link Spirit before Maiden returns.",
+      "cards": [
+        [
+          "Mausoleum of White",
+          "Extra Normal Summon",
+          "Its extra Normal Summon can be used for Sage, a Level 1 LIGHT Tuner."
+        ],
+        [
+          "Spirit with Eyes of Blue",
+          "Link bridge",
+          "Use its Tribute effect to remove the Dragon-only restriction and revive Blue-Eyes."
+        ],
+        [
+          "Sage with Eyes of Blue",
+          "Searches Maiden",
+          "The additional Normal Summon still lets Sage use its Normal Summon search."
+        ]
+      ],
+      "blocks": [
+        [
+          "This needs Beryl and Sage",
+          "The example is a two-card opening. Beryl’s search alone does not produce Sage from Deck."
+        ],
+        [
+          "Lode can remain a search tool",
+          "You can use its activation search and save its summon effect. In this example, Mausoleum and the Link Spirit supply Blue-Eyes instead."
+        ]
+      ],
+      "example": {
+        "title": "Let the Link Spirit leave",
+        "setup": "Assume Beryl and Sage are in hand, all named targets are available, and effects resolve.",
+        "steps": [
+          "Normal Summon Beryl to Set Lode.",
+          "Link Beryl into Spirit with Eyes of Blue; find and activate Mausoleum.",
+          "Activate Lode and search Drillbeam.",
+          "Use Mausoleum’s additional Normal Summon for Sage; search Maiden.",
+          "Use Mausoleum’s send effect targeting Sage; send Blue-Eyes White Dragon to the Graveyard.",
+          "Send Maiden from hand to the Graveyard to place True Light.",
+          "Tribute the Link Spirit to revive Blue-Eyes, then use Maiden’s Graveyard revival.",
+          "Synchro Summon Spirit Dragon. Set Drillbeam; use or preserve True Light’s revival according to the position."
+        ],
+        "takeaway": "Do not replace step 7 with Lode’s summon while leaving the Link Spirit face-up: Maiden would still be blocked by the Link’s restriction."
+      },
+      "q": "Which effect removes the Link Spirit before Maiden returns?",
+      "options": [
+        "The Link Spirit’s own Tribute-and-summon effect",
+        "Lode’s Normal Monster summon alone",
+        "Sage’s Normal Summon search"
+      ],
+      "answer": 0,
+      "explain": "Tributing the Link removes its live Dragon-only restriction."
+    },
+    {
+      "stage": "Read restrictions",
+      "title": "Three restrictions, three durations",
+      "subtitle": "Track the source, affected action and duration.",
+      "lead": "The deck’s restrictions are different. Knowing which one is active prevents a legal-looking Extra Deck card from becoming a dead choice.",
+      "cards": [
+        [
+          "Spirit with Eyes of Blue",
+          "While face-up · Special Summons",
+          "Only Dragons may be Special Summoned while the Link Spirit’s continuous restriction applies."
+        ],
+        [
+          "Roar of the Blue-Eyed Dragons",
+          "After its summon effect · Extra Deck",
+          "Further Extra Deck summons that turn must be Dragons. Leaving the Graveyard does not remove an already applied restriction."
+        ],
+        [
+          "Primite Lordly Lode",
+          "After its summon effect · effect activation",
+          "You cannot activate effects of Special Summoned monsters on the field for the rest of that turn. It does not forbid their summons."
+        ]
+      ],
+      "blocks": [
+        [
+          "Lode is not a retroactive ban",
+          "The official ruling permits its summon effect even after you used a Special Summoned monster’s effect earlier that turn. Resolve needed on-field effects first, then decide whether to summon with Lode."
+        ],
+        [
+          "Location matters",
+          "Lode blocks on-field activations even if the monster would Tribute itself as cost. It does not block Graveyard activations or automatically remove continuous effects."
+        ]
+      ],
+      "example": {
+        "title": "A summoned Indigo cannot use its trigger",
+        "setup": "Assume Lode’s Normal Monster summon effect has resolved, then you Xyz Summon Indigo-Eyes Silver Dragon.",
+        "steps": [
+          "Its summon itself is not prohibited by Lode.",
+          "Its Xyz Summon trigger activates on the field, so you cannot activate it that turn under Lode.",
+          "A later opponent’s turn is a new turn; Lode’s restriction from your turn has ended."
+        ],
+        "takeaway": "Check the desired effect, not just whether you can put the monster on the field."
+      },
+      "q": "After Lode’s summon resolves, can a Special Summoned monster activate an on-field effect by Tributing itself as cost?",
+      "options": [
+        "No; the effect would activate on the field",
+        "Yes; it leaves before the cost is paid",
+        "Only if it is a Dragon"
+      ],
+      "answer": 0,
+      "explain": "The activation location determines whether Lode prevents that activation."
+    },
+    {
+      "stage": "Understand the endpoint",
+      "title": "Three different Spirit names",
+      "subtitle": "The Link builds; the Level 9 interacts; the Level 12 answers field effects.",
+      "lead": "Blue-Eyes Spirit Dragon is the Synchro you made in the core examples. Its Graveyard negate and its Tribute effect are separate choices. The larger Ultimate Spirit is a different monster.",
+      "cards": [
+        [
+          "Blue-Eyes Spirit Dragon",
+          "Level 9 Synchro · Graveyard negate",
+          "Can respond to an effect activated in the Graveyard. Its Tribute effect requires this copy to have been Synchro Summoned."
+        ],
+        [
+          "Blue-Eyes Ultimate Spirit Dragon",
+          "Level 12 Synchro · field activation negate",
+          "Can negate an activation on the field. It does not cover every effect from the hand or Graveyard."
+        ],
+        [
+          "Azure-Eyes Silver Dragon",
+          "LIGHT Dragon Synchro · protection and revival",
+          "Its Special Summon trigger can protect your current Dragons temporarily. Its Standby Phase effect can revive a Normal Monster."
+        ]
+      ],
+      "blocks": [
+        [
+          "A swap has an End Phase consequence",
+          "Spirit Dragon’s Tribute effect summons another eligible LIGHT Dragon Synchro in Defense Position and schedules it for destruction in that turn’s End Phase. Read the chosen monster’s protection and destruction effects."
+        ],
+        [
+          "A swap is not a Synchro Summon",
+          "Ultimate Spirit brought out by that effect was not properly Synchro Summoned. You cannot later revive that copy from the Graveyard as though it were properly summoned."
+        ],
+        [
+          "One summon event, not the whole turn",
+          "Spirit Dragon prevents either player from Special Summoning two or more monsters at the same time. It does not limit each player to one Special Summon per turn."
+        ]
+      ],
+      "example": {
+        "title": "Match the negate to the location",
+        "setup": "Assume it is the opponent’s turn and your original Spirit Dragon was Synchro Summoned.",
+        "steps": [
+          "An effect activates in the Graveyard: Spirit Dragon’s negate is the relevant kind of answer.",
+          "An effect activates on the field: Ultimate Spirit’s negate covers that location if it is already available and usable.",
+          "Spirit Dragon’s Tribute effect can change the monster you control, but a newly summoned Ultimate Spirit cannot retroactively negate an activation that already occurred before it arrived."
+        ],
+        "takeaway": "Choose interaction by its legal activation window and location, not the shared word “Spirit”."
+      },
+      "q": "Which effect can Blue-Eyes Spirit Dragon’s negate answer?",
+      "options": [
+        "An effect activated in the Graveyard",
+        "Every Spell activated in the hand",
+        "Every monster effect regardless of location"
+      ],
+      "answer": 0,
+      "explain": "The Level 9 Spirit Dragon’s negate specifically responds to an effect activated in the Graveyard."
+    },
+    {
+      "stage": "Primite interaction",
+      "title": "Read Drillbeam before relying on it",
+      "subtitle": "A Quick-Play Spell with a reveal requirement.",
+      "lead": "Drillbeam is targeted interaction. First check how you are meeting its activation requirement, then identify a useful face-up target.",
+      "cards": [
+        [
+          "Primite Drillbeam",
+          "Quick-Play Spell · negate then banish",
+          "Normally reveal another Primite card or a Normal Monster from hand. A qualifying on-field Normal Monster or Level 5+ Primite lets you skip that reveal."
+        ],
+        [
+          "Majesty of the White Dragons",
+          "Normal Trap · destruction",
+          "Shows Blue-Eyes White Dragon copies across hand, face-up Monster Zone and Graveyard, then destroys that many opposing cards. This list has two actual copies, not three."
+        ]
+      ],
+      "blocks": [
+        [
+          "Your Synchro is not a Normal Monster",
+          "Spirit Dragon does not meet Drillbeam’s Normal Monster alternative. Beryl is only Level 4, so controlling Beryl alone also does not waive the reveal."
+        ],
+        [
+          "Set Quick-Play timing",
+          "A Drillbeam Set during your turn cannot be activated that same turn. It can be prepared for the opponent’s turn if its activation requirements will be met then."
+        ]
+      ],
+      "example": {
+        "title": "Is the Set Drillbeam ready?",
+        "setup": "Assume you control Spirit Dragon and face-up True Light, Blue-Eyes is in your Graveyard, and you have no revealable card in hand.",
+        "steps": [
+          "Spirit Dragon alone does not satisfy Drillbeam’s reveal exception.",
+          "If True Light can legally revive Blue-Eyes before you need Drillbeam, controlling that Normal Monster can meet the exception.",
+          "If the Normal Monster leaves before the relevant activation, check the requirement again."
+        ],
+        "takeaway": "A searched interaction card is useful only when its condition and timing are actually available."
+      },
+      "q": "Does a lone face-up Beryl remove Drillbeam’s reveal requirement?",
+      "options": [
+        "No; Beryl is a Level 4 Effect Monster",
+        "Yes; every Primite monster is enough",
+        "Yes; every Dragon is a Normal Monster"
+      ],
+      "answer": 0,
+      "explain": "The no-reveal alternative requires a Normal Monster or a Level 5 or higher Primite monster, excluding Tokens."
+    },
+    {
+      "stage": "Later turns",
+      "title": "Recover instead of restarting",
+      "subtitle": "True Light, Beryl and Jet can supply another turn.",
+      "lead": "The Graveyard is part of the deck’s resource loop. Look for an existing revival or return before spending a fresh starter.",
+      "cards": [
+        [
+          "Blue-Eyes Jet Dragon",
+          "Recurring Dragon · destruction trigger",
+          "Its activated effects require Blue-Eyes White Dragon on your field or in your Graveyard. Destruction can let Jet summon itself from hand or Graveyard."
+        ],
+        [
+          "Primite Dragon Ether Beryl",
+          "Own Standby Phase · returns to hand",
+          "Can return from your Graveyard if you have a Normal Monster on your field or in your Graveyard."
+        ],
+        [
+          "Neo Kaiser Sea Horse",
+          "Tuner and Graveyard setup",
+          "Can Special Summon itself from hand while you control Blue-Eyes. Being sent from field to Graveyard can load another eligible monster from Deck."
+        ]
+      ],
+      "blocks": [
+        [
+          "True Light is a continuing choice",
+          "Its summon and Set options share one once-per-turn choice. Check the Graveyard and face-up board before using that turn’s choice."
+        ],
+        [
+          "Jet has conditions",
+          "Jet protects other cards you control from opposing effect destruction while face-up. It does not protect itself or prevent every kind of removal."
+        ]
+      ],
+      "example": {
+        "title": "Find next-turn resources",
+        "setup": "Assume Blue-Eyes and Beryl are in your Graveyard, face-up True Light survives, and your next turn begins.",
+        "steps": [
+          "In your Standby Phase, Beryl can return to hand because a Normal Monster is in your Graveyard.",
+          "True Light can later revive Blue-Eyes if its effect is unused and the target is available.",
+          "The returned Beryl can be a fresh Normal Summon or a reveal for Drillbeam, depending on the position."
+        ],
+        "takeaway": "Recovery means counting useful resources already available, rather than requiring the original opening hand again."
+      },
+      "q": "When does Beryl’s Graveyard return occur?",
+      "options": [
+        "During your Standby Phase, with a Normal Monster on your field or in your Graveyard",
+        "Immediately whenever any card is destroyed",
+        "During every End Phase"
+      ],
+      "answer": 0,
+      "explain": "Beryl’s return has a specific phase and Normal Monster condition."
+    },
+    {
+      "stage": "Other Extra Deck choices",
+      "title": "Choose a job before a boss",
+      "subtitle": "Fusion and Xyz options come after the core Synchro plan.",
+      "lead": "The Extra Deck contains options for different positions. Learn how to access one useful alternative at a time; having a monster in the list does not guarantee that a given hand can summon it.",
+      "cards": [
+        [
+          "Blue-Eyes Tyrant Dragon",
+          "Fusion · trap resistance and attacks",
+          "Can be Fusion Summoned with Blue-Eyes plus a Dragon, or use its alternate first-summon procedure by Tributing Blue-Eyes equipped with a Fusion Monster."
+        ],
+        [
+          "Blue-Eyes Twin Burst Dragon",
+          "Fusion · battle utility",
+          "Can use its listed two on-field Blue-Eyes without Polymerization through its own summon procedure."
+        ],
+        [
+          "Indigo-Eyes Silver Dragon",
+          "Rank 8 Xyz · field negate and revival",
+          "Needs two Level 8 Dragons. Its on-field activated effects are unavailable after Lode’s summon restriction applies."
+        ]
+      ],
+      "blocks": [
+        [
+          "Two Fusion access tools in this list",
+          "Roar’s Graveyard effect can Fusion Summon on a turn you do not use its other effect. Wishes can equip a Blue-Eyes Fusion from Extra Deck to your Blue-Eyes; Tyrant has a procedure that can use that setup."
+        ],
+        [
+          "Generic does not mean unrestricted",
+          "S:P and Accesscode are not Dragons. Check the Link Spirit and Roar restrictions before considering them. Proper materials and other card-specific requirements still apply."
+        ]
+      ],
+      "example": {
+        "title": "An equipped Fusion is not summoned",
+        "setup": "Assume Wishes is in your Graveyard and you control Blue-Eyes White Dragon.",
+        "steps": [
+          "Wishes can banish itself to equip an eligible Blue-Eyes Extra Deck monster to that Blue-Eyes if its effect is available.",
+          "The equipped card is an Equip Spell, not a newly Fusion Summoned monster.",
+          "If the equip is a Fusion Monster, Tyrant’s alternate procedure can Tribute the equipped Blue-Eyes to Special Summon Tyrant, if no restriction prevents it."
+        ],
+        "takeaway": "Read the summon procedure separately from the equipped monster’s effects."
+      },
+      "q": "Equipping an Extra Deck monster with Wishes does what?",
+      "options": [
+        "Makes it an Equip Spell; it does not Fusion Summon it",
+        "Automatically summons that Fusion Monster",
+        "Counts as a Synchro Summon"
+      ],
+      "answer": 0,
+      "explain": "An equip and a summon are different game actions."
+    },
+    {
+      "stage": "Your defensive cards",
+      "title": "Recognize interaction by its job",
+      "subtitle": "A hand can contain engine cards and answers.",
+      "lead": "The remaining Main Deck cards often buy time or interrupt the opponent. Judge an answer by what it can legally respond to and what stopping that effect would achieve.",
+      "cards": [
+        [
+          "Ash Blossom & Joyous Spring",
+          "Hand interaction · Deck effects",
+          "Can negate a qualifying effect that adds from Deck, Special Summons from Deck, or sends from Deck to Graveyard."
+        ],
+        [
+          "Effect Veiler",
+          "Hand interaction · opponent’s Main Phase",
+          "Targets an opposing face-up Effect Monster to negate its effects for that turn."
+        ],
+        [
+          "Infinite Impermanence",
+          "Trap · face-up monster negate",
+          "Can be activated from hand only while you control no cards; a Set copy follows Trap timing."
+        ]
+      ],
+      "blocks": [
+        [
+          "Different locations, different answers",
+          "Crow banishes an opposing Graveyard card. Droll limits further Main Deck adds after its trigger condition. Nibiru has a summon-count condition. These are not interchangeable negates."
+        ],
+        [
+          "Read the Mulcharmy source",
+          "Fuwalos draws for opposing Special Summons from Deck/Extra Deck; Purulia covers Normal/Special Summons from hand. Both require you to control no cards to activate."
+        ]
+      ],
+      "example": {
+        "title": "Sort a sample hand",
+        "setup": "Consider Sage, Maiden, Ash, Veiler and Impermanence.",
+        "steps": [
+          "Sage and Maiden support your own engine.",
+          "Ash, Veiler and Impermanence are potential answers, with different timing and conditions.",
+          "Do not spend every answer just because an opponent performed the first legal action; identify the effect you want to stop."
+        ],
+        "takeaway": "Your opening plan includes what you preserve for the opponent’s turn."
+      },
+      "q": "You already control cards. Can you use Impermanence directly from hand?",
+      "options": [
+        "No; its from-hand condition requires you to control no cards",
+        "Yes; it is always a hand trap",
+        "Only if you control a Dragon"
+      ],
+      "answer": 0,
+      "explain": "A useful card label does not replace its printed activation condition."
+    },
+    {
+      "stage": "Access and going second",
+      "title": "Thrust and Prosperity",
+      "subtitle": "Support spells have their own costs and limits.",
+      "lead": "These cards help you find a useful action, but they do not erase restrictions or create every missing resource.",
+      "cards": [
+        [
+          "Triple Tactics Thrust",
+          "Normal Spell · conditional access",
+          "Requires the opponent to have activated a monster effect that turn. It Sets a Normal Spell/Trap, or can add instead if the opponent controls a monster."
+        ],
+        [
+          "Pot of Prosperity",
+          "Normal Spell · selected Extra Deck cost",
+          "Banishes three or six chosen Extra Deck cards face-down, then excavates for one card. It restricts card-effect draws that turn and halves later damage to the opponent."
+        ]
+      ],
+      "blocks": [
+        [
+          "A Set Thrust target must wait",
+          "A card Set by Thrust cannot be activated that turn. A card added to hand has its own normal timing rules."
+        ],
+        [
+          "Protect the job you intend to perform",
+          "Before Prosperity’s cost, identify which Extra Deck monsters your proposed line actually needs. A face-down banished Spirit copy is unavailable for the rest of that line."
+        ]
+      ],
+      "example": {
+        "title": "Access is not the same as immediate use",
+        "setup": "Assume the opponent used a monster effect this turn but now controls no monster.",
+        "steps": [
+          "Thrust’s condition is met, but its add-to-hand alternative is not available.",
+          "It can Set a legal Normal Spell/Trap from Deck.",
+          "That Set card cannot be activated that turn, so it may prepare later interaction rather than fix the current turn."
+        ],
+        "takeaway": "Read both the initial condition and the choice that is available after it."
+      },
+      "q": "Thrust Sets a Normal Spell from Deck. Can that Set card be activated that turn?",
+      "options": [
+        "No; Thrust prevents it",
+        "Yes; all Normal Spells ignore Set timing",
+        "Yes, if it mentions Blue-Eyes"
+      ],
+      "answer": 0,
+      "explain": "Thrust’s own restriction prevents same-turn activation of the card it Sets."
+    },
+    {
+      "stage": "Review the whole deck",
+      "title": "Study a side plan",
+      "subtitle": "A reason for each swap, then review the core.",
+      "lead": "The saved Side Deck is a starting set of matchup tools. Study the problem each card answers before selecting a swap. Actual games later provide evidence for changing this provisional list.",
+      "cards": [
+        [
+          "Cosmic Cyclone",
+          "Side Deck · backrow removal",
+          "Pays 1000 LP to target and banish a Spell/Trap."
+        ],
+        [
+          "Dark Ruler No More",
+          "Side Deck · monster-board answer",
+          "Negates the opponent’s current face-up monsters for the turn, but prevents damage to the opponent that turn."
+        ]
+      ],
+      "blocks": [
+        [
+          "A swap needs a reason",
+          "Choose cards for the opponent’s plan and whether you expect to go first or second. Remove less useful cards while keeping enough access to your own engine."
+        ],
+        [
+          "Review before practice",
+          "You should be able to explain Sage → Maiden, why the Link Spirit leaves, what Lode restricts, and what makes Drillbeam usable. Use the decision lab or notes to revisit gaps."
+        ]
+      ],
+      "example": {
+        "title": "A 40-card side plan on paper",
+        "setup": "Assume you want to add three Cosmic Cyclone against a strategy built around important Spell/Trap cards.",
+        "steps": [
+          "Identify three less useful Main Deck cards for that matchup.",
+          "Use equal swaps to keep this saved 40-card Main Deck at 40.",
+          "Recheck the starter and Tuner access you kept, and combined Main/Extra/Side copy limits."
+        ],
+        "takeaway": "A side plan should improve the matchup while preserving a functional Blue-Eyes / Primite deck."
+      },
+      "q": "What should justify a Side Deck swap?",
+      "options": [
+        "A specific opposing problem and a card that is less useful in that matchup",
+        "The fact that the Side card looks stronger in isolation",
+        "A rule that every match must use all 15 Side cards"
+      ],
+      "answer": 0,
+      "explain": "State the job of each incoming card and what you can afford to remove."
+    }
+  ],
+  "scenarios": [
+    {
+      "stage": "Recognize the starter",
+      "prompt": "Your hand contains Sage and Blue-Eyes. Which is the small Normal Summon starter?",
+      "options": [
+        "Sage with Eyes of Blue",
+        "Blue-Eyes White Dragon",
+        "Both require two Tributes"
+      ],
+      "answer": 0,
+      "why": "Sage is Level 1 and can search another Level 1 LIGHT Tuner."
+    },
+    {
+      "stage": "Place support",
+      "prompt": "Maiden is in hand and True Light is available. How does her first effect set up the field?",
+      "options": [
+        "Send Maiden to GY and place True Light face-up",
+        "Set True Light face-down and keep Maiden",
+        "Immediately summon Ultimate Spirit"
+      ],
+      "answer": 0,
+      "why": "Maiden sends herself as cost and places the support trap face-up."
+    },
+    {
+      "stage": "Respect the Link",
+      "prompt": "The Link Spirit is still face-up. Blue-Eyes is Special Summoned while Maiden is in your GY. Can you use her revival to Special Summon her now?",
+      "options": [
+        "No; the Link permits only Dragon Special Summons",
+        "Yes; GY effects ignore every summon restriction",
+        "Yes; all LIGHT monsters count as Dragons"
+      ],
+      "answer": 0,
+      "why": "The effect activates in GY, but the resulting Special Summon must still be legal. Maiden is a Spellcaster."
+    },
+    {
+      "stage": "Load the Graveyard",
+      "prompt": "You intend to use the Link Spirit’s Tribute effect for Blue-Eyes. Where must that Blue-Eyes be?",
+      "options": [
+        "In your hand or Graveyard",
+        "Only in Deck",
+        "Only in banishment"
+      ],
+      "answer": 0,
+      "why": "The Link Spirit summons from hand or Graveyard. Mausoleum can help load the Graveyard first."
+    },
+    {
+      "stage": "Use the right materials",
+      "prompt": "You control Level 1 Maiden and Level 8 Blue-Eyes. What is the first taught Synchro destination?",
+      "options": [
+        "Blue-Eyes Spirit Dragon, Level 9",
+        "Spirit with Eyes of Blue, a Link-1",
+        "Ultimate Spirit, Level 12"
+      ],
+      "answer": 0,
+      "why": "The Levels add to 9, with Maiden as Tuner and Blue-Eyes as non-Tuner."
+    },
+    {
+      "stage": "Roar’s limit",
+      "prompt": "Roar’s summon effect resolved this turn. Which follow-up is unavailable?",
+      "options": [
+        "Using its Graveyard Fusion effect that same turn",
+        "Summoning another legal Dragon from the Extra Deck",
+        "Keeping Roar in the Graveyard"
+      ],
+      "answer": 0,
+      "why": "Only one Roar effect can be used per turn, and its summon effect also limits further Extra Deck summons to Dragons."
+    },
+    {
+      "stage": "Lode’s search",
+      "prompt": "You activate Lode but choose not to use its separate summon effect. Has that alone applied the on-field monster-effect restriction?",
+      "options": [
+        "No; it belongs to the summon effect",
+        "Yes; any Primite card applies it",
+        "Yes; searching Beryl always applies it"
+      ],
+      "answer": 0,
+      "why": "Separate the activation search from the Normal Monster summon."
+    },
+    {
+      "stage": "Lode’s restriction",
+      "prompt": "Lode’s summon effect has resolved. Can Maiden’s revival effect activate in the Graveyard, assuming no separate restriction blocks her summon?",
+      "options": [
+        "Yes; it activates in the Graveyard",
+        "No; all monster effects are negated",
+        "Only if Maiden is a Dragon"
+      ],
+      "answer": 0,
+      "why": "Lode prevents activations by Special Summoned monsters on the field, not every monster effect in every location."
+    },
+    {
+      "stage": "Order the effects",
+      "prompt": "You want the Link Spirit’s on-field Tribute effect and Lode’s summon this turn. Which order preserves the Link effect?",
+      "options": [
+        "Use the Link’s effect before Lode’s summon resolves",
+        "Use Lode’s summon first, then Tribute the Link as a workaround",
+        "The order never matters"
+      ],
+      "answer": 0,
+      "why": "Lode blocks the on-field activation after resolution, even when the cost would make the monster leave the field."
+    },
+    {
+      "stage": "Check Drillbeam",
+      "prompt": "You control only Spirit Dragon; your hand has no revealable Primite or Normal card. Is Drillbeam’s condition met?",
+      "options": [
+        "No; Spirit Dragon is not a Normal Monster or qualifying Primite",
+        "Yes; all Blue-Eyes are Normal Monsters",
+        "Yes; a Set Drillbeam has no conditions"
+      ],
+      "answer": 0,
+      "why": "The condition uses monster category and Level/Primite status, not theme alone."
+    },
+    {
+      "stage": "Match the negate",
+      "prompt": "An effect activates in the opponent’s Graveyard. Which taught negate directly matches that location?",
+      "options": [
+        "Blue-Eyes Spirit Dragon",
+        "Ultimate Spirit’s field-only negate",
+        "Mausoleum of White"
+      ],
+      "answer": 0,
+      "why": "The Level 9 Spirit Dragon answers effects activated in the Graveyard."
+    },
+    {
+      "stage": "Read Thrust",
+      "prompt": "Thrust Sets a Normal Spell from Deck. Can you activate that Set card this turn?",
+      "options": [
+        "No",
+        "Yes, if it searches",
+        "Yes, after Synchro Summoning"
+      ],
+      "answer": 0,
+      "why": "Thrust prevents activation of the card it Sets that turn."
+    },
+    {
+      "stage": "Recover",
+      "prompt": "Your own Standby Phase starts with Beryl and Blue-Eyes in your Graveyard. What recurring action may be available?",
+      "options": [
+        "Return Beryl to hand through its Graveyard effect",
+        "Use Roar twice immediately",
+        "Special Summon every Dragon from Graveyard"
+      ],
+      "answer": 0,
+      "why": "A Normal Monster in your field/GY satisfies Beryl’s return condition."
+    },
+    {
+      "stage": "Preserve the core",
+      "prompt": "You study a plan to add three Cosmic Cyclone to this 40-card Main Deck. What else must the plan identify?",
+      "options": [
+        "Three less useful cards to remove while retaining engine access",
+        "Three additional Side cards to add too",
+        "A way to put all 15 Side cards into Main"
+      ],
+      "answer": 0,
+      "why": "Equal swaps keep this saved Main at 40 and make the cost of the plan explicit."
+    }
+  ]
+}

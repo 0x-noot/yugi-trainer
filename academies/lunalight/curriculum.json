@@ -1,0 +1,954 @@
+{
+  "id": "lunalight",
+  "storageKey": "lunalight-academy-v2",
+  "title": "Lunalight Academy",
+  "shortName": "LUNALIGHT",
+  "mark": "☾",
+  "hero": [
+    "Learn a few cards.",
+    "Understand your next decision."
+  ],
+  "eyebrow": "Know Yu-Gi-Oh? Meet your Lunalight deck.",
+  "intro": "Start with Gold Leo and Perfume Dancer. Learn each new card through short explanations, worked examples and knowledge checks. Read at your own pace, then use your own duels for practice.",
+  "deckStatus": "Saved owned candidate · 40 / 15 / 15 · audited against the October 19 list. Side choices still need match testing.",
+  "startNote": "Lesson 1 introduces just Gold Leo and Perfume Dancer. The rest of the card map can wait until those names feel familiar.",
+  "deckIntro": "Learn Gold Leo first, then Masquerade and Silver Hound, then Perfume Dancer and its spell. The full 70-card list is available when you need a lookup.",
+  "notesPrompt": "Explain a card in your own words, record a rule you want to remember, or leave a question for your next study session.",
+  "studyPlan": [
+    [
+      "First pass",
+      "Read Lessons 1–6 for the starter, Graveyard setup and first Fusion. You can stop after any knowledge check."
+    ],
+    [
+      "Second pass",
+      "Read Lessons 7–12 for other materials, larger Dancers, interruption and sideboarding. Use the decision lab to test your understanding."
+    ]
+  ],
+  "glossary": [
+    [
+      "Starter",
+      "A card that gives you a useful first engine action, such as Gold Leo or Masquerade."
+    ],
+    [
+      "Material",
+      "A monster used to meet a Fusion Monster’s exact requirements, from a zone the Fusion effect allows."
+    ],
+    [
+      "Extender",
+      "A card that supplies another body or resource after the first action."
+    ],
+    [
+      "Follow-up",
+      "A resource you preserve or recover so you have a useful next turn."
+    ]
+  ],
+  "featured": [
+    "Lunalight Gold Leo",
+    "Lunalight Perfume Dancer",
+    "Fire Formation - Tenki",
+    "Lunalight Masquerade",
+    "Lunalight Silver Hound",
+    "Lunalight Black Sheep",
+    "Polymerization",
+    "Luna Light Perfume",
+    "Lunalight Kaleido Chick",
+    "Lunalight Yellow Marten",
+    "Lunalight Tiger",
+    "Lunalight Cat Dancer",
+    "Lunalight Panther Dancer",
+    "Lunalight Leo Dancer",
+    "Lunalight Liger Dancer",
+    "Lunalight Fusion",
+    "Heavy Polymerization"
+  ],
+  "roles": {
+    "Lunalight Gold Leo": [
+      "Starter",
+      "Search then discard."
+    ],
+    "Lunalight Masquerade": [
+      "Engine",
+      "Send Lunalight from Deck on activation turn."
+    ],
+    "Lunalight Silver Hound": [
+      "Engine",
+      "Effect-sent GY trigger; watch Extra Deck restriction."
+    ],
+    "Lunalight Black Sheep": [
+      "Engine",
+      "Find Polymerization or recover a Lunalight."
+    ],
+    "Lunalight Kaleido Chick": [
+      "Engine",
+      "Send from Deck or Extra; can copy a name for Fusion material."
+    ],
+    "Luna Light Perfume": [
+      "Extension",
+      "Revive, or banish from GY and discard to search."
+    ],
+    "Lunalight Perfume Dancer": [
+      "Fusion",
+      "Two Lunalights; searches Luna Light Perfume."
+    ],
+    "Lunalight Leo Dancer": [
+      "Fusion",
+      "Panther Dancer plus two Lunalights."
+    ],
+    "Lunalight Liger Dancer": [
+      "Finisher",
+      "Leo Dancer plus three Lunalights; board wipe and two attacks."
+    ],
+    "Lunalight Fusion": [
+      "Fusion spell",
+      "Conditional one Deck or Extra material."
+    ],
+    "Heavy Polymerization": [
+      "Fusion spell",
+      "Three or more materials; check Extra Deck banish and LP cost."
+    ],
+    "Fire Formation - Tenki": [
+      "Search",
+      "Find a small Beast-Warrior."
+    ],
+    "Cosmic Cyclone": [
+      "Side",
+      "Banish a Spell/Trap."
+    ],
+    "D.D. Crow": [
+      "Side",
+      "Banish a GY card."
+    ],
+    "Dark Ruler No More": [
+      "Side",
+      "Monster-board answer; no damage this turn."
+    ],
+    "Lunalight Scarlet Tiger": [
+      "Extender",
+      "Can summon itself after a Lunalight monster effect; read its timing."
+    ],
+    "Lunalight Yellow Marten": [
+      "Extender",
+      "Return a Lunalight card you control to summon itself."
+    ],
+    "Lunalight Emerald Bird": [
+      "Draw/revive",
+      "Send a Lunalight card from hand to draw; effect-sent to GY can revive a small Lunalight."
+    ],
+    "Lunalight Wolf": [
+      "Pendulum Fusion",
+      "Can banish field or GY material for a Lunalight Fusion."
+    ],
+    "Lunalight Tiger": [
+      "Pendulum extender",
+      "Can revive a Lunalight from GY with effects negated."
+    ],
+    "Tri-Brigade Fraktall": [
+      "GY setup",
+      "Send itself to GY to send a small Beast, Beast-Warrior, or Winged Beast from Deck."
+    ],
+    "Ash Blossom & Joyous Spring": [
+      "Interaction",
+      "Answer a qualifying effect that moves a card from Deck."
+    ],
+    "Nibiru, the Primal Being": [
+      "Interaction",
+      "Punish many Summons; read its timing before using it."
+    ],
+    "Mulcharmy Fuwalos": [
+      "Interaction",
+      "Going-second draw tool; read its Special Summon trigger."
+    ],
+    "Mulcharmy Purulia": [
+      "Interaction",
+      "Going-second draw tool with a different trigger from Fuwalos."
+    ],
+    "Polymerization": [
+      "Fusion spell",
+      "Use hand or field monsters as Fusion Material."
+    ],
+    "Foolish Burial": [
+      "GY setup",
+      "Send one monster from Deck to GY."
+    ],
+    "Ultimate Slayer": [
+      "Board breaker",
+      "Answer an Extra Deck monster; verify the matching Extra Deck send."
+    ],
+    "Lightning Storm": [
+      "Board breaker",
+      "Going-second removal; read its activation condition and choose a mode."
+    ],
+    "Infinite Impermanence": [
+      "Interaction",
+      "Negate a face-up opposing monster."
+    ],
+    "Lunalight Sabre Dancer": [
+      "Fusion option",
+      "Read its exact material line and protection before choosing it."
+    ],
+    "Lunalight Panther Dancer": [
+      "Middle Fusion",
+      "Cat Dancer plus one Lunalight."
+    ],
+    "Lunalight Cat Dancer": [
+      "Simple Fusion",
+      "Two Lunalight monsters."
+    ],
+    "Brotherhood of the Fire Fist - Tiger King": [
+      "Rank 4 utility",
+      "Two Level 4 Beast-Warriors can reach a Fire Formation search."
+    ],
+    "Time Thief Redoer": [
+      "Rank 4 utility",
+      "Two Level 4 monsters make a flexible interaction."
+    ],
+    "S:P Little Knight": [
+      "Link removal",
+      "Generic Link utility; check Silver Hound’s restriction first."
+    ],
+    "I:P Masquerena": [
+      "Link setup",
+      "Can Link Summon during the opponent’s turn; check Silver Hound’s restriction."
+    ],
+    "Super Starslayer TY-PHON - Sky Crisis": [
+      "Emergency Extra",
+      "Situational answer to a large opposing board; read its Summon restriction."
+    ],
+    "Stardust Dragon - Victim Sanctuary": [
+      "Extra Deck utility",
+      "Read its material line and effect before using it."
+    ],
+    "Effect Veiler": [
+      "Side · interaction",
+      "Negate an opposing on-field monster effect in the Main Phase."
+    ],
+    "Droll & Lock Bird": [
+      "Side · searches",
+      "Limit repeated adds after the first opponent add."
+    ],
+    "Solemn Judgment": [
+      "Side · counter trap",
+      "Negate an activation or Summon by paying half your Life Points."
+    ],
+    "Solemn Warning": [
+      "Side · counter trap",
+      "Negate a Summon or effect that would Summon; check its LP cost."
+    ]
+  },
+  "lessons": [
+    {
+      "stage": "Meet the deck",
+      "title": "Your first five minutes",
+      "subtitle": "Two names. One simple goal. No combo to memorize.",
+      "lead": "You already know how to play Yu-Gi-Oh. For this lesson, forget the 70-card list. Lunalight is a Fusion deck: it gathers Lunalight monsters, uses them as Fusion Material, and summons a “Dancer” from the Extra Deck. Your first goal is to recognize a starter and a first Fusion.",
+      "cards": [
+        [
+          "Lunalight Gold Leo",
+          "Main Deck monster · starter",
+          "The card you most want to recognize in an opening hand. A Normal Summon can find another Lunalight monster, then you discard one card."
+        ],
+        [
+          "Lunalight Perfume Dancer",
+          "Extra Deck Fusion · first destination",
+          "This is the first Fusion to learn. It needs any two Lunalight monsters and finds a follow-up spell when Fusion Summoned."
+        ]
+      ],
+      "blocks": [
+        [
+          "What you are doing",
+          "Gather useful Lunalight monsters in hand, field or Graveyard → Fusion Summon a Dancer → use the cards you gained to continue. First understand the two roles; the largest Dancer comes later."
+        ],
+        [
+          "One layer at a time",
+          "The Side Deck and generic Extra Deck cards can wait. The next lessons introduce the engine in small groups."
+        ]
+      ],
+      "q": "Which card is your first Main Deck starter to recognize?",
+      "options": [
+        "Lunalight Gold Leo",
+        "Lunalight Perfume Dancer",
+        "A Fusion Spell"
+      ],
+      "answer": 0,
+      "explain": "Gold Leo lives in the Main Deck and can start your search. Perfume Dancer waits in the Extra Deck.",
+      "example": {
+        "title": "A starter and a destination",
+        "setup": "Suppose your hand contains Gold Leo and your Extra Deck contains Perfume Dancer.",
+        "steps": [
+          "Gold Leo is a Main Deck monster that can start a search.",
+          "Perfume Dancer is a Fusion Monster; it waits in the Extra Deck until a legal Fusion effect uses two Lunalights."
+        ],
+        "takeaway": "Recognizing the names is enough for this lesson. You do not yet need a full route."
+      }
+    },
+    {
+      "stage": "Meet the deck",
+      "title": "Read your opening hand",
+      "subtitle": "Sort cards by job before trying a combo.",
+      "lead": "A five-card hand can look like a wall of names. Sort it into three piles: an engine starter, a card that helps Fusion, and a card that stops your opponent. You only need to recognize a few names at first.",
+      "cards": [
+        [
+          "Fire Formation - Tenki",
+          "Main Deck spell · finds a starter",
+          "When activated, it can add a Level 4 or lower Beast-Warrior. Gold Leo is one possible choice."
+        ],
+        [
+          "Lunalight Masquerade",
+          "Main Deck spell · sets up the Graveyard",
+          "A Continuous Spell. On the turn you activate it, its effect can send one Lunalight monster from Deck to Graveyard."
+        ],
+        [
+          "Ash Blossom & Joyous Spring",
+          "Main Deck monster · interaction",
+          "An example of a familiar defensive card. It does not start your Fusion plan; keep it for a useful opposing effect."
+        ]
+      ],
+      "blocks": [
+        [
+          "Starter pile",
+          "Gold Leo, Tenki and Masquerade each offer an early engine action, through different effects."
+        ],
+        [
+          "Separate the jobs",
+          "An interaction card answers the opponent. A Fusion spell turns available material into a Fusion Monster. Check which job your hand lacks."
+        ]
+      ],
+      "q": "Your opening hand contains Tenki and Ash. Which one can look for Gold Leo?",
+      "options": [
+        "Fire Formation - Tenki",
+        "Ash Blossom & Joyous Spring",
+        "Neither card"
+      ],
+      "answer": 0,
+      "explain": "Tenki searches a small Beast-Warrior; Ash is interaction for the opponent.",
+      "example": {
+        "title": "Sort a sample hand",
+        "setup": "Consider Gold Leo, Tenki, Polymerization, Ash Blossom and Infinite Impermanence.",
+        "steps": [
+          "Gold Leo is a starter; Tenki can find a small Beast-Warrior, including Gold Leo.",
+          "Polymerization supplies Fusion access, but you must still obtain usable material.",
+          "Ash and Impermanence are defensive interaction. They are not extra Lunalight Fusion materials."
+        ],
+        "takeaway": "A hand can contain several starters without already containing everything needed for a Fusion."
+      }
+    },
+    {
+      "stage": "First actions",
+      "title": "Normal Summon Gold Leo",
+      "subtitle": "One action, two choices: add and discard.",
+      "lead": "Gold Leo teaches an important sequence: choose what you need, then choose what to discard. Both choices belong to the same resolving effect.",
+      "cards": [
+        [
+          "Lunalight Gold Leo",
+          "Starter · search then discard",
+          "When Normal or Special Summoned, it can add a different Lunalight monster from Deck to hand, then discard one card."
+        ],
+        [
+          "Lunalight Black Sheep",
+          "Small helper · Polymerization access",
+          "Discard Black Sheep to get Polymerization from Deck, or recover a Lunalight from your Graveyard."
+        ]
+      ],
+      "blocks": [
+        [
+          "Before clicking",
+          "Ask: “Which monster am I adding, and which card am I willing to discard?” The discard can deliberately put a Lunalight where another effect can use it."
+        ],
+        [
+          "After the search",
+          "Look at your hand and Graveyard again. Do not assume the card you added is still in hand; Gold Leo immediately asks for a discard."
+        ]
+      ],
+      "q": "Gold Leo adds a Lunalight monster. What happens next?",
+      "options": [
+        "You discard one card",
+        "You immediately Fusion Summon",
+        "Your opponent draws"
+      ],
+      "answer": 0,
+      "explain": "The effect is add, then discard. That second choice is part of the play.",
+      "example": {
+        "title": "Add, then discard",
+        "setup": "Assume Gold Leo’s effect resolves and you add Black Sheep.",
+        "steps": [
+          "You do not stop after adding Black Sheep. You must then discard one card.",
+          "Choose the discard by its purpose: what can the remaining hand do, and would a Lunalight be useful in the Graveyard?",
+          "The added card can also be the discard if it is the correct choice. Track the resulting hand rather than an imagined extra card."
+        ],
+        "takeaway": "Write the resulting zones mentally: added card, discarded card, remaining resources."
+      }
+    },
+    {
+      "stage": "First actions",
+      "title": "Use Masquerade without guessing",
+      "subtitle": "Why this spell sends a monster to your Graveyard.",
+      "lead": "Masquerade is a setup card, not an attack card. It moves a Lunalight monster from Deck to Graveyard during your Main Phase on the turn you activated Masquerade. The identity of the monster you send matters.",
+      "cards": [
+        [
+          "Lunalight Masquerade",
+          "Continuous Spell · setup",
+          "It can send one Lunalight monster from Deck to Graveyard on its activation turn. After a Lunalight Fusion, it can also recover Polymerization."
+        ],
+        [
+          "Lunalight Silver Hound",
+          "Monster · Graveyard payoff",
+          "If sent to the Graveyard by card effect, it can Special Summon a different Lunalight monster from Deck."
+        ]
+      ],
+      "blocks": [
+        [
+          "The simple relationship",
+          "Masquerade can send Silver Hound by card effect. Silver Hound can then use its own trigger to summon a different Lunalight from Deck, if its conditions are met."
+        ],
+        [
+          "The important restriction",
+          "While you control the monster Silver Hound summoned face-up, your Extra Deck Special Summons must be Lunalight monsters. That can close generic Link and Xyz options."
+        ]
+      ],
+      "q": "Silver Hound summons a monster from Deck. When does its Extra Deck restriction matter?",
+      "options": [
+        "While you control that summoned monster face-up",
+        "Only while Silver Hound is in your hand",
+        "Only during the Battle Phase"
+      ],
+      "answer": 0,
+      "explain": "The restriction is tied to the face-up monster summoned by Silver Hound.",
+      "example": {
+        "title": "Follow the sent card",
+        "setup": "Assume you activate Masquerade this turn and resolve its send effect.",
+        "steps": [
+          "Send Silver Hound from Deck to the Graveyard by that effect.",
+          "Its trigger can summon a different Lunalight from Deck.",
+          "Identify that summoned monster: while you control it face-up, the Extra Deck restriction applies."
+        ],
+        "takeaway": "Sending a monster can create a new body, but the new body carries a restriction you must remember."
+      }
+    },
+    {
+      "stage": "First Fusion",
+      "title": "Make your first Fusion",
+      "subtitle": "Start with Perfume Dancer and two Lunalights.",
+      "lead": "You do not need the largest Fusion yet. Perfume Dancer is the training target because its material line is simple: two Lunalight monsters. Read what material zones your chosen Fusion spell can use.",
+      "cards": [
+        [
+          "Polymerization",
+          "Fusion spell · hand or field",
+          "It uses monsters from your hand or field as material for a Fusion Monster."
+        ],
+        [
+          "Lunalight Perfume Dancer",
+          "Extra Deck Fusion · two Lunalights",
+          "On Fusion Summon, it adds Luna Light Perfume from your Deck if a copy remains."
+        ],
+        [
+          "Lunalight Black Sheep",
+          "Fusion spell access",
+          "It can find Polymerization. You do not need Black Sheep specifically as material to make Perfume Dancer."
+        ]
+      ],
+      "blocks": [
+        [
+          "Count the material",
+          "Polymerization uses monsters in your hand or on your field. Find two Lunalights in those zones before choosing Perfume Dancer."
+        ],
+        [
+          "Keep the effects separate",
+          "The Fusion effect chooses and uses material. Perfume Dancer’s search is a separate effect after it is Fusion Summoned."
+        ]
+      ],
+      "q": "What does Perfume Dancer require?",
+      "options": [
+        "Any two Lunalight monsters",
+        "Leo Dancer plus three Lunalights",
+        "Two Level 8 Dragons"
+      ],
+      "answer": 0,
+      "explain": "Its simple material line makes it the first Fusion to learn.",
+      "example": {
+        "title": "Two Lunalights are enough",
+        "setup": "Assume Polymerization is in your hand, Gold Leo is on your field, Black Sheep is in your hand, and no restriction or interaction prevents the Fusion.",
+        "steps": [
+          "Polymerization can use the on-field Gold Leo and in-hand Black Sheep.",
+          "Those two Lunalights meet Perfume Dancer’s material requirement.",
+          "After the Fusion Summon, Perfume Dancer can search Luna Light Perfume if one remains in Deck."
+        ],
+        "takeaway": "The named monster, the material zones and the Fusion effect all have to agree."
+      }
+    },
+    {
+      "stage": "First Fusion",
+      "title": "Tell the two Perfumes apart",
+      "subtitle": "The Dancer finds the spell; the spell extends.",
+      "lead": "These names sound almost identical. Treat them as a two-step pair: Perfume Dancer is a monster in the Extra Deck; Luna Light Perfume is a Normal Spell in your Main Deck.",
+      "cards": [
+        [
+          "Lunalight Perfume Dancer",
+          "Extra Deck monster",
+          "When Fusion Summoned, it can add the spell Luna Light Perfume from Deck to hand."
+        ],
+        [
+          "Luna Light Perfume",
+          "Main Deck spell",
+          "Activate it to revive a Lunalight in your Graveyard. Later, from Graveyard, it can banish itself and discard to search a Lunalight monster."
+        ]
+      ],
+      "blocks": [
+        [
+          "First ask whether you have a target",
+          "The spell’s first effect needs a Lunalight monster already in your Graveyard. Check the visible target list before assuming revival."
+        ],
+        [
+          "Second ask what you gain",
+          "A revived monster can become material, but spending it immediately may be worse than keeping it. Read the current board and your next Fusion requirement."
+        ]
+      ],
+      "q": "Which card is the Main Deck spell that revives a Lunalight?",
+      "options": [
+        "Luna Light Perfume",
+        "Lunalight Perfume Dancer",
+        "Lunalight Liger Dancer"
+      ],
+      "answer": 0,
+      "explain": "The short name is the spell; “Perfume Dancer” is the Fusion monster.",
+      "example": {
+        "title": "The Dancer finds the spell",
+        "setup": "Assume Perfume Dancer was Fusion Summoned and a Lunalight used as material is now in your Graveyard.",
+        "steps": [
+          "Perfume Dancer can add Luna Light Perfume from Deck.",
+          "The spell can revive a Lunalight from your Graveyard.",
+          "Later, the spell’s Graveyard effect can banish itself and discard to search a Lunalight monster. Count that discard before relying on it."
+        ],
+        "takeaway": "Perfume Dancer is the Extra Deck monster; Luna Light Perfume is the spell it finds."
+      }
+    },
+    {
+      "stage": "Build fluency",
+      "title": "Know the other small monsters",
+      "subtitle": "Learn one job at a time after the first Fusion.",
+      "lead": "Do not memorize every sentence of every monster. Recognize the job each one usually performs when it appears in a hand, search prompt, or Graveyard.",
+      "cards": [
+        [
+          "Lunalight Kaleido Chick",
+          "Material setup",
+          "It can send a Lunalight from Deck or Extra Deck to Graveyard and can use that sent monster’s name for Fusion Material this turn."
+        ],
+        [
+          "Lunalight Yellow Marten",
+          "Extra body",
+          "It can return another Lunalight card you control to hand to Special Summon itself from hand or Graveyard."
+        ],
+        [
+          "Lunalight Tiger",
+          "Pendulum extender",
+          "Its Pendulum effect can revive a Lunalight from Graveyard with its effects negated."
+        ]
+      ],
+      "blocks": [
+        [
+          "A three-word memory hook",
+          "Chick = send/name. Marten = bounce/summon. Tiger = revive. Read the full effect before deciding whether the shortcut fits a situation."
+        ],
+        [
+          "Choose a missing job",
+          "Ask whether the position needs another material, Fusion access or follow-up. The right search depends on that answer."
+        ]
+      ],
+      "q": "Which card’s Pendulum effect can revive a Lunalight from Graveyard?",
+      "options": [
+        "Lunalight Tiger",
+        "Lunalight Gold Leo",
+        "Lunalight Liger Dancer"
+      ],
+      "answer": 0,
+      "explain": "Tiger is the Pendulum extender in this list.",
+      "example": {
+        "title": "Name the missing resource",
+        "setup": "Suppose you already have a Fusion spell, but need one more usable Lunalight on the field.",
+        "steps": [
+          "A search for another Fusion spell does not solve that particular shortage.",
+          "A revival or Special Summon effect may provide the missing body if its conditions are met.",
+          "A revived monster may have its effects negated; being material and resolving an effect are different jobs."
+        ],
+        "takeaway": "Learn what each small monster supplies before memorizing long sequences."
+      }
+    },
+    {
+      "stage": "Build fluency",
+      "title": "Learn the bigger Dancers",
+      "subtitle": "Read named material before chasing a boss.",
+      "lead": "The boss monsters are payoff, not the beginning of your first turn. Each one has an exact material line. Count the listed monsters and available material zones before committing a Fusion spell.",
+      "cards": [
+        [
+          "Lunalight Cat Dancer",
+          "Simple Fusion",
+          "Needs two Lunalight monsters. It is another possible Fusion, but Perfume Dancer is the easier first training target."
+        ],
+        [
+          "Lunalight Panther Dancer",
+          "Middle step",
+          "Needs Cat Dancer plus one Lunalight monster."
+        ],
+        [
+          "Lunalight Leo Dancer",
+          "Large attacker",
+          "Needs Panther Dancer plus two Lunalight monsters."
+        ],
+        [
+          "Lunalight Liger Dancer",
+          "Finisher",
+          "Needs Leo Dancer plus three Lunalight monsters. It can attack twice and has a Quick Effect that can clear opposing Special Summoned monsters."
+        ]
+      ],
+      "blocks": [
+        [
+          "The ladder is a reference",
+          "Cat → Panther → Leo → Liger explains the names on the cards. It is not an instruction to summon all four every position. Other effects can change which legal materials are available."
+        ],
+        [
+          "Stop at the right size",
+          "If Perfume Dancer plus follow-up is reachable, that is a real play. Do not spend a weak hand trying to force Liger without its materials."
+        ]
+      ],
+      "q": "What named Fusion does Liger Dancer need as material?",
+      "options": [
+        "Lunalight Leo Dancer",
+        "Lunalight Perfume Dancer",
+        "Lunalight Cat Dancer"
+      ],
+      "answer": 0,
+      "explain": "Liger specifically lists Leo Dancer plus three Lunalight monsters.",
+      "example": {
+        "title": "Read the named material",
+        "setup": "Compare Perfume Dancer with Liger Dancer.",
+        "steps": [
+          "Perfume Dancer asks for two Lunalight monsters.",
+          "Liger Dancer asks for Leo Dancer plus three Lunalight monsters.",
+          "An effect that substitutes a name or uses an Extra Deck material must actually permit that choice. The smaller requirement does not carry over to the larger Fusion."
+        ],
+        "takeaway": "A large payoff starts with its exact material line, not its ATK."
+      }
+    },
+    {
+      "stage": "Build fluency",
+      "title": "Going second: choose the Fusion spell",
+      "subtitle": "The opposing board can create new material options.",
+      "lead": "The same Fusion target may be reachable with one spell and unreachable with another. Read the exact text and the opponent’s field before activating a spell.",
+      "cards": [
+        [
+          "Lunalight Fusion",
+          "Conditional extra material",
+          "If your opponent controls a monster Special Summoned from the Extra Deck, this spell can also use one Lunalight material from your Deck or Extra Deck."
+        ],
+        [
+          "Heavy Polymerization",
+          "Three or more materials",
+          "It needs at least three monsters from hand or field. It can also banish Extra Deck materials up to the number of opposing monsters, with Life Point loss based on their ATK."
+        ],
+        [
+          "Ultimate Slayer",
+          "Going-second tool",
+          "It can answer an Extra Deck monster when you have a matching type to send. Read the exact target and send requirement."
+        ]
+      ],
+      "blocks": [
+        [
+          "Check the opponent first",
+          "Lunalight Fusion has a conditional Deck/Extra Deck material option. Heavy Polymerization has a separate condition and costs for using Extra Deck material. Read the option you intend to use."
+        ],
+        [
+          "Count the whole cost",
+          "Material, Life Points, restrictions and the opponent’s remaining interaction determine whether a proposed Fusion is useful."
+        ]
+      ],
+      "q": "When can Lunalight Fusion use one material from Deck or Extra Deck?",
+      "options": [
+        "When the opponent controls a monster Special Summoned from Extra Deck",
+        "Whenever you draw Gold Leo",
+        "Only when you are going first"
+      ],
+      "answer": 0,
+      "explain": "The opponent’s Extra Deck monster is the condition for that additional material.",
+      "example": {
+        "title": "A conditional material source",
+        "setup": "Assume your opponent controls a monster that was Special Summoned from the Extra Deck.",
+        "steps": [
+          "Lunalight Fusion may use one eligible material from your Deck or Extra Deck, in addition to its normal material zones.",
+          "That does not make every needed material come from Deck.",
+          "Choose a legal Fusion target and account for all of its remaining materials."
+        ],
+        "takeaway": "One extra material source helps; it does not erase the rest of the Fusion requirement."
+      }
+    },
+    {
+      "stage": "Play through resistance",
+      "title": "Rebuild after an interruption",
+      "subtitle": "Recover from the board you actually have.",
+      "lead": "A negated search or stopped Fusion changes the available resources. Re-evaluate the position that actually exists.",
+      "cards": [
+        [
+          "Infinite Impermanence",
+          "Defensive card",
+          "Negates a face-up opposing monster’s effect. Save it for an effect that advances the opponent’s plan."
+        ],
+        [
+          "Ash Blossom & Joyous Spring",
+          "Defensive card",
+          "Answers qualifying Deck searches, summons, or sends. Check whose chain effect is active before using it."
+        ]
+      ],
+      "blocks": [
+        [
+          "Three recovery questions",
+          "Which effect was stopped? Which effects have already been used? What resources remain in hand, on the field and in the Graveyard?"
+        ],
+        [
+          "A smaller plan",
+          "A smaller Fusion or preserved follow-up can be more useful than spending everything to chase the original endpoint."
+        ]
+      ],
+      "q": "Gold Leo’s search is negated. What should you do next?",
+      "options": [
+        "Count the resources and legal actions that remain",
+        "Pretend the searched card is in hand",
+        "Always end the turn immediately"
+      ],
+      "answer": 0,
+      "explain": "A changed board needs a changed plan.",
+      "example": {
+        "title": "A search that never happened",
+        "setup": "Suppose Gold Leo’s search effect is negated.",
+        "steps": [
+          "Do not count the intended search target as a card in your hand.",
+          "Do not perform its then-discard part as if the effect had resolved normally.",
+          "Review the actual hand and remaining effects before choosing another line."
+        ],
+        "takeaway": "An interruption changes the plan; it does not create the resources from the original example."
+      }
+    },
+    {
+      "stage": "Match play",
+      "title": "Understand sideboarding",
+      "subtitle": "Side for the problem you actually saw.",
+      "lead": "A best-of-three match adds sideboarding. In Game 1, notice the card or pattern that made the biggest difference. In Games 2 and 3, side for that problem and for whether you will go first or second.",
+      "cards": [
+        [
+          "Cosmic Cyclone",
+          "Side · backrow",
+          "Banish a Spell/Trap when a key backrow card is the problem."
+        ],
+        [
+          "D.D. Crow",
+          "Side · Graveyard",
+          "Banish a relevant card in the opponent’s Graveyard at useful timing."
+        ],
+        [
+          "Dark Ruler No More",
+          "Side · monster board",
+          "Helps answer a monster-heavy board going second, but you deal no damage that turn."
+        ]
+      ],
+      "blocks": [
+        [
+          "Side with a reason",
+          "A swap should answer an observed threat and respect whether you expect to go first or second. Remove cards that are less useful in that matchup."
+        ],
+        [
+          "Keep the engine intact",
+          "For this saved 40-card Main Deck, use equal swaps when studying a side plan. Copy limits apply across Main, Extra and Side combined."
+        ]
+      ],
+      "q": "The opponent repeatedly wins through a Graveyard target. Which Side card is aimed at that?",
+      "options": [
+        "D.D. Crow",
+        "Heavy Polymerization",
+        "Lunalight Gold Leo"
+      ],
+      "answer": 0,
+      "explain": "Crow is a Graveyard interaction card; confirm the exact target and timing in the duel.",
+      "example": {
+        "title": "A targeted side plan",
+        "setup": "Suppose an opponent relies on a specific card in the Graveyard and your saved Side Deck contains D.D. Crow.",
+        "steps": [
+          "Crow can banish a card from the opponent’s Graveyard when its effect can legally be used.",
+          "Choose a less useful Main Deck card to remove so the Main remains 40.",
+          "Check that your starter and Fusion access still function after the swap."
+        ],
+        "takeaway": "A side card has to solve a real problem without hollowing out your own engine."
+      }
+    },
+    {
+      "stage": "Match play",
+      "title": "Check your understanding",
+      "subtitle": "Use match records to decide when you are ready.",
+      "lead": "You now have the names for the engine and its larger choices. Review the decisions that connect them before using your own games to test execution.",
+      "cards": [
+        [
+          "Lunalight Gold Leo",
+          "Opening checkpoint",
+          "Can you identify a good search and discard without a long pause?"
+        ],
+        [
+          "Lunalight Perfume Dancer",
+          "Fusion checkpoint",
+          "Can you see when two materials and a legal Fusion spell make this reachable?"
+        ],
+        [
+          "Lunalight Silver Hound",
+          "Restriction checkpoint",
+          "Can you remember the conditional Extra Deck restriction while playing under a clock?"
+        ]
+      ],
+      "blocks": [
+        [
+          "Explain the engine",
+          "Describe Gold Leo’s add/discard, Masquerade’s send, Silver Hound’s restriction, and Perfume Dancer’s search without looking at the full list."
+        ],
+        [
+          "Separate knowledge from results",
+          "These studies explain the saved deck. Match experience later tells you which decisions and Side Deck slots need more attention."
+        ]
+      ],
+      "q": "Which habit best strengthens your understanding of the deck?",
+      "options": [
+        "Explain the resources, conditions and restriction behind a choice",
+        "Memorize only the biggest monster’s name",
+        "Assume every opening hand follows the same route"
+      ],
+      "answer": 0,
+      "explain": "Understanding what a choice spends and requires lets you adapt when the position changes.",
+      "example": {
+        "title": "Explain a route without guessing",
+        "setup": "Review the earlier example: Polymerization, Gold Leo and Black Sheep can make Perfume Dancer.",
+        "steps": [
+          "Name where each material started and where it went.",
+          "Explain which effect finds Luna Light Perfume.",
+          "Explain what must be in the Graveyard for that spell’s revival effect."
+        ],
+        "takeaway": "If one part is unclear, revisit that lesson or use the card map; completion is a study aid, not proof of match performance."
+      }
+    }
+  ],
+  "scenarios": [
+    {
+      "stage": "First hand",
+      "prompt": "You have never played Lunalight. Your opening hand has Gold Leo. What is the first useful check?",
+      "options": [
+        "Recognize Gold Leo as a starter and read its effect",
+        "Assume you can make Liger Dancer",
+        "Discard the entire hand"
+      ],
+      "answer": 0,
+      "why": "Start with a visible legal action. Gold Leo is a starter; no boss is guaranteed."
+    },
+    {
+      "stage": "Hand sorting",
+      "prompt": "You see Tenki and Ash in the opening hand. Which card looks for a small Beast-Warrior?",
+      "options": [
+        "Tenki",
+        "Ash",
+        "Neither"
+      ],
+      "answer": 0,
+      "why": "Tenki is the search spell. Ash is held for an opposing effect."
+    },
+    {
+      "stage": "Search and discard",
+      "prompt": "Gold Leo’s effect is resolving. What two decisions belong together?",
+      "options": [
+        "The monster added and the card discarded",
+        "The battle target and Life Point total",
+        "The Side Deck swap and match slip"
+      ],
+      "answer": 0,
+      "why": "Gold Leo adds, then discards."
+    },
+    {
+      "stage": "Graveyard setup",
+      "prompt": "Masquerade was activated this Main Phase. Which card can be sent for a possible effect-sent trigger?",
+      "options": [
+        "Lunalight Silver Hound",
+        "S:P Little Knight",
+        "Ash Blossom from your hand"
+      ],
+      "answer": 0,
+      "why": "Silver Hound can trigger when sent to GY by a card effect, if its trigger conditions are met."
+    },
+    {
+      "stage": "Restriction",
+      "prompt": "Silver Hound summoned a Lunalight from Deck and you still control it face-up. What should you check before choosing I:P Masquerena?",
+      "options": [
+        "The Lunalight-only Extra Deck restriction",
+        "Your opponent’s Deck count only",
+        "Whether Gold Leo has attacked"
+      ],
+      "answer": 0,
+      "why": "The summoned face-up monster keeps Silver Hound’s Extra Deck restriction active."
+    },
+    {
+      "stage": "First Fusion",
+      "prompt": "You have Polymerization and two usable Lunalight monsters in hand or field. Which Fusion has the simple two-Lunalight material line and searches a spell?",
+      "options": [
+        "Lunalight Perfume Dancer",
+        "Lunalight Liger Dancer",
+        "Time Thief Redoer"
+      ],
+      "answer": 0,
+      "why": "Perfume Dancer is the first Fusion to understand."
+    },
+    {
+      "stage": "The two Perfumes",
+      "prompt": "Perfume Dancer has just been Fusion Summoned. Which Main Deck card can it add?",
+      "options": [
+        "Luna Light Perfume",
+        "Another Perfume Dancer",
+        "D.D. Crow"
+      ],
+      "answer": 0,
+      "why": "The Fusion monster searches the separate Normal Spell."
+    },
+    {
+      "stage": "Named material",
+      "prompt": "You want Liger Dancer. What named Fusion must be available as material?",
+      "options": [
+        "Lunalight Leo Dancer",
+        "Lunalight Perfume Dancer",
+        "Lunalight Cat Dancer"
+      ],
+      "answer": 0,
+      "why": "Liger lists Leo Dancer plus three Lunalight monsters."
+    },
+    {
+      "stage": "Going second",
+      "prompt": "Your opponent controls a monster Special Summoned from the Extra Deck. What extra material can Lunalight Fusion allow?",
+      "options": [
+        "One Lunalight from your Deck or Extra Deck",
+        "Any three monsters from their field",
+        "Every monster in your Deck"
+      ],
+      "answer": 0,
+      "why": "The spell enables exactly one Lunalight material from Deck or Extra Deck under that condition."
+    },
+    {
+      "stage": "Interruption",
+      "prompt": "The opponent negates Gold Leo’s search. What is your next move?",
+      "options": [
+        "Inspect the cards and legal actions that remain",
+        "Continue as though you added a card",
+        "Always surrender"
+      ],
+      "answer": 0,
+      "why": "A stopped search means the old line is gone. Rebuild from the actual state."
+    },
+    {
+      "stage": "Sideboarding",
+      "prompt": "After Game 1, their Graveyard recursion beat you. Which Side card is built for a key GY target?",
+      "options": [
+        "D.D. Crow",
+        "Lunalight Gold Leo",
+        "Polymerization"
+      ],
+      "answer": 0,
+      "why": "Crow can remove a relevant GY card at the right time."
+    }
+  ]
+}

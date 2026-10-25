@@ -1,7 +1,11 @@
-# Lunalight Academy site
+# Your Deck Academies
 
-This is the small deployment wrapper for the Lunalight Academy at [yugi-trainer.vercel.app](https://yugi-trainer.vercel.app/). The academy itself is in `academy/`; the build copies its 10 files to `dist/` and verifies that the saved deck remains 40/15/15. There is no duel simulator or JavaScript dependency tree.
+The shared homepage at [yugi-trainer.vercel.app](https://yugi-trainer.vercel.app/) offers Lunalight and Blue-Eyes / Primite courses. Both contain explanations, worked examples, knowledge checks, a card map, decision questions and study notes. Deck imports are available for later practice. Progress uses a separate localStorage key for each deck; the existing Lunalight key is preserved.
 
-The source of truth in the Yu-Gi-Oh workspace is `decks/lunalight/academy/`. Run `python3 decks/lunalight/sync_academy.py` there after changing the deck, then copy that directory into this site's `academy/` and deploy. The published academy is a snapshot; local study progress and notes stay in each browser's storage and do not sync between the local launcher and this site.
+In the Yu-Gi-Oh workspace, canonical curricula are `decks/lunalight/academy/curriculum.json` and `decks/blue-eyes-primite/academy/curriculum.json`. The canonical deck lists remain in their parent directories. Shared presentation code lives in `academy-site/shared/`.
 
-The Dueling Nexus coach remains a separate unpacked browser extension in the Yu-Gi-Oh workspace at `trainer/nexus-extension/`. This site does not host or install it.
+Run `python3 academy-site/sync.py` from the workspace root to refresh both standalone local academies. To prepare the deployment repo, run `python3 academy-site/sync.py --repo /path/to/yugi-trainer`. This copies the current deck snapshots, curriculum and deployment wrapper into the repo without committing or publishing. In the deployment repo, `npm run build` validates both 40/15/15 lists and their exact YDK exports, then creates `dist/`. The current GitHub repo is `0x-noot/yugi-trainer`.
+
+The local Nexus coach extension is separate from these study sites. Neither course installs or requires it.
+
+Small card scans are served with the site. `python3 academy-site/cache_card_images.py` refreshes missing scans from the existing local cache or the YGOPRODeck image CDN; this maintenance script uses Pillow. Card explanations link to the official database. Content review notes are in `CONTENT_REVIEW.md` in the workspace source.

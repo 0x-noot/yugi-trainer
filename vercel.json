@@ -1,5 +1,11 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "installCommand": "npm install --ignore-scripts --no-audit --no-fund"
+  "installCommand": "npm install --ignore-scripts --no-audit --no-fund",
+  "redirects": [
+    { "source": "/dueling-nexus.ydk", "destination": "/lunalight/dueling-nexus.ydk", "permanent": false },
+    { "source": "/deck-list.md", "destination": "/lunalight/deck-list.md", "permanent": false },
+    { "source": "/START_HERE.md", "destination": "/lunalight/START_HERE.md", "permanent": false },
+    { "source": "/COACH_SETUP.md", "destination": "/lunalight/", "permanent": false }
+  ]
 }
