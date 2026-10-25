@@ -9,6 +9,7 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(resolve(root, 'index.html'), resolve(output, 'index.html'));
 await cp(resolve(root, 'home.css'), resolve(output, 'home.css'));
+await cp(resolve(root, 'sw.js'), resolve(output, 'sw.js'));
 await mkdir(resolve(output, 'shared'), { recursive: true });
 for (const file of ['app.js', 'style.css']) await cp(resolve(root, 'shared', file), resolve(output, 'shared', file));
 await cp(resolve(root, 'shared/cards'), resolve(output, 'shared/cards'), { recursive: true });

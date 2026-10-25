@@ -8,4 +8,6 @@ Run `python3 academy-site/sync.py` from the workspace root to refresh both stand
 
 The local Nexus coach extension is separate from these study sites. Neither course installs or requires it.
 
+Keep the root `sw.js` retirement worker in every deployment. The former Temple Lab PWA precached its HTML and served it for every navigation, including new academy paths. Removing the old worker file alone leaves installed copies active. The retirement worker replaces that controller, removes only the known legacy network caches, unregisters itself and refreshes open pages. Academy progress and notes in localStorage are preserved.
+
 Small card scans are served with the site. `python3 academy-site/cache_card_images.py` refreshes missing scans from the existing local cache or the YGOPRODeck image CDN; this maintenance script uses Pillow. Card explanations link to the official database. Content review notes are in `CONTENT_REVIEW.md` in the workspace source.
