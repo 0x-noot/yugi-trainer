@@ -1,9 +1,5 @@
 {
-  "buildCommand": "yarn build",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "installCommand": "yarn install --ignore-engines",
-  "headers": [
-    { "source": "/cards/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/art/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
-  ]
+  "installCommand": "npm install --ignore-scripts --no-audit --no-fund"
 }
