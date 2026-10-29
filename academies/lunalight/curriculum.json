@@ -5,23 +5,27 @@
   "shortName": "LUNALIGHT",
   "mark": "☾",
   "hero": [
-    "Learn a few cards.",
-    "Understand your next decision."
+    "Know the cards.",
+    "Choose your next play."
   ],
-  "eyebrow": "Know Yu-Gi-Oh? Meet your Lunalight deck.",
-  "intro": "Start with Gold Leo and Perfume Dancer. Learn each new card through short explanations, worked examples and knowledge checks. Read at your own pace, then use your own duels for practice.",
+  "eyebrow": "From your first Fusion to the turns that follow.",
+  "intro": "Start with 12 beginner lessons, then build deck fluency through card recall, complete worked lines and decisions about interruptions, follow-up turns and finishing games. Study here; use your own duels for practice.",
   "deckStatus": "Saved owned candidate · 40 / 15 / 15 · audited against the October 19 list. Side choices still need match testing.",
-  "startNote": "Lesson 1 introduces just Gold Leo and Perfume Dancer. The rest of the card map can wait until those names feel familiar.",
+  "startNote": "New to the deck? Begin with Gold Leo and Perfume Dancer in Lesson 1. Finished the lessons? Continue with Deck fluency instead of restarting the beginner course.",
   "deckIntro": "Learn Gold Leo first, then Masquerade and Silver Hound, then Perfume Dancer and its spell. The full 70-card list is available when you need a lookup.",
-  "notesPrompt": "Explain a card in your own words, record a rule you want to remember, or leave a question for your next study session.",
+  "notesPrompt": "Explain why a line works, note the resource you spent too early, or write down one decision you want to understand. A useful review names the position, your choice and one alternative.",
   "studyPlan": [
     [
-      "First pass",
-      "Read Lessons 1–6 for the starter, Graveyard setup and first Fusion. You can stop after any knowledge check."
+      "Recall before looking",
+      "Choose five card prompts. Say each card’s job, requirement and trap, then reveal and honestly self-check."
     ],
     [
-      "Second pass",
-      "Read Lessons 7–12 for other materials, larger Dancers, interruption and sideboarding. Use the decision lab to test your understanding."
+      "One complete line",
+      "Predict the next action and the resources it should leave. Reveal a step, compare and explain the difference."
+    ],
+    [
+      "One later-turn decision",
+      "Study a board position and explain your goal before choosing. Revisit mistakes on a later day. Your own duels remain independent practice."
     ]
   ],
   "glossary": [
@@ -171,8 +175,8 @@
       "Send one monster from Deck to GY."
     ],
     "Ultimate Slayer": [
-      "Board breaker",
-      "Answer an Extra Deck monster; verify the matching Extra Deck send."
+      "Going-second tool",
+      "Requires a matching Extra Deck type to send; the send is a cost."
     ],
     "Lightning Storm": [
       "Board breaker",
@@ -215,8 +219,8 @@
       "Situational answer to a large opposing board; read its Summon restriction."
     ],
     "Stardust Dragon - Victim Sanctuary": [
-      "Extra Deck utility",
-      "Read its material line and effect before using it."
+      "Slayer send option",
+      "A Synchro to send for Ultimate Slayer; this list has no reliable Synchro summon route."
     ],
     "Effect Veiler": [
       "Side · interaction",
@@ -950,5 +954,1691 @@
       "answer": 0,
       "why": "Crow can remove a relevant GY card at the right time."
     }
-  ]
+  ],
+  "fluency": {
+    "version": 1,
+    "updatedOn": "2026-10-29",
+    "intro": "You have seen the deck win. Now learn to explain a play, notice when it changes and choose a useful next turn.",
+    "startHere": "Open From your games for a study path based on the saved sessions. Start with the Gold + Fraktall hand, then review five cards and one decision. Continue with the interrupted line and the third-turn rebuild.",
+    "method": [
+      [
+        "Recall, then check",
+        "For about five minutes, explain a small group of cards without opening their text. Reveal the explanation and compare the requirement or cost you missed."
+      ],
+      [
+        "Predict a step",
+        "Study one line for about five minutes. Before revealing each step, say its job and where its cards will go. Later, reconstruct it from the stated starting hand."
+      ],
+      [
+        "Choose under changed conditions",
+        "For about five minutes, use a board decision. State your goal, the resources left and the restriction that matters. Compare the answer’s reason with your own."
+      ],
+      [
+        "Review one real decision when useful",
+        "After independent practice, a short note about one uncertain turn is enough: hand, field, GY, effects used, your play and another option. You do not need to log every duel or complete a duel task here."
+      ]
+    ],
+    "success": "A lesson check or a bot win is a useful signal, not proof of mastery. Aim to explain what a play gains, spends, enables and leaves for the next turn—even when you cannot finish the original line.",
+    "recall": [
+      {
+        "id": "gold-leo",
+        "card": "Lunalight Gold Leo",
+        "topic": "Opening",
+        "prompt": "What are Gold Leo’s two jobs, and when do you get the second one?",
+        "answer": "A summon can find a different Lunalight monster, followed by a discard. Separately, while Gold Leo is in your Monster Zone, a Lunalight sent to your GY can be recovered. Each effect is once per turn by card name.",
+        "trap": "The discard is part of the resolving search effect. A negated search does not still give you a discard. Reviving Gold Leo does not reset an effect already used this turn."
+      },
+      {
+        "id": "hound-trigger",
+        "card": "Lunalight Silver Hound",
+        "topic": "Costs and effects",
+        "prompt": "Which sends switch Hound on, and what does its Deck summon restrict?",
+        "answer": "A card effect sending Hound to the GY can trigger its Deck summon. Gold Leo’s resolving discard, Masquerade’s send and Fusion materials sent by Polymerization qualify. Extra Deck summons are restricted to Lunalights while Hound’s summoned monster remains face-up under your control.",
+        "trap": "Kaleido Chick’s send and Luna Light Perfume’s GY discard are costs, so those sends do not trigger Hound. Removing Hound itself does not remove the restriction attached to its summoned monster."
+      },
+      {
+        "id": "hound-negate",
+        "card": "Lunalight Silver Hound",
+        "topic": "Opponent’s turn",
+        "prompt": "What exactly must be in the GY for Hound’s negate, and what can it answer?",
+        "answer": "Keep Hound plus a Lunalight Fusion Monster in your GY. Banish both to answer an activation of a Spell/Trap Card or effect on the field. You only get one use that turn.",
+        "trap": "It is not a monster-effect negate or a Summon negate. A Fusion in your banishment or Extra Deck cannot pay the GY cost."
+      },
+      {
+        "id": "chick",
+        "card": "Lunalight Kaleido Chick",
+        "topic": "Materials",
+        "prompt": "Why send Leo Dancer with Chick, and what is the send classified as?",
+        "answer": "The send is an activation cost. The face-up Chick can count as the sent monster’s name when used as Fusion Material that turn. Sending Leo can therefore supply Liger’s named Leo material without first summoning Leo.",
+        "trap": "The name treatment is for Fusion Material; Chick does not gain Leo’s ATK or protection. Sending Hound as this cost does not trigger Hound."
+      },
+      {
+        "id": "black-sheep",
+        "card": "Lunalight Black Sheep",
+        "topic": "Resources",
+        "prompt": "How does Black Sheep help before a Fusion and after being used in one?",
+        "answer": "From hand, discard Sheep to find regular Polymerization or recover another Lunalight from your GY. If Sheep goes to the GY as Fusion Material, it can recover another Lunalight monster, or an eligible face-up Lunalight Pendulum from the Extra Deck.",
+        "trap": "Its search names Polymerization, not Heavy Polymerization or Lunalight Fusion. Banishing Sheep as Wolf material does not send it to the GY for its recovery trigger."
+      },
+      {
+        "id": "perfume-dancer",
+        "card": "Lunalight Perfume Dancer",
+        "topic": "Follow-up",
+        "prompt": "What are Perfume Dancer’s three jobs?",
+        "answer": "A Fusion Summon finds Luna Light Perfume. Its separate field effect returns another Lunalight card you control, then can summon a Lunalight from hand. From the GY it can banish itself to reduce opposing monsters’ ATK by their original DEF for the turn.",
+        "trap": "Only a Fusion Summon gives the spell search. A properly Fusion Summoned copy can later be revived, but an Extra Deck copy merely sent to the GY was never properly summoned."
+      },
+      {
+        "id": "perfume-spell",
+        "card": "Luna Light Perfume",
+        "topic": "Resources",
+        "prompt": "What does the spell do in hand, what does it do in the GY, and what must you pay?",
+        "answer": "From hand, it revives a targeted Lunalight in your GY. From the GY, banish the spell and discard a card as costs to search a Lunalight monster. Budget the discard before choosing this route.",
+        "trap": "The name is Luna Light Perfume, with a space. Yellow Marten’s Lunalight Spell/Trap search cannot find it. A Hound discarded to pay the GY cost does not trigger."
+      },
+      {
+        "id": "masquerade",
+        "card": "Lunalight Masquerade",
+        "topic": "Follow-up",
+        "prompt": "What changes between a newly activated Masquerade and one left over from last turn?",
+        "answer": "Its Deck send is available during your Main Phase only if this copy was activated that turn. A Lunalight Fusion Summon can recover regular Polymerization from GY or banishment; an optional discard then grants one later Lunalight Fusion permission to banish GY materials that turn.",
+        "trap": "The GY-material permission is once, not for every Fusion. You need a Polymerization available to recover. Bouncing and replaying does not reset its named once-per-turn effects."
+      },
+      {
+        "id": "tiger",
+        "card": "Lunalight Tiger",
+        "topic": "Extension",
+        "prompt": "How does Tiger supply material, and what can returning it to hand achieve?",
+        "answer": "In a Pendulum Zone, Tiger revives a Lunalight with its effects negated, unable to attack and due to be destroyed in the End Phase. Its Pendulum once-per-turn is per copy on the field; returning and activating it again permits another revival.",
+        "trap": "The revived monster does not resolve its on-summon effect successfully while negated. The monster effect and Pendulum effect are different effects."
+      },
+      {
+        "id": "marten",
+        "card": "Lunalight Yellow Marten",
+        "topic": "Extension",
+        "prompt": "What can Marten bounce, and where does a Marten summoned this way go afterward?",
+        "answer": "From hand or GY, it can return another Lunalight card you control to summon itself in Defense Position. Bouncing Tiger reuses its Pendulum effect. Marten is banished when it later leaves the field. Its effect-sent GY trigger can search a Lunalight Spell/Trap.",
+        "trap": "Using the self-summoned Marten directly as Fusion Material normally banishes it instead of sending it to the GY, so you do not get that GY search."
+      },
+      {
+        "id": "emerald-bird",
+        "card": "Lunalight Emerald Bird",
+        "topic": "Extension",
+        "prompt": "When does Emerald Bird turn a GY resource back into a body?",
+        "answer": "If a card effect sends Bird to the GY, it can revive a different Level 4 or lower Lunalight from your GY or banishment in Defense Position, with effects negated. Its on-summon send/draw effect is another effect.",
+        "trap": "It cannot revive itself. Hound is Level 3 and eligible; Scarlet Tiger is Level 5 and not eligible. A returned card has its effects negated."
+      },
+      {
+        "id": "wolf",
+        "card": "Lunalight Wolf",
+        "topic": "Follow-up",
+        "prompt": "Which zones supply Wolf’s Fusion Materials, and which resource should you often preserve?",
+        "answer": "Wolf’s Pendulum effect Fusion Summons a Lunalight using field and GY materials, banishing those materials. It can turn accumulated resources into a new threat. When possible leave Hound plus a Lunalight Fusion in the GY for a Spell/Trap negate.",
+        "trap": "Wolf does not use cards straight from hand or the face-down Extra Deck. Its piercing effect belongs to Wolf as a monster, not to the Pendulum effect."
+      },
+      {
+        "id": "scarlet-tiger",
+        "card": "Lunalight Scarlet Tiger",
+        "topic": "Extension",
+        "prompt": "What makes Scarlet Tiger useful after the opponent has interacted?",
+        "answer": "Activating a Lunalight monster effect can enable Scarlet’s hand summon. If the opponent has activated a card or effect that turn, the summon can also recover Polymerization from Deck or GY. Its effect-sent GY trigger can revive an eligible Lunalight, but not Level 5, and that monster cannot activate its effects.",
+        "trap": "The extra Polymerization depends on the opponent already having acted that turn. A cost-discarded Scarlet does not get its effect-sent GY trigger."
+      },
+      {
+        "id": "fraktall",
+        "card": "Tri-Brigade Fraktall",
+        "topic": "Opening",
+        "prompt": "Why is Fraktall in this list, and which starter can it send?",
+        "answer": "Its first effect sends a Level 3 or lower Beast, Beast-Warrior or Winged Beast from Deck after Fraktall sends itself as cost. Silver Hound is Level 3, so Fraktall can put Hound into the GY by effect.",
+        "trap": "Gold Leo and Kaleido Chick are Level 4 and cannot be sent by this effect. Do not assume Fraktall’s Link effect has a useful target in this exact Extra Deck."
+      },
+      {
+        "id": "fusion-access",
+        "card": "Polymerization",
+        "topic": "Materials",
+        "prompt": "What is regular Polymerization’s basic job, and why distinguish it from Heavy?",
+        "answer": "Regular Polymerization uses hand/field materials for a legal Fusion, including a two-material Perfume Dancer. Sheep, Chick and Masquerade specifically recover or search the card named Polymerization.",
+        "trap": "Those effects do not automatically find or recover every card with Polymerization in its name."
+      },
+      {
+        "id": "heavy",
+        "card": "Heavy Polymerization",
+        "topic": "Going second",
+        "prompt": "What must you count before using Heavy Polymerization with an Extra Deck material?",
+        "answer": "Check the target’s exact materials and the three-or-more material requirement. Its Extra Deck allowance is limited by the opponent’s monster count. Extra Deck materials are banished, and their total ATK is lost as LP on the Fusion Summon.",
+        "trap": "It cannot make the two-material Perfume Dancer. Banishing Leo Dancer costs 3500 LP and leaves Leo outside your GY, which matters for Hound."
+      },
+      {
+        "id": "lunalight-fusion",
+        "card": "Lunalight Fusion",
+        "topic": "Going second",
+        "prompt": "What opposing monster makes Lunalight Fusion especially useful?",
+        "answer": "If the opponent controls a monster Special Summoned from the Extra Deck, the spell can also use one Lunalight material from your Deck or Extra Deck. You still provide every other listed material normally.",
+        "trap": "A Special Summoned Main Deck monster does not meet that condition. It permits one extra-source material, not the entire Fusion requirement."
+      },
+      {
+        "id": "liger",
+        "card": "Lunalight Liger Dancer",
+        "topic": "Opponent’s turn",
+        "prompt": "What can Liger wipe, and how does its protection affect your planning?",
+        "answer": "Liger has 3800 ATK, can attack twice and is unaffected by effects except Lunalight cards. Its once-per-turn Quick Effect sends a Lunalight from Extra Deck as cost to destroy the opponent’s Special Summoned monsters.",
+        "trap": "Normal Summoned monsters survive that wipe. Liger can still be beaten in battle or Tributed for an appropriate Summon. Its immunity also excludes effects of your own non-Lunalight cards."
+      },
+      {
+        "id": "leo",
+        "card": "Lunalight Leo Dancer",
+        "topic": "Materials",
+        "prompt": "Why does Leo matter even when you never summon it?",
+        "answer": "Liger’s material line specifically needs Leo plus three Lunalights. Leo in your Extra Deck can be sent by Chick for its name, used by a qualifying Fusion spell, or later banished from GY by Wolf.",
+        "trap": "A named-material requirement does not force you to summon every Fusion in a ladder. Leo itself must be Fusion Summoned; it is not a normal revival target."
+      },
+      {
+        "id": "sabre",
+        "card": "Lunalight Sabre Dancer",
+        "topic": "Closing games",
+        "prompt": "When does Sabre Dancer’s GY effect become available, and what does it give?",
+        "answer": "During your Main Phase on a turn after Sabre entered the GY, it can banish itself to give a Fusion Monster you control 3000 ATK until the turn ends. Liger can receive it because Sabre is a Lunalight card.",
+        "trap": "Not on the turn Sabre was sent. Spending Sabre as Hound’s banish cost removes that future boost."
+      },
+      {
+        "id": "redoer",
+        "card": "Time Thief Redoer",
+        "topic": "Utility",
+        "prompt": "Why can Redoer and Tiger King send the same material but produce different triggers?",
+        "answer": "Redoer detaches during its resolving effect. If an eligible Lunalight such as Yellow Marten reaches the GY this way, its effect-sent trigger can activate afterward. Tiger King detaches as activation cost instead.",
+        "trap": "You must be allowed to summon a non-Lunalight from the Extra Deck. Also, Redoer only gains its Trap-based removal if a Trap is actually detached."
+      },
+      {
+        "id": "little-knight",
+        "card": "S:P Little Knight",
+        "topic": "Closing games",
+        "prompt": "What battle restriction follows S:P’s on-Link-Summon banish effect?",
+        "answer": "Its resolved on-summon effect prevents your affected monsters from attacking directly that turn. Liger is an important exception: it is unaffected by non-Lunalight effects, so it can still attack directly. Hound may restrict the Link Summon itself.",
+        "trap": "Do not treat S:P’s restriction as preventing every possible direct attack. Distinguish unaffected Liger from your other monsters."
+      },
+      {
+        "id": "typhon",
+        "card": "Super Starslayer TY-PHON - Sky Crisis",
+        "topic": "Utility",
+        "prompt": "When is TY-PHON an emergency exit rather than an opening bridge?",
+        "answer": "Its alternate summon needs the opponent to have Special Summoned at least two Extra Deck monsters this turn or the previous turn. After that alternate summon, you cannot Normal or Special Summon again that turn.",
+        "trap": "Check Hound’s restriction first. Summoning TY-PHON and then trying to build your Fusion board is not a legal sequence."
+      },
+      {
+        "id": "tenki",
+        "card": "Fire Formation - Tenki",
+        "topic": "Opening",
+        "prompt": "What does Tenki find, and can bouncing it reset its activation limit?",
+        "answer": "Tenki finds a Level 4 or lower Beast-Warrior such as Gold Leo, Chick or Fraktall. Its once-per-turn limit is by card name, so bouncing it does not give a second activation that turn.",
+        "trap": "Tenki’s 100 ATK boost is a non-Lunalight effect; do not add it to Liger, which is unaffected by non-Lunalight effects."
+      },
+      {
+        "id": "fuwalos-duration",
+        "card": "Mulcharmy Fuwalos",
+        "topic": "From your games",
+        "prompt": "When does Fuwalos stop applying, and why can an available activation still be unhelpful?",
+        "answer": "It applies only this turn, and its activation requires you to control no cards. Use it when an opposing Deck/Extra Deck Special Summon is a realistic prospect that same turn. On your own quiet first turn it does not protect the next opponent turn; an established board can also prevent a later activation.",
+        "trap": "The saved coach suggested a premature activation in one game. Do not memorize “activate it whenever Nexus offers it”."
+      }
+    ],
+    "lines": [
+      {
+        "id": "game-gold-fraktall",
+        "title": "Your Gold + Fraktall hand: find the missing jobs",
+        "topic": "From your games",
+        "level": "Guided alternative",
+        "goal": "Turn an actual saved five-card opening into a resource-conscious Liger example.",
+        "setup": {
+          "Turn": "Your first Main Phase, 8000 LP. No responses assumed for this alternative.",
+          "Hand": [
+            "Lunalight Gold Leo",
+            "Lunalight Gold Leo",
+            "Tri-Brigade Fraktall",
+            "Foolish Burial",
+            "Infinite Impermanence"
+          ],
+          "Field / GY": "Empty.",
+          "Deck / Extra": "Sheep, Hound, Chick, Wolf, Luna Light Perfume, Polymerization, Perfume Dancer, Leo and Liger are available. All effects unused."
+        },
+        "before": "Before searching, name three jobs: find Poly, put a named Leo material on field, and preserve Hound + a Fusion in GY.",
+        "steps": [
+          {
+            "action": "Normal Summon one Gold. Search Black Sheep, then discard that Sheep.",
+            "why": "The search finds the Poly-access card you lack. Gold’s discard sends Sheep by effect, opening Gold’s separate recovery.",
+            "check": "Field: Gold. Hand: second Gold, Fraktall, Foolish, Imperm. GY: Sheep."
+          },
+          {
+            "action": "Gold’s recovery returns Sheep; discard Sheep for Polymerization.",
+            "why": "Both Gold effects are now used. Sheep turns the recovered card into the exact Fusion spell needed.",
+            "check": "Hand: second Gold, Fraktall, Foolish, Imperm, Poly. GY: Sheep."
+          },
+          {
+            "action": "Discard Fraktall for its effect; send Hound from Deck. Let Hound summon Chick.",
+            "why": "Fraktall’s Deck send is by effect, so Hound triggers. Level 3 Hound is a valid Fraktall send. The Hound Extra Deck restriction follows Chick.",
+            "check": "Field: Gold + Chick. GY: Sheep, Fraktall, Hound. No extra Normal Summon used."
+          },
+          {
+            "action": "Chick sends Leo from Extra Deck as cost and can count as Leo for Fusion material.",
+            "why": "That cost prepares the named Liger material rather than expecting another Hound trigger. Actual Leo remains in GY for Hound.",
+            "check": "Field Chick can count as Leo this turn. Actual Leo is in GY."
+          },
+          {
+            "action": "Polymerization uses the two Gold Leos—one on field, one in hand—for Perfume Dancer.",
+            "why": "Perfume needs two Lunalights. Keep Chick on field for the boss rather than consuming the named-material bridge.",
+            "check": "Field: Chick + Perfume. Hand: Foolish + Imperm. Hound and actual Leo are still in GY."
+          },
+          {
+            "action": "Perfume searches Luna Light Perfume; activate the spell to revive one Gold.",
+            "why": "The revived Gold is Fusion material. Both Gold effects were already used this turn, so do not expect another search.",
+            "check": "Field: Chick, Perfume, Gold. Hand: Foolish + Imperm. Spell Perfume enters GY."
+          },
+          {
+            "action": "Banish spell Perfume from GY and discard Foolish as cost to search Wolf.",
+            "why": "Foolish pays for a specific next step instead of sending another monster without a conversion plan. This is a study choice; other hands or responses change the choice.",
+            "check": "Hand: Wolf + Imperm. GY keeps Hound, actual Leo and Sheep."
+          },
+          {
+            "action": "Place Wolf in a Pendulum Zone; fuse Chick as Leo + Perfume + Gold + GY Sheep into Liger.",
+            "why": "Wolf banishes those four materials from field/GY. Preserve Hound and actual Leo for a Spell/Trap negate. Chick leaving ends Hound’s restriction.",
+            "check": "Liger is on field; Wolf remains in its scale. Hound + actual Leo remain in GY. Set Imperm."
+          }
+        ],
+        "result": "Liger + Wolf scale + Set Imperm, with Hound + actual Leo in GY. No purchase or deck change. You used the actual recorded opening hand, but the subsequent line is a newly explained alternative.",
+        "branch": "An interruption changes this route. Reassess at each step; the example does not establish an unbeatable or globally optimal play.",
+        "followUp": "Choose the next Extra Deck send for Liger deliberately. Hound’s negate spends itself and a Fusion; Sabre can become a next-turn boost if sent at an appropriate earlier turn.",
+        "cards": [
+          "Lunalight Gold Leo",
+          "Tri-Brigade Fraktall",
+          "Foolish Burial",
+          "Infinite Impermanence",
+          "Lunalight Black Sheep",
+          "Lunalight Silver Hound",
+          "Lunalight Kaleido Chick",
+          "Polymerization",
+          "Lunalight Perfume Dancer",
+          "Luna Light Perfume",
+          "Lunalight Wolf",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer"
+        ]
+      },
+      {
+        "id": "gold-hound-wolf",
+        "title": "Gold Leo + Hound: understand the complete opening",
+        "topic": "Opening",
+        "level": "Start here",
+        "goal": "Build Liger while keeping a live Hound negate and two defensive cards.",
+        "setup": {
+          "Turn": "Going first, Main Phase 1; 8000 LP. No effects used. Assume no opposing response.",
+          "Hand": [
+            "Lunalight Gold Leo",
+            "Lunalight Silver Hound",
+            "Ultimate Slayer",
+            "Ash Blossom & Joyous Spring",
+            "Infinite Impermanence"
+          ],
+          "Field": "Empty.",
+          "GY": "Empty.",
+          "Deck / Extra": "Sheep, Chick, Wolf, regular Polymerization and Luna Light Perfume remain in Deck. Leo, Perfume Dancer and Liger remain in Extra."
+        },
+        "before": "Where will your Fusion spell come from, how will you meet the Leo requirement, and what two GY cards will you protect?",
+        "steps": [
+          {
+            "action": "Normal Summon Gold Leo; find Black Sheep, then discard Hound.",
+            "why": "The search supplies a Polymerization finder while its discard switches on Hound.",
+            "check": "Hand: Sheep, Ultimate Slayer, Ash, Imperm. Field: Gold. GY: Hound."
+          },
+          {
+            "action": "Use the new trigger window for Hound and Gold Leo.",
+            "why": "Activate both optional triggers in the same window: Hound summons Chick from Deck; Gold targets the discarded Hound to recover it. They can both resolve because you activated both before either moved Hound.",
+            "check": "Field: Gold + Chick. Hand adds Hound. Hound’s restriction follows this face-up Chick."
+          },
+          {
+            "action": "Discard Black Sheep to find regular Polymerization.",
+            "why": "This is your Fusion access. Sheep is now a future GY material.",
+            "check": "Hand: Hound, Poly, Ultimate Slayer, Ash, Imperm. GY: Sheep."
+          },
+          {
+            "action": "Use Chick to send Leo Dancer from Extra Deck.",
+            "why": "This pays Chick’s cost and lets the face-up Chick count as Leo when used as Fusion Material this turn.",
+            "check": "Field Chick supplies the named Leo role. Actual Leo is in GY; it was not Fusion Summoned."
+          },
+          {
+            "action": "Polymerization: fuse Gold on field + Hound from hand into Perfume Dancer.",
+            "why": "Keep the name-copying Chick on the field. Hound’s Deck summon was already used; sending it again does not give a second Deck summon this turn.",
+            "check": "Field: Chick + Perfume Dancer. GY: Gold, Hound, Sheep, Leo, Poly."
+          },
+          {
+            "action": "Perfume Dancer finds Luna Light Perfume; use the spell to revive Gold.",
+            "why": "Gold returns as another material. Its search was already used this turn, so it does not search again.",
+            "check": "Field: Chick + Perfume Dancer + Gold. The spell is now in GY. Hand: Ultimate Slayer, Ash, Imperm."
+          },
+          {
+            "action": "Banish Luna Light Perfume from GY, discard Ultimate Slayer, and find Wolf.",
+            "why": "You budgeted a low-value going-first card for the search cost. This discard does not trigger effect-sent Lunalight effects.",
+            "check": "Hand: Wolf, Ash, Imperm. Actual Leo and Hound remain in GY."
+          },
+          {
+            "action": "Place Wolf in a Pendulum Zone and use its Fusion effect.",
+            "why": "Use field Chick counting as Leo, field Perfume Dancer, field Gold and GY Sheep. All four materials are banished.",
+            "check": "Do not banish Hound or actual Leo. Chick leaves the Monster Zone, ending Hound’s Extra Deck restriction."
+          },
+          {
+            "action": "Fusion Summon Liger; Set Imperm and keep Ash.",
+            "why": "You reach a threat plus two hand/trap interactions and a Hound Spell/Trap negate.",
+            "check": "Field: Liger, Wolf in Pendulum Zone, Set Imperm. Hand: Ash. GY includes Hound + actual Leo."
+          }
+        ],
+        "result": "Liger + Wolf + Set Imperm; Ash in hand; Hound and Leo in GY. No made-up second Gold search or second Hound summon was needed.",
+        "branch": "If a search, revival or Fusion is stopped, pause and recount. This complete line assumes all stated effects resolve; the interruption example studies a different endpoint.",
+        "followUp": "Hound can banish itself and Leo for an on-field Spell/Trap activation. Liger’s Extra Deck send can prepare a later Sabre boost or a properly managed Perfume GY effect.",
+        "cards": [
+          "Lunalight Gold Leo",
+          "Lunalight Silver Hound",
+          "Lunalight Black Sheep",
+          "Lunalight Kaleido Chick",
+          "Lunalight Perfume Dancer",
+          "Luna Light Perfume",
+          "Lunalight Wolf",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer"
+        ]
+      },
+      {
+        "id": "stopped-gold",
+        "title": "Gold Leo was negated: rebuild a useful smaller position",
+        "topic": "Interruption",
+        "level": "After the opening",
+        "goal": "Reach Perfume Dancer and retain Ash, Imperm and Hound’s GY negate.",
+        "setup": {
+          "Turn": "Your Main Phase 1. Gold was Normal Summoned; its search was negated by Ash.",
+          "Hand": [
+            "Lunalight Masquerade",
+            "Polymerization",
+            "Ash Blossom & Joyous Spring",
+            "Infinite Impermanence"
+          ],
+          "Field": "Gold Leo.",
+          "GY": "Empty.",
+          "Available": "Hound and Chick are still in Deck. Gold’s search is spent; its recovery effect and all other named effects here are unused."
+        },
+        "before": "A negated Gold search did not discard anything. What independent card can still send Hound?",
+        "steps": [
+          {
+            "action": "Activate Masquerade, then use its Deck-send effect for Hound.",
+            "why": "You create a different route into Hound without pretending Gold’s search resolved.",
+            "check": "Hound is in GY by effect. Masquerade was activated this turn."
+          },
+          {
+            "action": "Activate Hound to summon Chick, and Gold’s separate recovery to return Hound.",
+            "why": "These are independent effects from the stopped Gold search. Both triggers can be activated in this window.",
+            "check": "Field: Gold, Chick, Masquerade. Hand adds Hound; the lock follows Chick."
+          },
+          {
+            "action": "Chick sends Leo from Extra Deck.",
+            "why": "This preserves an actual Lunalight Fusion in GY for Hound’s negate.",
+            "check": "Leo is in GY. Chick’s send is a cost, and Chick remains face-up."
+          },
+          {
+            "action": "Polymerization uses Gold + hand Hound for Perfume Dancer.",
+            "why": "This keeps Chick available. Hound’s first effect is already used, so do not summon again from this send.",
+            "check": "Field: Perfume Dancer, Chick, Masquerade. GY: Gold, Hound, Leo, Poly."
+          },
+          {
+            "action": "Perfume Dancer finds Luna Light Perfume; decline Masquerade’s optional Fusion-trigger effect in this example.",
+            "why": "The stated objective preserves Ash and Imperm. Holding the searched spell keeps a later revival; the recovered Polymerization route is optional.",
+            "check": "Set Imperm; retain Ash and Luna Light Perfume. Hound + Leo can still answer a Spell/Trap activation."
+          }
+        ],
+        "result": "A smaller board with interruption and a next-turn revival, using the cards actually available after Ash.",
+        "branch": "This is a resource-preserving study endpoint, not a claim that stopping here always wins. Extension may be worth spending a defensive card if the real board demands it.",
+        "followUp": "Next turn effects reset by turn; revived Gold can search then. Masquerade’s Deck-send does not automatically become available merely because a new turn began.",
+        "cards": [
+          "Lunalight Gold Leo",
+          "Lunalight Silver Hound",
+          "Lunalight Kaleido Chick",
+          "Lunalight Masquerade",
+          "Lunalight Perfume Dancer",
+          "Polymerization",
+          "Luna Light Perfume"
+        ]
+      },
+      {
+        "id": "tiger-marten",
+        "title": "Tiger + Marten: turn a bounce into a second body",
+        "topic": "Extension",
+        "level": "Build fluency",
+        "goal": "Reuse Tiger, then convert two revived materials into a Fusion.",
+        "setup": {
+          "Turn": "Your Main Phase; no relevant effects used. Assume no response.",
+          "Hand": [
+            "Lunalight Yellow Marten",
+            "Polymerization"
+          ],
+          "Field": "Tiger in a Pendulum Zone.",
+          "GY": [
+            "Lunalight Gold Leo",
+            "Lunalight Black Sheep"
+          ],
+          "Available": "Perfume Dancer and Luna Light Perfume are available."
+        },
+        "before": "Which once-per-turn resets when Tiger leaves, and which restriction stays on Marten?",
+        "steps": [
+          {
+            "action": "Tiger revives Gold Leo.",
+            "why": "The revived Gold has negated effects. It is useful as material even though it does not give a successful search.",
+            "check": "Field: negated Gold + Tiger in the Pendulum Zone."
+          },
+          {
+            "action": "Marten returns Tiger to hand to summon itself.",
+            "why": "A Pendulum Zone Tiger is a Lunalight card you control. Marten now carries its banish-when-it-leaves condition.",
+            "check": "Field: Gold + Marten. Hand: Tiger + Poly."
+          },
+          {
+            "action": "Activate Tiger again; revive Black Sheep.",
+            "why": "Tiger is a new instance on the field, so its per-copy Pendulum effect can be used again.",
+            "check": "Field: Gold, Marten, Sheep; Tiger in scale. The revived Gold and Sheep have negated field effects."
+          },
+          {
+            "action": "Polymerization fuses Gold + Sheep into Perfume Dancer.",
+            "why": "Leave Marten on the field. Sheep’s separate GY effect is not the negated field effect and can recover Gold. Perfume Dancer can search Luna Light Perfume.",
+            "check": "Field: Perfume Dancer + Marten + Tiger in scale. Hand adds Gold and Luna Light Perfume."
+          },
+          {
+            "action": "Check Marten before another Fusion.",
+            "why": "If you use this self-summoned Marten directly as Fusion Material, it will be banished, so do not expect its effect-sent GY search.",
+            "check": "A body can still be valuable even when it will not give a GY trigger."
+          }
+        ],
+        "result": "You turned one scale and a bounce into two revivals, a Fusion and reusable cards.",
+        "branch": "You could choose different materials, but track where each will go before expecting a trigger. Tenki and Masquerade have named once-per-turn limits; this Tiger reset is not universal.",
+        "followUp": "The recovered Gold can be Normal Summoned if that summon remains available. Check whether its named search was already used this turn.",
+        "cards": [
+          "Lunalight Tiger",
+          "Lunalight Yellow Marten",
+          "Lunalight Gold Leo",
+          "Lunalight Black Sheep",
+          "Polymerization",
+          "Lunalight Perfume Dancer",
+          "Luna Light Perfume"
+        ]
+      },
+      {
+        "id": "fusion-going-second",
+        "title": "Lunalight Fusion: use the opponent’s Extra Deck monster",
+        "topic": "Going second",
+        "level": "Build fluency",
+        "goal": "Make Liger directly with an Extra Deck Leo and three hand materials.",
+        "setup": {
+          "Turn": "Going second, Main Phase 1; no relevant effects used. 8000 LP each.",
+          "Hand": [
+            "Lunalight Fusion",
+            "Lunalight Gold Leo",
+            "Lunalight Silver Hound",
+            "Lunalight Emerald Bird"
+          ],
+          "Opponent": "One destroyable Attack Position monster that was Special Summoned from the Extra Deck. No other cards or responses for this example.",
+          "Field / GY": "Empty.",
+          "Extra": "Leo, Liger and Sabre Dancer available."
+        },
+        "before": "Can you supply the named material without summoning the entire Dancer ladder?",
+        "steps": [
+          {
+            "action": "Use Lunalight Fusion, choosing Leo from Extra Deck plus Gold, Hound and Bird from hand.",
+            "why": "The opposing Extra Deck-summoned monster permits exactly one Deck/Extra material. The three hand monsters supply the rest.",
+            "check": "Four Liger materials are accounted for: actual Leo + three Lunalights."
+          },
+          {
+            "action": "Fusion Summon Liger.",
+            "why": "Lunalight Fusion sends the materials to GY. In this example decline the optional Hound and Bird extension triggers to keep the basic endpoint visible.",
+            "check": "GY: Leo, Gold, Hound, Bird, Lunalight Fusion. Liger has 3800 ATK."
+          },
+          {
+            "action": "If it is safe to commit to battle, use Liger’s Quick Effect to send Sabre from Extra Deck.",
+            "why": "The cost prepares Sabre for a future turn; the effect destroys the opposing Special Summoned monster.",
+            "check": "Hound + Leo remain in GY for the Spell/Trap negate. Sabre cannot give its 3000 boost this turn."
+          },
+          {
+            "action": "Count two direct attacks: 3800 + 3800 = 7600.",
+            "why": "Against an opponent at 8000 LP this alone does not win. Do not confuse a strong board with lethal damage.",
+            "check": "Opponent remains at 400 LP in the stated no-response position."
+          }
+        ],
+        "result": "Liger with live Hound fuel; a cleared opposing field, but only 7600 damage without another modifier.",
+        "branch": "The Fusion Spell can be interrupted before Liger exists. Optional Hound/Bird extensions can change the board and restrictions; decide deliberately rather than auto-clicking every effect.",
+        "followUp": "If the turn continues to a later turn, Sabre’s GY boost becomes available. Preserve its GY copy if you expect to use it.",
+        "cards": [
+          "Lunalight Fusion",
+          "Lunalight Gold Leo",
+          "Lunalight Silver Hound",
+          "Lunalight Emerald Bird",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer",
+          "Lunalight Sabre Dancer"
+        ]
+      },
+      {
+        "id": "heavy-going-second",
+        "title": "Heavy Polymerization: same boss, different resource bill",
+        "topic": "Going second",
+        "level": "Build fluency",
+        "goal": "Compare Extra Deck banishment, LP loss and the Hound fuel left afterward.",
+        "setup": {
+          "Turn": "Your Main Phase 1; 8000 LP, no relevant effects used.",
+          "Hand": [
+            "Heavy Polymerization",
+            "Lunalight Gold Leo",
+            "Lunalight Silver Hound",
+            "Lunalight Emerald Bird"
+          ],
+          "Opponent": "At least one monster; assume no responses. Its summon origin does not matter for Heavy’s Extra Deck allowance.",
+          "Field / GY": "Empty.",
+          "Extra": "Leo Dancer (3500 ATK), Liger and Sabre available."
+        },
+        "before": "Where will Leo end up, how many LP remain, and will Hound immediately have a Fusion in the GY?",
+        "steps": [
+          {
+            "action": "Heavy Polymerization uses Gold, Hound and Bird from hand, plus Leo from Extra Deck.",
+            "why": "You have three hand materials and one Extra Deck material within the opponent-monster allowance. Leo is the required named material.",
+            "check": "Leo is banished; the three hand materials go to GY."
+          },
+          {
+            "action": "Fusion Summon Liger and lose 3500 LP.",
+            "why": "The Extra Deck Leo’s ATK determines the LP loss. This is an effect of Heavy on the Fusion Summon.",
+            "check": "You have 4500 LP. Do not choose this line at 3500 LP or less if it would make you lose the game."
+          },
+          {
+            "action": "Inspect Hound’s fuel.",
+            "why": "With no earlier Fusion in GY, Hound alone cannot pay its negate cost: Leo is banished. Decline optional extension triggers here to see the difference clearly.",
+            "check": "Liger is on field; Hound is in GY, but no Lunalight Fusion is there yet."
+          },
+          {
+            "action": "When useful, Liger can send a spare Fusion such as Sabre as its wipe cost.",
+            "why": "That puts a Fusion into GY and makes Hound’s cost available. If you later banish Sabre for Hound, you sacrifice Sabre’s future boost.",
+            "check": "You have one Fusion GY resource with two competing jobs: negate fuel or future damage."
+          }
+        ],
+        "result": "The same Liger costs 3500 LP and leaves a different GY from the Lunalight Fusion line.",
+        "branch": "Against an Extra Deck monster, compare both spells before selecting. Heavy works against Main Deck monsters too, but Extra Deck allowance, exact material count and LP still matter.",
+        "followUp": "Hound can only protect an appropriate on-field Spell/Trap activation if its GY cost is actually present at that moment.",
+        "cards": [
+          "Heavy Polymerization",
+          "Lunalight Fusion",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer",
+          "Lunalight Silver Hound",
+          "Lunalight Sabre Dancer"
+        ]
+      },
+      {
+        "id": "turn-three-masquerade",
+        "title": "Turn three: reuse Masquerade and fuse from the GY",
+        "topic": "Follow-up",
+        "level": "Advanced study",
+        "goal": "Rebuild Liger while keeping a searched revival and Hound fuel.",
+        "setup": {
+          "Turn": "Your next Main Phase 1. All named effects in this example are unused this turn. No responses assumed.",
+          "Hand": [
+            "Polymerization",
+            "Lunalight Black Sheep",
+            "Ash Blossom & Joyous Spring"
+          ],
+          "Field": "A properly Fusion Summoned Perfume Dancer and Masquerade, both surviving from an earlier turn.",
+          "GY": [
+            "Lunalight Gold Leo"
+          ],
+          "Deck / Extra": "Hound, Chick and Luna Light Perfume remain in Deck. A second Perfume Dancer, Leo and Liger remain in Extra."
+        },
+        "before": "The old Masquerade cannot Deck-send yet. How can the surviving Perfume Dancer refresh it?",
+        "steps": [
+          {
+            "action": "Perfume Dancer returns Masquerade to hand, then summons Black Sheep from hand.",
+            "why": "The bounce gives Masquerade a new activation this turn. The hand summon gives your first Fusion another material.",
+            "check": "Field: old Perfume Dancer + Sheep. Hand: Masquerade, Poly, Ash."
+          },
+          {
+            "action": "Activate Masquerade again; use its Deck-send for Hound.",
+            "why": "Its activation-turn condition is now satisfied. Hound’s effect-sent trigger can summon Chick from Deck.",
+            "check": "Field: old Perfume, Sheep, Chick, Masquerade. GY: Gold + Hound. The Hound restriction follows Chick."
+          },
+          {
+            "action": "Chick sends Leo from Extra Deck and can count as Leo for material.",
+            "why": "Save the face-up Chick for Liger’s named material.",
+            "check": "Actual Leo is in GY, while Chick stays on field."
+          },
+          {
+            "action": "Polymerization fuses the old Perfume Dancer + Sheep into the second Perfume Dancer.",
+            "why": "This is the first Lunalight Fusion Summon this turn. It opens Masquerade’s Poly-recovery effect and the other material/summon triggers.",
+            "check": "GY: Gold, Hound, Leo, old Perfume, Sheep, Poly. Field: Chick + new Perfume + Masquerade."
+          },
+          {
+            "action": "At the same trigger window, activate Sheep’s recovery, the new Perfume’s search and Masquerade’s Poly recovery.",
+            "why": "All three are triggered by that Fusion sequence. Choose their Chain order before resolving any of them. Sheep targets Gold, Perfume searches Luna Light Perfume and Masquerade recovers Poly.",
+            "check": "As those effects resolve, Gold, Luna Light Perfume and Poly enter your hand. Perfume’s search is a different named once-per-turn from the old Perfume’s earlier bounce."
+          },
+          {
+            "action": "During Masquerade’s recovery resolution, discard Ash for its optional extension.",
+            "why": "After adding Poly, the optional discard grants one later Lunalight Fusion permission to banish GY materials this turn. This is part of the same recovery effect, not a new activation after the Chain.",
+            "check": "Hand: Poly, Gold, Luna Light Perfume. The GY permission is available once."
+          },
+          {
+            "action": "Use recovered Poly for Liger: field Chick as Leo + field new Perfume + hand Gold + GY Sheep.",
+            "why": "Banish only Sheep from GY under Masquerade’s permission. The other materials go to GY normally. Hound and actual Leo are preserved.",
+            "check": "Liger is Fusion Summoned. Chick leaves the Monster Zone, ending the Hound restriction. The one GY permission is spent."
+          }
+        ],
+        "result": "Liger + Masquerade; Luna Light Perfume held for follow-up; Hound and actual Leo still in GY. You spent Ash to fund the extension.",
+        "branch": "This line exchanges a defensive card for a stronger board. If Ash is more important in the actual position, the discard is optional and you can keep a smaller position instead.",
+        "followUp": "Masquerade’s two effects are named once-per-turn. The second Fusion this turn does not recover Poly from Masquerade again, and the GY permission does not last into another turn.",
+        "cards": [
+          "Lunalight Perfume Dancer",
+          "Lunalight Masquerade",
+          "Lunalight Black Sheep",
+          "Lunalight Silver Hound",
+          "Lunalight Kaleido Chick",
+          "Lunalight Gold Leo",
+          "Luna Light Perfume",
+          "Polymerization",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer"
+        ]
+      },
+      {
+        "id": "opponent-turn-to-lethal",
+        "title": "Opponent’s turn → your next Battle Phase",
+        "topic": "Closing games",
+        "level": "Build fluency",
+        "goal": "Use Liger’s send to prepare Sabre, then count a real winning attack sequence.",
+        "setup": {
+          "Turn": "Opponent’s Main Phase. Your Liger wipe and Hound negate are unused this turn.",
+          "Your field": "Liger Dancer (3800 ATK).",
+          "Your GY": [
+            "Lunalight Silver Hound",
+            "Lunalight Leo Dancer"
+          ],
+          "Your Extra": "Lunalight Sabre Dancer",
+          "Opponent": "8000 LP. One Normal Summoned monster in Attack Position with 2000 ATK and two destroyable Special Summoned monsters. Assume no other effects or responses through the next Battle Phase."
+        },
+        "before": "Which monster survives the wipe, and why is sending Sabre useful a turn later?",
+        "steps": [
+          {
+            "action": "Use Liger to send Sabre Dancer and destroy the two Special Summoned monsters.",
+            "why": "The Normal Summoned 2000 ATK monster stays. Liger’s effect is not an all-monster wipe.",
+            "check": "GY: Hound, Leo, Sabre. Opponent: the 2000 ATK Normal Summoned monster."
+          },
+          {
+            "action": "If Hound must negate a Spell/Trap, use Leo as its Fusion cost in this stated position.",
+            "why": "Keeping Sabre in GY preserves the later attack boost. If you do not need the negate, you can retain both.",
+            "check": "Do not accidentally banish the resource you intended to use next turn."
+          },
+          {
+            "action": "On your next Main Phase, banish Sabre and target Liger for +3000 ATK.",
+            "why": "It is now a different turn from the one Sabre entered the GY. Sabre is a Lunalight card, so its effect can affect Liger.",
+            "check": "Liger has 6800 ATK until this turn ends."
+          },
+          {
+            "action": "Attack the 2000 ATK monster, then attack directly.",
+            "why": "The first attack deals 4800; the second deals 6800. In the stated no-response position, 11600 total exceeds 8000.",
+            "check": "This is a calculated finish. If the blocker is in Defense Position, recalculate rather than reusing 4800."
+          }
+        ],
+        "result": "The Extra Deck send on the opponent’s turn funded damage on your next turn.",
+        "branch": "Recalculate if another monster, protection effect or response changes the position. Dark Ruler No More prevents damage to the opponent that turn. S:P’s direct-attack restriction is different: unaffected Liger can ignore it.",
+        "followUp": "Choose Liger’s send according to the next job: Sabre for a later boost, another eligible Fusion for Hound fuel or other GY use.",
+        "cards": [
+          "Lunalight Liger Dancer",
+          "Lunalight Sabre Dancer",
+          "Lunalight Silver Hound",
+          "Lunalight Leo Dancer",
+          "S:P Little Knight"
+        ]
+      },
+      {
+        "id": "wolf-preserve-negate",
+        "title": "A later-turn Wolf Fusion: keep your last negate",
+        "topic": "Follow-up",
+        "level": "Build fluency",
+        "goal": "Choose materials for both the next monster and the opponent’s following turn.",
+        "setup": {
+          "Turn": "Your Main Phase, no relevant effects used this turn.",
+          "Hand": "Lunalight Wolf",
+          "Field": "Lunalight Gold Leo",
+          "GY": [
+            "Lunalight Leo Dancer",
+            "Lunalight Perfume Dancer",
+            "Lunalight Black Sheep",
+            "Lunalight Yellow Marten",
+            "Lunalight Silver Hound"
+          ],
+          "Conditions": "Hound’s earlier Deck-summoned monster is no longer face-up; no Extra Deck restriction remains. Liger is available. No responses assumed."
+        },
+        "before": "All four materials are available. Which two GY cards are worth leaving behind?",
+        "steps": [
+          {
+            "action": "Activate Wolf in a Pendulum Zone.",
+            "why": "Its Fusion effect can use field and GY materials; you do not need regular Polymerization for this action.",
+            "check": "Leo in GY can satisfy the named material even though you are not reviving Leo."
+          },
+          {
+            "action": "Choose GY Leo + field Gold + GY Sheep + GY Marten for Liger.",
+            "why": "You have the required Leo and three other Lunalights. Wolf banishes all four.",
+            "check": "Keep Hound and Perfume Dancer in GY; do not spend them as the last two available materials."
+          },
+          {
+            "action": "Fusion Summon Liger and check Hound’s remaining cost.",
+            "why": "Hound plus Perfume Dancer is still a legal GY cost for the on-field Spell/Trap negate.",
+            "check": "The boss is the same as a careless material choice would make, but this choice also preserves an interaction."
+          }
+        ],
+        "result": "Liger + Wolf, with Hound and Perfume Dancer still in GY.",
+        "branch": "If Perfume Dancer’s ATK-reduction effect would create immediate lethal, spending it might be worth more than the negate. The stated line studies preserving interaction when lethal is not established.",
+        "followUp": "After a Wolf Fusion, banished materials are no longer targets for Luna Light Perfume’s revival. Recount the actual GY before planning another turn.",
+        "cards": [
+          "Lunalight Wolf",
+          "Lunalight Gold Leo",
+          "Lunalight Leo Dancer",
+          "Lunalight Perfume Dancer",
+          "Lunalight Black Sheep",
+          "Lunalight Yellow Marten",
+          "Lunalight Silver Hound",
+          "Lunalight Liger Dancer"
+        ]
+      }
+    ],
+    "positions": [
+      {
+        "id": "gold-negated",
+        "title": "Your search was stopped. What still works?",
+        "topic": "Interruption",
+        "summary": "Find an independent route with the real hand.",
+        "setup": {
+          "Field": "Lunalight Gold Leo",
+          "Hand": [
+            "Lunalight Masquerade",
+            "Polymerization",
+            "Ash Blossom & Joyous Spring",
+            "Infinite Impermanence"
+          ],
+          "GY": "Empty. Gold’s search was negated by Ash; its recovery is unused. Hound and Chick remain in Deck."
+        },
+        "prompt": "Which play can restart the engine without assuming a discard happened?",
+        "options": [
+          "Use Luna Light Perfume to revive the intended discard.",
+          "Activate Masquerade and send Hound by its effect.",
+          "Use Gold’s summon-search again because it was negated."
+        ],
+        "answer": 1,
+        "feedback": [
+          "Nothing reached the GY from Gold, and Perfume is not in this stated hand.",
+          "Masquerade is an independent send, so it can put Hound into GY by effect.",
+          "Gold’s search is a named once-per-turn use; Ash negating it does not grant another use."
+        ],
+        "why": "Hound can summon Chick and Gold’s unused second effect can recover Hound in the trigger window.",
+        "rule": "Negated effect ≠ the resources from its successful resolution.",
+        "cards": [
+          "Lunalight Gold Leo",
+          "Lunalight Masquerade",
+          "Lunalight Silver Hound"
+        ],
+        "line": "stopped-gold"
+      },
+      {
+        "id": "hound-cost-chick",
+        "title": "Chick sends Hound: do you get a Deck summon?",
+        "topic": "Costs and effects",
+        "summary": "Distinguish a useful send from a trigger-enabling send.",
+        "setup": {
+          "Field": "Lunalight Kaleido Chick",
+          "Deck": "Lunalight Silver Hound",
+          "Available": "No other Hound send or trigger occurred."
+        },
+        "prompt": "You pay Chick’s first-effect cost by sending Hound. What follows?",
+        "options": [
+          "Hound can summon Gold because it reached GY.",
+          "Chick gains Hound’s negate effect immediately.",
+          "Hound does not trigger from this cost."
+        ],
+        "answer": 2,
+        "feedback": [
+          "Hound needs to be sent by a card effect; this particular send pays the cost before the effect resolves.",
+          "Chick only uses a name for Fusion Material. It does not copy effects.",
+          "Correct: this sends Hound as an activation cost."
+        ],
+        "why": "Fraktall or Masquerade sending Hound by effect is a different route.",
+        "rule": "Where a card goes and why it goes there are separate checks.",
+        "cards": [
+          "Lunalight Kaleido Chick",
+          "Lunalight Silver Hound",
+          "Tri-Brigade Fraktall",
+          "Lunalight Masquerade"
+        ],
+        "line": null
+      },
+      {
+        "id": "perfume-discard",
+        "title": "You need Wolf. Should you expect a bonus Hound summon?",
+        "topic": "Costs and effects",
+        "summary": "Budget the cost of Perfume’s GY search.",
+        "setup": {
+          "GY": "Luna Light Perfume",
+          "Hand": [
+            "Lunalight Silver Hound",
+            "Ash Blossom & Joyous Spring"
+          ],
+          "Deck": "Lunalight Wolf"
+        },
+        "prompt": "You banish Perfume and discard Hound to search Wolf. What can you count on?",
+        "options": [
+          "Wolf is searched; Hound does not get its effect-sent trigger from that discard.",
+          "Wolf is searched, and Hound also summons from Deck.",
+          "The discard is refunded if you choose not to summon Wolf."
+        ],
+        "answer": 0,
+        "feedback": [
+          "The discard pays the GY effect’s cost. Its category matters even though the card reached GY.",
+          "That is the Gold Leo discard interaction, not this cost-discard.",
+          "Costs are paid to activate. The searched Wolf does not refund them."
+        ],
+        "why": "Wolf can use suitable field/GY materials, but you did not gain a Deck summon from Hound.",
+        "rule": "Luna Light Perfume’s GY discard is a cost.",
+        "cards": [
+          "Luna Light Perfume",
+          "Lunalight Silver Hound",
+          "Lunalight Wolf"
+        ],
+        "line": null
+      },
+      {
+        "id": "gold-trigger-window",
+        "title": "The discard really resolved. Use both triggers.",
+        "topic": "Opening",
+        "summary": "Connect Gold’s second effect with Hound.",
+        "setup": {
+          "Field": "Lunalight Gold Leo",
+          "GY": "Hound, just discarded by Gold’s resolving search effect.",
+          "Used": "Gold’s search used; Gold’s recovery and Hound’s Deck summon unused."
+        },
+        "prompt": "What is available in the next trigger window?",
+        "options": [
+          "Only Hound; Gold’s once-per-turn search also used its recovery.",
+          "Gold’s recovery and Hound’s Deck summon can both be activated.",
+          "Hound can only trigger if Gold discards it before adding a card."
+        ],
+        "answer": 1,
+        "feedback": [
+          "Gold has two separate once-per-turn effects. Spending the first does not spend the second.",
+          "Both have met their conditions and can be placed in the same trigger window.",
+          "Gold’s search adds first, then discards. That discard is still by effect."
+        ],
+        "why": "Activate the triggers before resolving either; do not move Hound first and then try to invent a later activation window.",
+        "rule": "Separate effects can have separate once-per-turn uses.",
+        "cards": [
+          "Lunalight Gold Leo",
+          "Lunalight Silver Hound"
+        ],
+        "line": "gold-hound-wolf"
+      },
+      {
+        "id": "hound-lock",
+        "title": "Can these monsters make I:P right now?",
+        "topic": "Restrictions",
+        "summary": "Track the monster responsible for the lock.",
+        "setup": {
+          "Field": "Chick summoned by Hound, plus Gold Leo.",
+          "Hand": "Polymerization",
+          "Restriction": "You still control that Hound-summoned Chick face-up."
+        },
+        "prompt": "Which route respects the restriction?",
+        "options": [
+          "Link Summon I:P using Chick and Gold, because Chick will leave.",
+          "Link Summon S:P instead, because it is a different Link.",
+          "Make a Lunalight Fusion; reconsider generic Extra Deck summons after Chick leaves."
+        ],
+        "answer": 2,
+        "feedback": [
+          "You cannot initiate a prohibited non-Lunalight Extra Deck summon while the restriction is active, even if you intend to use Chick.",
+          "The restriction applies to non-Lunalight Extra Deck summons, not one particular Link.",
+          "The Lunalight Fusion is permitted and can remove the face-up monster maintaining the restriction."
+        ],
+        "why": "Once that monster is no longer face-up under your control, this particular restriction no longer applies.",
+        "rule": "Remove the restricting monster through a permitted action first.",
+        "cards": [
+          "Lunalight Silver Hound",
+          "Lunalight Kaleido Chick",
+          "Lunalight Gold Leo",
+          "Polymerization",
+          "Lunalight Perfume Dancer"
+        ],
+        "line": null
+      },
+      {
+        "id": "after-lock",
+        "title": "The restricted Chick has become Fusion Material.",
+        "topic": "Restrictions",
+        "summary": "Know when a conditional restriction ends.",
+        "setup": {
+          "Field": "Perfume Dancer, Yellow Marten and Emerald Bird.",
+          "GY": "The Hound-summoned Chick was just used for Perfume Dancer.",
+          "Conditions": "No other summon restrictions apply; Marten and Bird are Level 4."
+        },
+        "prompt": "Is a Redoer summon using Marten and Bird now permitted?",
+        "options": [
+          "Yes; the Hound-summoned monster is no longer face-up under your control.",
+          "No; Hound always locks your entire turn.",
+          "Only if Hound itself is banished first."
+        ],
+        "answer": 0,
+        "feedback": [
+          "That is the condition that maintains this restriction.",
+          "Hound’s text ties it to the face-up summoned monster, not a fixed rest-of-turn duration.",
+          "Hound being in or leaving the GY does not determine the lock’s duration."
+        ],
+        "why": "This answers legality, not whether Redoer is the strongest play in every position.",
+        "rule": "Recheck conditional locks when the relevant monster changes zones.",
+        "cards": [
+          "Lunalight Silver Hound",
+          "Lunalight Kaleido Chick",
+          "Lunalight Perfume Dancer",
+          "Lunalight Yellow Marten",
+          "Lunalight Emerald Bird",
+          "Time Thief Redoer"
+        ],
+        "line": null
+      },
+      {
+        "id": "wolf-fuel",
+        "title": "Two ways to make the same Liger.",
+        "topic": "Follow-up",
+        "summary": "Preserve a second interaction through material selection.",
+        "setup": {
+          "Field": "Lunalight Gold Leo",
+          "Pendulum Zone": "Lunalight Wolf",
+          "GY": [
+            "Lunalight Leo Dancer",
+            "Lunalight Perfume Dancer",
+            "Lunalight Black Sheep",
+            "Lunalight Yellow Marten",
+            "Lunalight Silver Hound"
+          ],
+          "Conditions": "No restrictions. No lethal is established; preserve a Spell/Trap negate."
+        },
+        "prompt": "Which material choice meets that objective?",
+        "options": [
+          "Leo + Gold + Hound + Perfume Dancer.",
+          "Leo + Gold + Sheep + Marten.",
+          "Perfume Dancer + Gold + Sheep + Marten."
+        ],
+        "answer": 1,
+        "feedback": [
+          "It makes Liger, but spends both of the cards needed for Hound’s negate.",
+          "This uses the named Leo and three Lunalights while leaving Hound plus a Fusion in GY.",
+          "You omitted Leo or a legal name-substitute, so Liger’s named requirement is missing."
+        ],
+        "why": "The final boss alone does not show whether you chose resources well.",
+        "rule": "Count the interaction remaining after you pay for the boss.",
+        "cards": [
+          "Lunalight Wolf",
+          "Lunalight Silver Hound",
+          "Lunalight Leo Dancer",
+          "Lunalight Perfume Dancer",
+          "Lunalight Liger Dancer"
+        ],
+        "line": "wolf-preserve-negate"
+      },
+      {
+        "id": "old-masquerade",
+        "title": "Why does Masquerade have no Deck-send now?",
+        "topic": "Follow-up",
+        "summary": "Refresh the activation-turn condition legally.",
+        "setup": {
+          "Field": "Masquerade activated last turn; Perfume Dancer whose bounce is unused this turn.",
+          "Hand": "A Lunalight monster.",
+          "Used": "Masquerade’s effects unused this turn."
+        },
+        "prompt": "Which action makes a fresh Deck-send possible?",
+        "options": [
+          "Use the old Masquerade now because a new turn resets everything.",
+          "Discard a Lunalight to the old Masquerade without a Fusion Summon.",
+          "Return Masquerade with Perfume Dancer, activate it again, then use its send."
+        ],
+        "answer": 2,
+        "feedback": [
+          "The named once-per-turn reset does not satisfy its separate activated-this-turn condition.",
+          "The discard belongs to another effect after a Lunalight Fusion Summon and a Poly recovery.",
+          "The new activation this turn satisfies the missing condition."
+        ],
+        "why": "If its named send was already used this turn, bouncing would not reset that use.",
+        "rule": "Check both the activation-turn condition and named once-per-turn use.",
+        "cards": [
+          "Lunalight Masquerade",
+          "Lunalight Perfume Dancer"
+        ],
+        "line": "turn-three-masquerade"
+      },
+      {
+        "id": "tiger-refresh",
+        "title": "A second Tiger revival with the same physical card.",
+        "topic": "Extension",
+        "summary": "Recognize a per-copy effect.",
+        "setup": {
+          "Pendulum Zone": "Tiger, whose Pendulum revival was used this turn.",
+          "Hand": "Lunalight Yellow Marten",
+          "GY": "Two eligible Lunalight monsters. Marten’s summon is unused."
+        },
+        "prompt": "Which line can produce another Tiger revival?",
+        "options": [
+          "Marten returns Tiger; summon Marten, activate Tiger again, and use its revival.",
+          "Activate a second copy of Tenki after returning the first.",
+          "Reuse Gold’s search after reviving Gold."
+        ],
+        "answer": 0,
+        "feedback": [
+          "Tiger’s Pendulum effect belongs to that instance of Tiger on the field.",
+          "Tenki has a named activation limit; bouncing does not permit a second activation that turn.",
+          "Gold’s search is also a named once-per-turn use."
+        ],
+        "why": "Tiger’s reset does not make every once-per-turn in your deck resettable.",
+        "rule": "Read whether the limit is tied to the card name or the on-field instance.",
+        "cards": [
+          "Lunalight Tiger",
+          "Lunalight Yellow Marten",
+          "Fire Formation - Tenki",
+          "Lunalight Gold Leo"
+        ],
+        "line": "tiger-marten"
+      },
+      {
+        "id": "marten-material",
+        "title": "Your self-summoned Marten becomes Fusion Material.",
+        "topic": "Resources",
+        "summary": "Do not count a search that will never trigger.",
+        "setup": {
+          "Field": "Marten summoned by its own hand/GY effect; Gold Leo.",
+          "Hand": "Polymerization",
+          "Conditions": "You choose both as materials for Perfume Dancer."
+        },
+        "prompt": "Where does Marten go, and do you get its GY search?",
+        "options": [
+          "It reaches GY and searches Luna Light Perfume.",
+          "It is banished instead, so this use does not give its GY search.",
+          "It returns to hand and can immediately summon again."
+        ],
+        "answer": 1,
+        "feedback": [
+          "Its self-summon condition banishes it on leaving the field; also Luna Light Perfume is not a Lunalight-named Spell.",
+          "This accounts for its leave-field condition before expecting a GY trigger.",
+          "Its named summon is once per turn and the stated condition sends it to banishment, not hand."
+        ],
+        "why": "The Fusion can still be useful; simply do not include an extra card in the resulting hand.",
+        "rule": "Follow the material all the way to its actual destination.",
+        "cards": [
+          "Lunalight Yellow Marten",
+          "Lunalight Gold Leo",
+          "Polymerization",
+          "Lunalight Perfume Dancer"
+        ],
+        "line": "tiger-marten"
+      },
+      {
+        "id": "masquerade-poly",
+        "title": "Your GY has Heavy, but no regular Polymerization.",
+        "topic": "Resources",
+        "summary": "Named recovery is narrower than a Fusion-spell category.",
+        "setup": {
+          "Field": "Lunalight Masquerade",
+          "GY": "Heavy Polymerization",
+          "Banishment": "No Polymerization.",
+          "Event": "You just Fusion Summoned a Lunalight."
+        },
+        "prompt": "Can Masquerade recover Heavy and grant its GY-material permission?",
+        "options": [
+          "Yes, because Heavy is a Polymerization card.",
+          "It can skip recovery and only discard for the permission.",
+          "No; this effect requires the card named Polymerization to recover."
+        ],
+        "answer": 2,
+        "feedback": [
+          "The effect names the exact card Polymerization. Heavy is a different card name.",
+          "The subsequent optional discard depends on recovering the named spell; it is not a stand-alone action.",
+          "No named Polymerization is available in either allowed recovery zone."
+        ],
+        "why": "Plan your first Fusion and the spell it leaves in GY before relying on a Masquerade extension.",
+        "rule": "A named card is not the same thing as a family of similar spell names.",
+        "cards": [
+          "Lunalight Masquerade",
+          "Polymerization",
+          "Heavy Polymerization"
+        ],
+        "line": "turn-three-masquerade"
+      },
+      {
+        "id": "one-gy-permission",
+        "title": "How many Fusions does the discard unlock?",
+        "topic": "Follow-up",
+        "summary": "Treat Masquerade’s permission as a resource.",
+        "setup": {
+          "Field": "Lunalight Masquerade",
+          "Hand": "Two Polymerization.",
+          "GY": "Suitable Lunalight materials.",
+          "Used": "Masquerade recovered Poly and discarded; you then used its GY-material permission for a Fusion this turn."
+        },
+        "prompt": "Can the next Polymerization also use GY materials from that same permission?",
+        "options": [
+          "No; the one Fusion permission has already been consumed.",
+          "Yes, for every Lunalight Fusion this turn.",
+          "Yes, if you bounce Masquerade now to reset the named effect."
+        ],
+        "answer": 0,
+        "feedback": [
+          "The permission was for one later Lunalight Fusion Summon, not every Fusion that turn.",
+          "The word once is the resource you must track here.",
+          "Bouncing does not reset the named once-per-turn Fusion-trigger effect."
+        ],
+        "why": "Wolf may offer a different GY Fusion route, but you must actually have Wolf and legal materials.",
+        "rule": "Track permissions spent, not just cards spent.",
+        "cards": [
+          "Lunalight Masquerade",
+          "Polymerization",
+          "Lunalight Wolf"
+        ],
+        "line": "turn-three-masquerade"
+      },
+      {
+        "id": "extra-monster-condition",
+        "title": "A Special Summon from hand is on the other side.",
+        "topic": "Going second",
+        "summary": "Check where the opposing monster was summoned from.",
+        "setup": {
+          "Opponent": "Only a monster Special Summoned from the Main Deck; no Extra Deck-summoned monster.",
+          "Hand": [
+            "Lunalight Fusion",
+            "Lunalight Gold Leo",
+            "Lunalight Silver Hound",
+            "Lunalight Emerald Bird"
+          ],
+          "Extra": "Lunalight Leo Dancer"
+        },
+        "prompt": "Does Lunalight Fusion currently permit Leo from Extra Deck?",
+        "options": [
+          "Yes, because the opposing monster was Special Summoned.",
+          "No; the opponent needs a monster Special Summoned from the Extra Deck.",
+          "Yes, because Liger is a Fusion Monster."
+        ],
+        "answer": 1,
+        "feedback": [
+          "The condition is more specific than any Special Summoned monster.",
+          "The Main Deck summon does not satisfy this extra material-source condition.",
+          "Your intended Fusion type does not replace the spell’s condition."
+        ],
+        "why": "Heavy has a separate opponent-monster allowance, but that does not transfer to Lunalight Fusion.",
+        "rule": "Read the source of the Special Summon.",
+        "cards": [
+          "Lunalight Fusion",
+          "Heavy Polymerization",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer"
+        ],
+        "line": "fusion-going-second"
+      },
+      {
+        "id": "heavy-lp",
+        "title": "What will this Heavy Fusion cost in LP?",
+        "topic": "Going second",
+        "summary": "Apply the actual Extra Deck material ATK.",
+        "setup": {
+          "Your LP": "8000.",
+          "Hand": [
+            "Heavy Polymerization",
+            "Lunalight Gold Leo",
+            "Lunalight Silver Hound",
+            "Lunalight Emerald Bird"
+          ],
+          "Opponent": "One monster.",
+          "Material": "Leo Dancer from Extra Deck, 3500 ATK, plus the three hand Lunalights."
+        },
+        "prompt": "After Liger is summoned, what is the correct resource state?",
+        "options": [
+          "8000 LP; Leo in GY.",
+          "4200 LP; loss is Liger’s 3800 ATK.",
+          "4500 LP; Leo banished."
+        ],
+        "answer": 2,
+        "feedback": [
+          "Heavy banishes the Extra Deck material and applies LP loss.",
+          "The loss uses the banished material’s ATK, not the summoned Fusion’s ATK.",
+          "8000 minus 3500 leaves 4500, and the Extra Deck Leo is banished."
+        ],
+        "why": "Hound is now in GY, but you need another Lunalight Fusion in GY before its negate can be paid.",
+        "rule": "LP and material destination both change the next decision.",
+        "cards": [
+          "Heavy Polymerization",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer",
+          "Lunalight Silver Hound"
+        ],
+        "line": "heavy-going-second"
+      },
+      {
+        "id": "hound-not-omni",
+        "title": "The opponent activates Ash Blossom.",
+        "topic": "Opponent’s turn",
+        "summary": "Choose the interaction that actually covers the activation.",
+        "setup": {
+          "GY": [
+            "Lunalight Silver Hound",
+            "Lunalight Leo Dancer"
+          ],
+          "Event": "Opponent activates Ash Blossom’s monster effect in hand.",
+          "Field": "Lunalight Liger Dancer"
+        },
+        "prompt": "Can Hound negate that activation?",
+        "options": [
+          "Yes, because a Fusion is in GY.",
+          "No; Hound only covers the specified on-field Spell/Trap activations.",
+          "Yes, because Liger is also face-up."
+        ],
+        "answer": 1,
+        "feedback": [
+          "The cost is available, but the activation type is wrong.",
+          "Hound’s effect is narrower than an omni-negate.",
+          "Liger does not broaden the effects Hound can answer."
+        ],
+        "why": "Keeping fuel does not mean you can answer any opposing action.",
+        "rule": "Identify card type and activation location before selecting a response.",
+        "cards": [
+          "Lunalight Silver Hound",
+          "Lunalight Leo Dancer",
+          "Lunalight Liger Dancer"
+        ],
+        "line": null
+      },
+      {
+        "id": "normal-monster-survives",
+        "title": "What actually remains after the wipe?",
+        "topic": "Opponent’s turn",
+        "summary": "Avoid treating Liger as a universal board clear.",
+        "setup": {
+          "Opponent": "One Normal Summoned monster and two destroyable Special Summoned monsters.",
+          "Your field": "Lunalight Liger Dancer",
+          "Extra": "A spare Lunalight Fusion for the send cost."
+        },
+        "prompt": "After Liger’s wipe resolves, which opposing monsters remain?",
+        "options": [
+          "None of them.",
+          "Both Special Summoned monsters.",
+          "The Normal Summoned monster."
+        ],
+        "answer": 2,
+        "feedback": [
+          "The effect specifically destroys Special Summoned monsters.",
+          "Those are the monsters the effect destroys in this stated position.",
+          "The Normal Summoned monster is outside the wipe’s category."
+        ],
+        "why": "A surviving Normal Summoned monster can still matter for attacks or further effects.",
+        "rule": "Classify the opposing monsters before committing the wipe.",
+        "cards": [
+          "Lunalight Liger Dancer"
+        ],
+        "line": "opponent-turn-to-lethal"
+      },
+      {
+        "id": "sabre-delay",
+        "title": "Sabre entered the GY this Main Phase.",
+        "topic": "Closing games",
+        "summary": "Do not spend an unavailable damage boost.",
+        "setup": {
+          "Your field": "Lunalight Liger Dancer",
+          "GY": "Sabre Dancer, just sent this turn.",
+          "Opponent LP": "8000; no monsters.",
+          "Other effects": "No ATK modifiers or damage restrictions."
+        },
+        "prompt": "Can you use Sabre now to turn Liger’s 7600 into lethal?",
+        "options": [
+          "No; Sabre’s GY boost excludes the turn it entered GY.",
+          "Yes, because Liger is a Lunalight.",
+          "Yes, by moving directly to the Battle Phase first."
+        ],
+        "answer": 0,
+        "feedback": [
+          "The delay is a separate requirement from the target being legal.",
+          "Liger is a legal target, but the timing condition is not met.",
+          "The turn has not changed, and the effect is a Main Phase effect."
+        ],
+        "why": "Two unboosted direct attacks total 7600. You need another real damage source or another turn.",
+        "rule": "Count damage only from effects currently available.",
+        "cards": [
+          "Lunalight Sabre Dancer",
+          "Lunalight Liger Dancer"
+        ],
+        "line": "opponent-turn-to-lethal"
+      },
+      {
+        "id": "proper-fusion-revival",
+        "title": "Two Perfume Dancers in GY have different histories.",
+        "topic": "Follow-up",
+        "summary": "A legal name is not enough for Extra Deck revival.",
+        "setup": {
+          "Hand": "Luna Light Perfume",
+          "GY": "Perfume Dancer A was Fusion Summoned properly, then destroyed. Perfume Dancer B was sent directly from Extra Deck by Liger’s cost."
+        },
+        "prompt": "Which one can Luna Light Perfume revive?",
+        "options": [
+          "Both; their names match.",
+          "Only A, which was properly summoned first.",
+          "Only B, because it never used its search."
+        ],
+        "answer": 1,
+        "feedback": [
+          "Extra Deck monsters must meet their proper-summon condition before revival from GY.",
+          "The summon history matters even though both cards have the same name.",
+          "Not using an effect does not satisfy the proper-summon rule."
+        ],
+        "why": "A revived A does not get its on-Fusion-Summon spell search. B can still be used for an eligible GY banish effect or Hound fuel.",
+        "rule": "Track summon history as well as the current zone.",
+        "cards": [
+          "Lunalight Perfume Dancer",
+          "Luna Light Perfume",
+          "Lunalight Liger Dancer",
+          "Lunalight Silver Hound"
+        ],
+        "line": null
+      },
+      {
+        "id": "sp-damage",
+        "title": "S:P cleared a card. Can you attack directly?",
+        "topic": "Closing games",
+        "summary": "Recognize the unaffected Liger exception.",
+        "setup": {
+          "Your field": "S:P and Liger.",
+          "Used": "S:P’s on-Link-Summon banish effect resolved this turn.",
+          "Opponent": "Empty field; 7600 LP.",
+          "Conditions": "Liger’s immunity is applying; no other attack or damage restriction, no responses."
+        },
+        "prompt": "Can Liger now win with two direct attacks?",
+        "options": [
+          "Yes, because every monster ignores S:P after it leaves the field.",
+          "Yes; Liger is unaffected by S:P’s restriction and can make two direct attacks.",
+          "No; S:P prevents even unaffected monsters from attacking directly."
+        ],
+        "answer": 1,
+        "feedback": [
+          "S:P leaving does not remove its resolved restriction from affected monsters. Liger can attack for a different reason.",
+          "Correct: Liger’s immunity is the relevant exception. Two 3800 direct attacks reach the stated 7600 LP.",
+          "S:P’s direct-attack restriction applies to monsters. Unaffected Liger can still attack directly."
+        ],
+        "why": "Konami’s S:P supplemental ruling explicitly allows monsters unaffected by monster effects to attack directly. Your other affected monsters remain restricted.",
+        "rule": "Read how an effect applies: Liger can ignore S:P’s attack restriction, but it cannot ignore effects that prevent the opponent from taking damage.",
+        "cards": [
+          "S:P Little Knight",
+          "Lunalight Liger Dancer"
+        ],
+        "line": null,
+        "ruling": {
+          "label": "Official S:P clarification (Japanese / OCG)",
+          "url": "https://www.db.yugioh-card.com/yugiohdb/faq_search.action?ope=4&cid=19188&request_locale=ja"
+        }
+      },
+      {
+        "id": "typhon-last",
+        "title": "TY-PHON first, Fusion afterward?",
+        "topic": "Utility",
+        "summary": "Use the emergency summon at the right point.",
+        "setup": {
+          "Opponent": "Special Summoned two Extra Deck monsters last turn.",
+          "Your field": "A monster eligible for TY-PHON’s alternate summon.",
+          "Hand": "A usable Fusion spell and materials. No Hound restriction."
+        },
+        "prompt": "What follows if you use TY-PHON’s alternate summon now?",
+        "options": [
+          "You cannot Normal or Special Summon again this turn.",
+          "Only Link Summons become unavailable.",
+          "You may still Fusion Summon Lunalights."
+        ],
+        "answer": 0,
+        "feedback": [
+          "That is the alternate summon’s restriction. Plan all summons before choosing it.",
+          "The restriction covers further Normal and Special Summons, not only Links.",
+          "A Fusion Summon is still a Special Summon."
+        ],
+        "why": "This can be a useful emergency answer, but it is not a bridge into another Fusion that turn.",
+        "rule": "Read the rest-of-turn restriction before taking an emergency line.",
+        "cards": [
+          "Super Starslayer TY-PHON - Sky Crisis"
+        ],
+        "line": null
+      },
+      {
+        "id": "wipe-does-not-negate",
+        "title": "The monster searches. Does destroying it stop that?",
+        "topic": "Opponent’s turn",
+        "summary": "Separate removal from negation.",
+        "setup": {
+          "Your field": "Liger, with its wipe unused. A Lunalight remains in your Extra Deck for its cost.",
+          "Opponent": "A Special Summoned monster activates an effect to add a card from Deck. Its effect does not require it to remain face-up.",
+          "Conditions": "No negation or other interference. You are considering chaining Liger."
+        },
+        "prompt": "If Liger destroys that monster before the search resolves, what happens to the search?",
+        "options": [
+          "It still resolves; Liger destroyed the monster but did not negate the effect.",
+          "It is negated because the monster is no longer face-up.",
+          "Hound automatically negates the monster effect after the wipe."
+        ],
+        "answer": 0,
+        "feedback": [
+          "Correct. Decide whether removing the body is worth your wipe; do not count it as a search negate.",
+          "A monster leaving the field does not, by itself, negate an already activated effect of this kind.",
+          "Hound does not automatically activate and does not negate monster effects."
+        ],
+        "why": "The search remains on the Chain. The reason to use Liger here would be removing an important body or denying later use as material, not negating this search.",
+        "rule": "Before spending interaction, say which part of the opponent’s play it actually stops.",
+        "cards": [
+          "Lunalight Liger Dancer",
+          "Lunalight Silver Hound"
+        ],
+        "line": "opponent-turn-to-lethal"
+      },
+      {
+        "id": "wipe-fusion-materials",
+        "title": "Respond to the Fusion Spell, before its materials leave.",
+        "topic": "Opponent’s turn",
+        "summary": "Use a board wipe to remove a concrete next play.",
+        "setup": {
+          "Your field": "Liger, wipe unused; Sabre remains in Extra Deck. No Hound negate available.",
+          "Opponent": "Two destroyable Special Summoned monsters; no monsters in hand. They activate regular Polymerization for a Fusion using those two monsters.",
+          "Conditions": "Those are their only available materials. No substitute materials, GY-material permission, protection or additional responses."
+        },
+        "prompt": "Which timing prevents that stated Fusion from using its only materials?",
+        "options": [
+          "Let Polymerization finish: Liger’s immunity automatically stops their Fusion.",
+          "Chain Liger’s wipe to Polymerization, destroying both materials before it resolves.",
+          "Wait until the Fusion monster appears; that undoes the Fusion Spell."
+        ],
+        "answer": 1,
+        "feedback": [
+          "Liger’s immunity protects Liger. It does not prevent the opponent from resolving Polymerization.",
+          "Correct. Liger resolves first and removes both available materials; Polymerization then has no valid Fusion to perform.",
+          "Removing the finished Fusion monster does not undo its summon or necessarily prevent its summon-triggered effect."
+        ],
+        "why": "This is a useful reason to spend the wipe: the state tells you exactly what it denies. In a real game, extra hand materials or protection could change the result.",
+        "rule": "Identify the opponent’s resource bottleneck and interact before they convert it.",
+        "cards": [
+          "Lunalight Liger Dancer",
+          "Lunalight Sabre Dancer",
+          "Polymerization"
+        ],
+        "line": "opponent-turn-to-lethal"
+      },
+      {
+        "id": "follow-up-without-normal",
+        "title": "Use the board you kept to restart next turn.",
+        "topic": "Follow-up",
+        "summary": "A surviving Fusion can turn an old Spell into another opening.",
+        "setup": {
+          "Turn": "Your next Main Phase 1. All named effects unused this turn; Normal Summon still available.",
+          "Field": "Properly Fusion Summoned Perfume Dancer + Masquerade, both surviving from last turn.",
+          "Hand": "Gold Leo.",
+          "Conditions": "An open Monster Zone, useful Gold search targets in Deck, no responses."
+        },
+        "prompt": "How can you summon Gold without using your Normal Summon and also make Masquerade’s Deck-send available again?",
+        "options": [
+          "Use old Masquerade’s Deck-send immediately; a new turn is enough.",
+          "Send Perfume Dancer to GY; it automatically summons Gold from hand.",
+          "Perfume returns Masquerade to hand and summons Gold; then activate Masquerade again."
+        ],
+        "answer": 2,
+        "feedback": [
+          "Masquerade needs to have been activated this turn. Simply surviving into a new turn does not satisfy that.",
+          "Perfume has no automatic hand-summon trigger for being sent to GY. Use its on-field bounce effect.",
+          "Correct. Perfume converts the surviving board into a hand summon and a fresh Masquerade activation."
+        ],
+        "why": "Gold can now search/discard, the Normal Summon is still available, and Masquerade can send a Lunalight from Deck this turn. Recognize this reusable pattern rather than starting every turn as if your field were empty.",
+        "rule": "On later turns, inventory your surviving effects before spending your Normal Summon.",
+        "cards": [
+          "Lunalight Perfume Dancer",
+          "Lunalight Masquerade",
+          "Lunalight Gold Leo"
+        ],
+        "line": "turn-three-masquerade"
+      },
+      {
+        "id": "battle-before-extension",
+        "title": "You already have the damage. What is the next step?",
+        "topic": "Closing games",
+        "summary": "Recognize when the engine has already done its job.",
+        "setup": {
+          "Phase": "Your Main Phase 1. Battle Phase available.",
+          "Your field": "Liger at 6800 ATK after a legal Sabre GY boost; both attacks available.",
+          "Opponent": "8000 LP; one 2000 ATK monster in Attack Position. No other cards or responses.",
+          "Conditions": "No attack or damage restriction, no protection; Liger stays at 6800 through this turn."
+        },
+        "prompt": "What is the most direct winning plan from this stated position?",
+        "options": [
+          "Enter Battle Phase: attack the 2000 ATK monster, then attack directly.",
+          "Keep using the engine because a Fusion board cannot stop before every optional effect is used.",
+          "Use another Main Phase action because one direct attack deals only 6800."
+        ],
+        "answer": 0,
+        "feedback": [
+          "Correct. The first attack deals 4800 and the second 6800: 11600 total. You already have the stated win.",
+          "Optional effects need a purpose. More actions are not required once your plan already achieves the goal.",
+          "Count both attacks. The monster battle contributes 4800 before the direct attack."
+        ],
+        "why": "This example assumes no interference so you can practise seeing the finish. In real positions, check set cards, hand responses, floating effects and damage restrictions before committing.",
+        "rule": "Compute the winning Battle Phase before searching for more combo steps.",
+        "cards": [
+          "Lunalight Liger Dancer",
+          "Lunalight Sabre Dancer"
+        ],
+        "line": "opponent-turn-to-lethal"
+      },
+      {
+        "id": "game-fuwalos",
+        "title": "From your game: Fuwalos on your own quiet first turn",
+        "topic": "From your games",
+        "summary": "An observed coach recommendation needed a duration check.",
+        "setup": {
+          "Recorded moment": "Your first-turn Main Phase 1, before setting cards or summoning. Fuwalos in hand; your field empty.",
+          "Opponent": "No qualifying summon shown after that activation in this recorded turn.",
+          "Coach record": "The model suggested Activate Mulcharmy Fuwalos; the event log confirms the activation."
+        },
+        "prompt": "Does this Fuwalos automatically give draws during the opponent’s next turn?",
+        "options": [
+          "Yes; it lasts until your next turn starts.",
+          "Yes; it waits until the opponent’s next Special Summon, even on another turn.",
+          "No; it applies this turn only. The saved suggestion was premature in the observed situation."
+        ],
+        "answer": 2,
+        "feedback": [
+          "Its duration is this turn, not until your next turn.",
+          "It does not carry unused draw coverage into a later turn.",
+          "Correct. Judge the card by its condition and duration, not simply whether an activation is legal."
+        ],
+        "why": "An opposing effect that summons during your own turn can make Fuwalos useful then. Here, no such summon is shown. Keeping it is a separate decision: once you establish your own field, the no-cards condition prevents activation until that condition is met again.",
+        "rule": "Check “when useful” as well as “when legal”, and correct the coach when its suggestion ignores duration.",
+        "cards": [
+          "Mulcharmy Fuwalos"
+        ],
+        "line": null
+      },
+      {
+        "id": "game-cat-gamma",
+        "title": "From your game: Cat Dancer opened Gamma’s response",
+        "topic": "From your games",
+        "summary": "Review the recorded interaction without assuming hidden-card knowledge.",
+        "setup": {
+          "Recorded sequence": "After Liger cleared the opposing monster, Scarlet attacked directly. Cat then declared a direct attack and activated its burn effect.",
+          "Observed response": "The bot chained PSY-Framegear Gamma, summoned Gamma + Driver, and negated/destroyed Cat. Liger then attacked the new defenders.",
+          "Study assumption": "Liger’s immunity applies. You are reviewing the known sequence afterward, not claiming you knew Gamma was in hand."
+        },
+        "prompt": "What gave Gamma its response window here, and what should you compare before attacking?",
+        "options": [
+          "The act of Liger attacking automatically activates its second-attack effect.",
+          "Cat’s activated burn gave Gamma a monster-effect response. Calculate Liger’s attack-only damage before choosing extra effect windows.",
+          "Gamma can negate any direct attack even when no monster effect activates."
+        ],
+        "answer": 1,
+        "feedback": [
+          "Liger’s permission to attack twice does not activate a monster effect each time it attacks.",
+          "Correct. Cat’s trigger created the recorded response opportunity. The alternative is a planning exercise, not a guaranteed result against unknown cards.",
+          "Gamma responds to an activated monster effect while its controller controls no monsters; it is not a generic attack-negating card."
+        ],
+        "why": "In this recorded battle, the additional effect let Gamma put defenders on the field before Liger attacked. Seeing that causal link helps you compare attack order and available damage in future positions.",
+        "rule": "Extra activations can change the opponent’s response windows. Count damage, then explain why each added effect is needed.",
+        "cards": [
+          "Lunalight Cat Dancer",
+          "Lunalight Liger Dancer",
+          "Lunalight Scarlet Tiger"
+        ],
+        "line": "opponent-turn-to-lethal",
+        "ruling": {
+          "label": "Official Gamma text",
+          "url": "https://www.db.yugioh-card.com/yugiohdb/card_search.action?cid=12070&ope=2&request_locale=en"
+        }
+      }
+    ],
+    "turnQuestions": [
+      "Goal: do I need interaction for their turn, a way through their board, or enough damage to win now?",
+      "Available effects: what named once-per-turn effects have I already used, and which restrictions are still active?",
+      "Resources: what is in hand, on field, in the GY and banished? Which two cards must stay in the GY for Hound?",
+      "Next turn: what survives if this play is stopped? Can Perfume, Tiger or a refreshed Masquerade restart the engine?",
+      "Finish: calculate attacks and damage before extending. If you already have a safe winning line, give extra effects a reason."
+    ],
+    "gameReview": {
+      "reviewedOn": "2026-10-29",
+      "scope": "Based on six saved Lunalight sessions from October 25–26 (Toronto time): four have an explicit ending and two are partial. This is a review of the extension’s saved Nexus event logs, not your entire account history or a full-state replay. Coach suggestions were checked separately from recorded actions.",
+      "strength": "Your records already show later-turn recovery with Perfume Dancer and Black Sheep, a live Hound Spell/Trap negate, and a later Sabre boost on Liger. Those are useful patterns to understand and repeat—not a reason to restart the beginner course.",
+      "focus": [
+        {
+          "title": "1. Search for the missing job, not just another body",
+          "observed": "In the Gold Leo + Fraktall opening, Gold found Hound, Hound summoned Chick, and Chick sent another Hound. The first Fusion in that saved game came on turn five. The cost send itself did not trigger a second Hound Deck summon.",
+          "lesson": "Decide which card supplies the Fusion spell, which supplies the named material, and which pays for the next step. The new line uses that exact five-card opening to demonstrate a different route; it is an uninterrupted alternative, not a claim that it would beat every response.",
+          "link": "#line-game-gold-fraktall",
+          "label": "Study your five-card opening →"
+        },
+        {
+          "title": "2. Fuwalos needs a reason on this turn",
+          "observed": "In one first-turn Main Phase, the saved coach recommended activating Fuwalos before you built your board. The event log confirms you activated it. No opposing qualifying summon appears afterward that turn.",
+          "lesson": "This is a coach correction. Fuwalos applies only during the turn it resolves. Legal activation does not mean useful activation, and it does not automatically cover the following opponent turn. If you keep it, remember the no-cards condition can stop you using it once your own board is established.",
+          "link": "#position-game-fuwalos",
+          "label": "Review duration and activation timing →"
+        },
+        {
+          "title": "3. Count Liger’s damage before opening another effect window",
+          "observed": "After clearing a board, you attacked with Scarlet and then Cat Dancer. The bot chained Gamma to Cat’s attack-triggered burn, summoned two defenders, and changed your remaining Liger attacks.",
+          "lesson": "The learning point is the extra monster-effect window. You could not know Gamma was there before it was revealed. Reconstruct your damage first and compare an attack-only Liger route with one that activates more effects; do not call the counterfactual a guaranteed win.",
+          "link": "#position-game-cat-gamma",
+          "label": "Study the Battle Phase decision →"
+        },
+        {
+          "title": "4. Make the good follow-up plays deliberate",
+          "observed": "Your saved games include Perfume bouncing Gold on a later turn, Sheep recovering a monster, Hound negating a field Spell effect, and Sabre boosting Liger on a later turn before a winning attack.",
+          "lesson": "Before ending your turn, name the next-turn revival/search, the Fusion in GY that funds Hound, and the Sabre boost that becomes available later. The next-turn line connects these jobs and tracks what each play spends.",
+          "link": "#line-opponent-turn-to-lethal",
+          "label": "Connect their turn to your winning turn →"
+        }
+      ],
+      "next": "Start with the five-card Gold + Fraktall line, then the Fuwalos and Cat/Gamma decisions. Continue with five recall prompts and one later-turn decision per study session.",
+      "limits": "The four logs with a winner line record wins, but this selected saved sample cannot establish your overall win rate or locals strength. Some bot lists used Maxx “C”, so they also do not reproduce the current TCG environment. Opponent hidden cards, full per-decision snapshots and unsaved games are unavailable. This page does not automatically pull new duels."
+    }
+  }
 }
