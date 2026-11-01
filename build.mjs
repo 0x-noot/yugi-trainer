@@ -40,6 +40,40 @@ function validateFluency(course, deck) {
     require(review.focus.length && review.focus.every(item => ['title', 'observed', 'lesson', 'link', 'label'].every(key => item[key]) && destinations.has(item.link)), 'broken game-review focus');
   }
 }
+function validateSprint(course, deck) {
+  if (!course.cardSprint) return;
+  const names = new Set(['main', 'extra', 'side'].flatMap(zone => Object.keys(deck[zone])));
+  const questions = course.cardSprint.questions;
+  const require = (condition, message) => { if (!condition) throw new Error(`${course.id}: ${message}`); };
+  require(new Set(questions.map(q => q.id)).size === questions.length && questions.every(q => /^[a-z][a-z0-9-]*$/.test(q.id)), 'invalid sprint IDs');
+  require(questions.every(q => names.has(q.card)) && [...names].every(name => ['job', 'rule'].every(kind => questions.some(q => q.card === name && q.kind === kind))), 'sprint must teach both angles for every deck card');
+  require(questions.every(q => q.prompt && q.explain && q.options.length === 4 && new Set(q.options).size === 4 && q.options.every(Boolean) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 4), 'invalid sprint question');
+}
+function validateLearningPath(course, deck) {
+  if (!course.learningPath) return;
+  const names = new Set(['main', 'extra', 'side'].flatMap(zone => Object.keys(deck[zone])));
+  const chapters = course.learningPath.chapters;
+  const ids = new Set(chapters.map(ch => ch.id));
+  const require = (condition, message) => { if (!condition) throw new Error(`${course.id}: ${message}`); };
+  require(ids.size === chapters.length && [...ids].every(id => /^[a-z][a-z0-9-]*$/.test(id)), 'invalid course IDs');
+  require(Object.keys(course.cardGuides).length === names.size && [...names].every(name => course.cardGuides[name]), 'card guides must cover exact deck');
+  for (const [name, guide] of Object.entries(course.cardGuides)) require(['job', 'effects', 'caution', 'example'].every(k => guide[k]) && guide.effects.every(Boolean), `${name}: incomplete guide`);
+  const lines = new Set(course.fluency.lines.map(x => x.id));
+  const positions = new Set(course.fluency.positions.map(x => x.id));
+  for (const ch of chapters) {
+    require(['title', 'stage', 'goal', 'cards', 'sections', 'example', 'checks'].every(k => ch[k]), `${ch.id}: incomplete chapter`);
+    require(ch.cards.every(name => names.has(name)), `${ch.id}: unknown chapter card`);
+    require(ch.sections.length && ch.sections.every(s => s.title && s.paragraphs.length && s.paragraphs.every(Boolean)), `${ch.id}: empty explanation`);
+    require(['setup', 'steps', 'takeaway'].every(k => ch.example[k]), `${ch.id}: missing example`);
+    require(!ch.line || lines.has(ch.line), `${ch.id}: invalid full line`);
+    require(ch.positions.every(id => positions.has(id)), `${ch.id}: invalid decision`);
+    require(ch.checks.length && ch.checks.every(q => q.prompt && q.hint && (q.kind === 'choice' ? q.options.length === 3 && q.options.every(Boolean) && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < 3 && q.explain : q.kind === 'explain' && q.model)), `${ch.id}: invalid exercise`);
+  }
+  const taught = new Set(chapters.flatMap(ch => ch.cards));
+  require([...names].every(name => taught.has(name)), 'all deck cards must have a teaching chapter');
+  for (const group of ['recall', 'lines', 'positions']) require(course.fluency[group].every(item => ids.has(item.chapter)), `${group}: missing teaching destination`);
+}
+
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await cp(resolve(root, 'index.html'), resolve(output, 'index.html'));
@@ -63,6 +97,8 @@ for (const id of sources) {
     if (!lesson.example || lesson.practice || /\bbot\b/i.test(JSON.stringify(lesson))) throw new Error(`${id}: lesson is not study-only`);
   }
   validateFluency(course, deck);
+  validateLearningPath(course, deck);
+  validateSprint(course, deck);
   const target = resolve(output, id);
   await mkdir(target, { recursive: true });
   for (const file of files) {

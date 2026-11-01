@@ -162,3 +162,88 @@ footer { border-top:1px solid var(--line); margin-top:40px; padding-top:20px; co
 [hidden] { display:none !important; }
 @media (max-width:800px) { .hero-grid,.layout { grid-template-columns:1fr; } .hero-grid { gap:22px; } .hero-progress { max-width:320px; } .rail { position:static; display:flex; gap:4px; flex-wrap:wrap; padding:12px; } .rail-title,.rail-divider,.rail-link { display:none; } .nav-item { width:auto; flex:1 0 42%; } .content-grid,.link-grid { grid-template-columns:1fr; } .shell { padding:14px; } .hero { padding:20px; } }
 @media (max-width:460px) { .lesson-card { grid-template-columns:34px 1fr; } .lesson-card .done,.lesson-card .notdone { grid-column:2; } .section-head { display:block; } .pill { display:inline-block; margin-top:8px; } .nav-item { flex-basis:100%; } }
+/* Full Lunalight course: quiet reading panels, a four-step teaching rhythm. */
+.course-welcome { padding:26px; border:1px solid #6d9b8c; border-radius:16px; background:linear-gradient(120deg,#193b36,#223740); margin:0 0 22px; }
+.course-welcome h3 { font:500 28px 'Fraunces',Georgia,serif; margin:8px 0 12px; }
+.course-welcome p { color:#d4e2dd; max-width:70ch; }
+.course-stages { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:28px; }
+.course-stages a { text-decoration:none; font-size:12px; border:1px solid var(--line); border-radius:8px; padding:8px 11px; background:var(--panel); }
+.course-stage { margin:30px 0; scroll-margin-top:20px; }
+.course-stage > h3 { color:var(--mint); font-size:17px; font-weight:600; }
+.course-stage .lesson-card { padding:19px; }
+.course-stage .mini { display:block; margin-top:9px; font-size:11px; }
+.chapter-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:20px 0 24px; scroll-margin-top:16px; }
+.chapter-tabs button { background:#1a2e37; border:1px solid var(--line); color:var(--muted); border-radius:8px; padding:12px 7px; font-size:12px; }
+.chapter-tabs button[aria-current="step"] { color:var(--gold); border-color:var(--gold); background:#343e39; }
+.teaching-copy { max-width:74ch; margin:24px 0; padding:0 0 18px; border-bottom:1px solid var(--line); }
+.teaching-copy h3 { font:500 24px 'Fraunces',Georgia,serif; color:#f0dfb9; margin:0 0 14px; }
+.teaching-copy p { color:#d1dedb; font-size:16px; line-height:1.85; margin:0 0 16px; }
+.chapter-body:focus { outline:none; }
+.chapter-navigation { border-top:1px solid var(--line); padding-top:20px; margin-top:28px; }
+.guide-chapters { display:grid; gap:14px; margin-top:14px; }
+.guide-chapters a { line-height:1.6; }
+.guide-chapters p { margin:5px 0 8px; font-size:14px; color:var(--muted); }
+.guide-chapters div { padding-bottom:12px; border-bottom:1px solid var(--line); }
+.teaching-link { border-left:3px solid var(--mint); background:#18322f; padding:14px 18px; margin:18px 0; display:grid; gap:5px; }
+.teaching-link span { font-size:12px; color:#b4ccc1; }
+.coached-check { margin:24px 0; }
+.coached-check details { border:1px solid var(--line); border-radius:9px; padding:13px 15px; margin:14px 0; background:#182c35; }
+.coached-check summary { cursor:pointer; color:var(--gold); font-weight:600; }
+.coached-check details p { line-height:1.75; color:#d2dfd9; }
+.coached-check label { display:block; font-size:13px; margin-bottom:8px; color:var(--muted); }
+.coached-check .practice-check { margin-top:12px; }
+.coached-check .practice-draft { min-height:130px; }
+button:disabled { opacity:.55; cursor:default; }
+@media (max-width:540px) { .course-welcome { padding:20px; } .chapter-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); } .teaching-copy p { font-size:15px; } .teaching-copy h3 { font-size:23px; } }
+/* Card Sprint: a quiz interlude between supported teaching and board fluency. */
+.sprint-intro { padding:28px; border:1px solid #ad9760; border-radius:18px; background:radial-gradient(ellipse at 100% 0,#4a3f5e 0,transparent 65%),linear-gradient(130deg,#213e48,#252d43); margin:20px 0; }
+.sprint-intro h3 { font:500 32px 'Fraunces',Georgia,serif; margin:10px 0 14px; }
+.sprint-intro p { max-width:70ch; color:#d6e2e5; line-height:1.7; }
+.sprint-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:24px 0; }
+.sprint-stats div { display:grid; gap:6px; border:1px solid #627482; border-radius:12px; padding:17px; background:#142633aa; }
+.sprint-stats strong { font:600 30px 'Fraunces',Georgia,serif; color:#ffe0a2; }
+.sprint-stats span { color:#c6d6e0; font-size:12px; }
+.sprint-config { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0; }
+.sprint-config label { display:grid; gap:8px; color:var(--mint); font-size:13px; }
+.sprint-config select { min-width:0; width:100%; border-radius:9px; border:1px solid #657c86; color:var(--text); padding:12px; background:#172d38; font:inherit; }
+.sprint-hud { display:flex; gap:12px; flex-wrap:wrap; justify-content:space-between; padding:14px 0; font-size:13px; color:var(--muted); }
+.sprint-hud strong { color:var(--gold); }
+.sprint-track { height:7px; border-radius:6px; overflow:hidden; background:#293d49; margin:0 0 22px; }
+.sprint-track div { height:100%; background:linear-gradient(90deg,#72d8bd,#e9c16c); transition:width .2s; }
+.sprint-question { padding:22px; border:1px solid var(--line); border-radius:16px; background:#152630; }
+.sprint-card-face { display:flex; align-items:center; gap:24px; margin:0 0 24px; }
+.sprint-card-face img { width:92px; height:134px; object-fit:contain; flex:none; border-radius:5px; box-shadow:0 5px 18px #0008; }
+.sprint-card-face p { color:var(--gold); font-size:13px; margin:4px 0 12px; }
+.sprint-card-face h3 { font:500 25px/1.35 'Fraunces',Georgia,serif; margin:0; }
+.sprint-answers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.sprint-answer { min-height:110px; padding:18px; text-align:left; border:2px solid transparent; border-radius:12px; color:#fff; display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:15px; font-weight:650; line-height:1.5; }
+.sprint-answer > span:not(.sprint-symbol) { flex:1; min-width:0; }
+.sprint-symbol { font-size:24px; opacity:.9; }
+.sprint-answer b { flex-basis:100%; font-size:12px; }
+.sprint-answer:hover:not(:disabled) { transform:translateY(-2px); border-color:#ffe6a9; }
+.sprint-answer.tone-0 { background:#933a55; }
+.sprint-answer.tone-1 { background:#285b9b; }
+.sprint-answer.tone-2 { background:#77601d; }
+.sprint-answer.tone-3 { background:#24694e; }
+.sprint-answer:disabled { opacity:.5; }
+.sprint-answer.is-correct { opacity:1; border-color:#a7f0b8; background:#235f4c; }
+.sprint-answer.is-wrong { opacity:.8; border-color:#ffbaaf; }
+.sprint-explanation { margin:22px 0; padding:24px; border:1px solid var(--mint); background:#1b3532; border-radius:14px; }
+.sprint-explanation h3 { font-size:21px; color:#f1deb0; margin:8px 0; }
+.sprint-explanation p { line-height:1.75; }
+.sprint-results { text-align:center; }
+.sprint-results p { margin-left:auto; margin-right:auto; }
+.sprint-results .actions { justify-content:center; }
+.sprint-burst { font-size:50px; color:#f1ce82; }
+.sprint-review { display:grid; gap:10px; margin-top:16px; }
+.sprint-review details { padding:14px; border:1px solid var(--line); border-radius:9px; }
+.sprint-review summary,.course-card-detail summary { cursor:pointer; color:var(--gold); font-weight:600; }
+.sprint-review p { line-height:1.65; color:#ceded9; }
+.sprint-bridge { display:block; text-decoration:none; color:var(--text); margin:0 0 18px; border-color:#a68ac2; background:linear-gradient(110deg,#283444,#3a2e47); }
+.sprint-bridge h3 { margin:8px 0; font-size:24px; }
+.sprint-bridge strong { color:var(--gold); }
+.course-card-detail { border:1px solid var(--line); padding:14px; border-radius:9px; }
+.course-card-detail p { line-height:1.8; }
+@media (max-width:600px) { .sprint-answers { grid-template-columns:1fr; } .sprint-answer { min-height:84px; padding:15px; } .sprint-card-face { gap:14px; align-items:flex-start; } .sprint-card-face img { width:62px; height:90px; } .sprint-card-face h3 { font-size:21px; } .sprint-question { padding:16px; } .sprint-stats { gap:7px; } .sprint-stats div { padding:12px 8px; } .sprint-stats strong { font-size:24px; } .sprint-stats span { font-size:10px; } .sprint-intro { padding:20px; } .sprint-intro h3 { font-size:27px; } }
+@media (max-width:390px) { .sprint-config { grid-template-columns:1fr; } }
+@media (max-width:460px) { .guided-academy .nav-item { flex:1 1 43%; padding:10px 8px; font-size:12px; } .guided-academy .nav-item small { font-size:9px; } }
