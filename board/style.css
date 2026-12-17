@@ -1044,3 +1044,12 @@ select {
     min-width: 0;
   }
 }
+.retry {
+  color: var(--green);
+  text-decoration: underline;
+  animation: wait-for-board 7s step-end;
+}
+@keyframes wait-for-board {
+  from {visibility: hidden}
+  to {visibility: visible}
+}

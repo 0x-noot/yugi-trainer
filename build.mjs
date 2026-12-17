@@ -1,4 +1,5 @@
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = process.cwd();
@@ -114,4 +115,12 @@ await cp(resolve(root, 'learn'), resolve(output, 'learn'), { recursive: true });
 await cp('board', resolve(output,'board'), {recursive:true})
 await cp('study.html', resolve(output,'study.html'))
 await mkdir(resolve(output,'family'), {recursive:true})
-await cp('index.html',resolve(output,'family/index.html'))
+// Relative imports stay within one release even if a deployment switches mid-load.
+const digest = createHash('sha256');
+for (const file of (await readdir('board')).sort()) {
+  if (/\.(js|css)$/.test(file)) digest.update(file).update(await readFile(resolve('board', file)));
+}
+const assets = 'board-' + digest.digest('hex').slice(0, 16);
+await cp('board', resolve(output, assets), {recursive:true});
+const entry = (await readFile('index.html','utf8')).replaceAll('/board/', '/'+assets+'/');
+for (const page of ['index.html', 'family/index.html']) await writeFile(resolve(output, page), entry);
