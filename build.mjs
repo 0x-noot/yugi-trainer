@@ -124,3 +124,17 @@ const assets = 'board-' + digest.digest('hex').slice(0, 16);
 await cp('board', resolve(output, assets), {recursive:true});
 const entry = (await readFile('index.html','utf8')).replaceAll('/board/', '/'+assets+'/');
 for (const page of ['index.html', 'family/index.html']) await writeFile(resolve(output, page), entry);
+
+// Paris shares the board's movement rules while keeping her own deck and progress.
+const gardenHash=createHash('sha256').update(assets)
+for(const file of (await readdir('melffy')).sort())gardenHash.update(await readFile(resolve('melffy',file)))
+const gardenAssets='garden-'+gardenHash.digest('hex').slice(0,16)
+await mkdir(resolve(output,gardenAssets))
+for(const file of ['app.js','cards.js','engine.js','course.js','style.css']){
+ const content=(await readFile(resolve('melffy',file),'utf8')).replaceAll('../board/','../'+assets+'/')
+ await writeFile(resolve(output,gardenAssets,file),content)
+}
+await mkdir(resolve(output,'melffy'))
+const garden=(await readFile('melffy/index.html','utf8')).replaceAll('/melffy/','/'+gardenAssets+'/')
+await writeFile(resolve(output,'melffy/index.html'),garden)
+await writeFile(resolve(output,'blue-eyes/index.html'),'<!doctype html><meta charset="utf-8"><title>Melffy Garden</title><script>location.replace("/melffy/")</script><a href="/melffy/">Open Paris’s Melffy Garden</a>')

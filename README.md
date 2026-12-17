@@ -1,6 +1,10 @@
 # Duel Practice
 
-The phone bookmark opens the interactive Lunalight board. The old trainer and its notes remain at /study.html. First Duel lives at /learn/ and links to four guided family positions under /family/. Blue-Eyes stays at /blue-eyes/. Browser storage keeps separate board, family and workbook histories under `moon-board-v1`, `first-board-v1` and `duel-practice-v1`. Keep scenario IDs, action labels and paths stable when changing lessons.
+The phone bookmark opens the interactive Lunalight board. The old trainer and its notes remain at /study.html. First Duel lives at /learn/ and links to four guided family positions under /family/. Paris’s Melffy Garden replaces the Blue-Eyes entry. The old /blue-eyes/ bookmark forwards to /melffy/. The earlier family mini lessons and Blue-Eyes reference data remain available. Browser storage keeps separate board, family and workbook histories under `moon-board-v1`, `first-board-v1` and `duel-practice-v1`. Keep scenario IDs, action labels and paths stable when changing lessons.
+
+## Melffy Garden
+
+The seven chapters at /melffy/ use the shopping list at learn/melffy.json. Animal markers link to the official card pages. Progress lives under melffy-garden-paris-v1. The shared board model moves individual cards through authored examples. Opening practice only offers a same-hand run when it can replay the entire line from the drawn hand. Run the garden tests as part of the build and mobile suites below.
 
 ## Learning paths
 

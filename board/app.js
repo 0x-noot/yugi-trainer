@@ -944,7 +944,7 @@ function list(keys) {
   )
 }
 function hub(html, section) {
-  main.innerHTML = `<div class="page"><header class="line">${link('today', '<span>☾</span> Duel Practice', 'brand')}<a class="first" href="/learn/">❀ First duel</a><a href="/blue-eyes/">Blue-Eyes ↗</a></header>${html}
+  main.innerHTML = `<div class="page"><header class="line">${link('today', '<span>☾</span> Duel Practice', 'brand')}<a class="first" href="/learn/">❀ First duel</a><a href="/melffy/">Paris · Melffy ↗</a></header>${html}
  <nav>${Object.entries(navigation)
    .map(([k, t]) => link(k, t, section === k ? 'active' : ''))
    .join('')}</nav></div>`
