@@ -19,7 +19,7 @@ export const chain = (k, text) => [{ k, text }]
 const opening = { h: 'Gold Hound Slayer Ash Imperm' }
 const normal = one(
   'Normal Summon Gold Leo.',
-  'Start your search before spending any other cards.',
+  'Gold can search when summoned. Keep Silver Hound in hand so you can discard it when that search resolves.',
   'Summon Gold',
   'hGold>m',
   { source: 'hGold', use: 'Normal Summon' },
@@ -68,7 +68,7 @@ const recover = one(
 )
 const call = one(
   'Bring out Kaleido Chick.',
-  'Hound limits your Extra Deck to Lunalights while you control this face-up Chick.',
+  'Hound limits your Extra Deck summons to Lunalights while you control this face-up Chick. That still lets you fuse Perfume Dancer and Liger Dancer.',
   'Summon Chick',
   'dChick>m',
   { pop: 'Hound', search: 'Chick', change: (s, m) => (s.lock = m[0].id) },
@@ -92,11 +92,141 @@ function triggers(s) {
     ...(s.first === 'Gold' ? [call, recover] : [recover, call]),
   ]
 }
-const start = (s) => [normal, search, pickSheep, discard, ...triggers(s)]
+// Coaching is attached to each action in the route, so either Chain order and
+// both orders of the Fusion setup get the right explanation on undo and replay.
+const teach = (move, stage, tip) => ({ ...move, stage, tip })
+export const comboMap = [
+  [
+    'Chick',
+    'Set up Chick',
+    'Gold discards Hound. Their effects bring out Chick and put Hound back in your hand.',
+  ],
+  [
+    'Dancer',
+    'Fuse Perfume Dancer',
+    'Sheep finds Polymerization. Fuse Gold and Hound, saving Chick to stand in for Leo Dancer.',
+  ],
+  [
+    'Liger',
+    'Summon Liger Dancer',
+    'Perfume brings Gold back and finds Wolf. Wolf fuses Liger while Hound and Leo stay ready to negate a Spell or Trap.',
+  ],
+]
+function start(s) {
+  const reverse = s.first === 'Gold'
+  const [first, second, top, bottom] = triggers(s)
+  return [
+    teach(
+      normal,
+      0,
+      'This starts the Liger Dancer combo. Summoning Gold lets us discard Hound to bring out Kaleido Chick.',
+    ),
+    teach(
+      search,
+      0,
+      'Gold adds a Lunalight to your hand, then makes you discard. We’ll find Black Sheep and discard Hound.',
+    ),
+    teach(
+      pickSheep,
+      0,
+      'Black Sheep can trade itself for Polymerization later. That’s the Spell we’ll use to fuse Gold and Hound.',
+    ),
+    teach(
+      discard,
+      0,
+      'Discard Silver Hound. Because Gold’s effect sends it to the Graveyard, Hound can summon Chick from your Deck.',
+    ),
+    teach(
+      first,
+      0,
+      'A Chain is a stack of effects. Start with Hound so Gold can go on top and return Hound to your hand first.',
+    ),
+    teach(
+      second,
+      0,
+      reverse
+        ? 'Gold is link 1. Add Hound as link 2 to summon Chick before Gold gets Hound back.'
+        : 'Hound is link 1. Add Gold as link 2 and target Hound in the Graveyard. The last link resolves first.',
+    ),
+    teach(
+      top,
+      0,
+      reverse
+        ? 'Link 2 goes first. Hound summons Chick, who can copy Leo Dancer’s name for the final Fusion.'
+        : 'Link 2 goes first. Gold gets Hound back for our Fusion. Hound’s effect is still waiting on the Chain.',
+    ),
+    teach(
+      bottom,
+      0,
+      reverse
+        ? 'Chick is on the field. Finish link 1 to get Hound back so it can fuse with Gold.'
+        : 'Link 1 still resolves even with Hound in hand. Choose Chick so it can copy Leo Dancer’s name for our final Fusion.',
+    ),
+  ]
+}
+function fullTurn(s) {
+  const [choice, other] = prepare(s)
+  const [find, revival, fetchWolf, scale, fuse, set, check] = end()
+  return [
+    ...start(s),
+    teach(
+      choice,
+      1,
+      'Sheep finds Polymerization. Chick copies Leo Dancer’s name for the final Fusion. Either can go first.',
+    ),
+    teach(
+      other,
+      1,
+      s.order === 'chick'
+        ? 'Chick can now stand in for Leo Dancer. Discard Sheep to get Polymerization for the first Fusion.'
+        : 'Polymerization is ready. Send Leo Dancer from the Extra Deck so Chick can use its name as Fusion Material.',
+    ),
+    teach(
+      perfume(),
+      1,
+      'Fuse Gold on the field with Hound in hand. Save Chick for Liger. Perfume Dancer will find our next Spell.',
+    ),
+    teach(
+      find,
+      2,
+      'Luna Light Perfume does two jobs. It revives a monster, then helps find Wolf from the Graveyard.',
+    ),
+    teach(
+      revival,
+      2,
+      'Gold has used both effects, but we still need it as Fusion Material. Leave Hound in the Graveyard for defense.',
+    ),
+    teach(
+      fetchWolf,
+      2,
+      'Banish Perfume and discard Ultimate Slayer to find Wolf. Wolf can fuse using monsters in your Graveyard.',
+    ),
+    teach(
+      scale,
+      2,
+      'Wolf works as a Spell in either outer back-row slot. One scale is enough to use its Fusion effect.',
+    ),
+    teach(
+      fuse,
+      2,
+      'Chick counts as Leo Dancer. Use it with Perfume Dancer, Gold and Sheep so the real Leo and Hound stay in the Graveyard.',
+    ),
+    teach(
+      set,
+      2,
+      'Set Infinite Impermanence to stop a monster effect next turn. You also have a response in the Graveyard.',
+    ),
+    teach(
+      check,
+      2,
+      'Liger is on the field. Check which two cards you saved in the Graveyard and what they can stop.',
+    ),
+  ]
+}
 add(
   'chain',
   'Gold Leo + Silver Hound',
-  'Build a Chain and resolve it backwards.',
+  'Start the Liger Dancer combo. Summon Chick and get Hound back in hand.',
   'Gold',
   opening,
   start,
@@ -133,7 +263,7 @@ function prepare(s) {
   }
   return [
     step(
-      'Find Poly and copy Leo. Which first?',
+      'Which card should act first?',
       'These two jobs are independent in this position. Do both before fusing.',
       a,
       b,
@@ -219,7 +349,7 @@ add(
   'Make Liger and preserve Hound + Leo.',
   'Liger',
   opening,
-  (s) => [...start(s), ...prepare(s), perfume(), ...end()],
+  fullTurn,
   result,
   'Full turns',
 )
@@ -236,7 +366,14 @@ add(
   'Reach the same board through a search.',
   'Tenki',
   { h: 'Tenki Hound Slayer Ash Imperm' },
-  (s) => [tenki, ...lessons.liger.steps(s)],
+  (s) => [
+    teach(
+      tenki,
+      0,
+      'Tenki finds Gold Leo. From there, Gold and Hound can bring out Chick to start the Liger Dancer combo.',
+    ),
+    ...fullTurn(s),
+  ],
   result,
   'Full turns',
 )

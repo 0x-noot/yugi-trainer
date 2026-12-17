@@ -22,6 +22,14 @@ const pw = require('playwright'),
         await p.click('dialog[open] .suggest')
     }
     await open('chain')
+    const checkMap = async (title) => {
+      await click('map')
+      assert.equal(await p.locator('.milestone').count(), 3)
+      assert.equal(await p.locator('.milestone[aria-current] strong').innerText(), title)
+      await p.click('.close')
+    }
+    await checkMap('Set up Chick')
+    assert.match(await p.innerText('#notice'), /Liger Dancer/)
     for (let i = 0; i < 6; i++) await next()
     await click('undo')
     await next()
@@ -31,6 +39,26 @@ const pw = require('playwright'),
     await next()
     await next()
     await p.waitForSelector('[data-cmd="mode:solo"]')
+    const carry = async () => {
+      const path = () => p.evaluate(() => JSON.parse(localStorage.getItem('moon-board-v1')).session.path)
+      const before = await path()
+      await click('continueCombo')
+      assert.deepEqual(await path(), before)
+      await checkMap('Fuse Perfume Dancer')
+      await p.reload()
+      await p.waitForSelector('.coach')
+      assert.deepEqual(await path(), before)
+    }
+    await carry()
+    await open('chain')
+    for (let i = 0; i < 4; i++) await next()
+    await click('pick:1')
+    assert.match(await p.innerText('#notice'), /Gold is link 1/)
+    await next()
+    await next()
+    await next()
+    await carry()
+    await click('restart')
     async function traverse(id) {
       await open(id)
       await p.waitForFunction(

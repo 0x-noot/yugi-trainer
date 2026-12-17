@@ -843,3 +843,31 @@ select {
     display: none;
   }
 }
+.milestone {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.milestone[aria-current] {
+  border-color: var(--green);
+  background: #183338;
+}
+.milestone p {
+  margin-bottom: 0;
+  font-size: 0.91em;
+}
+.carry {
+  width: 100%;
+  margin: 6px 0;
+}
+.coach .line:has([data-cmd='map']) {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.coach .line:has([data-cmd='map']) small {
+  letter-spacing: 0.4px;
+}

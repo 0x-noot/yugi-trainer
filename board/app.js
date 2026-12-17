@@ -1,6 +1,6 @@
 import { deal, boardAt, custom, supported, variant } from './sandbox.js'
 import { day, levels, recommend, record } from './progress.js'
-import { lessons } from './lessons.js'
+import { lessons, comboMap } from './lessons.js'
 import { aliases, zones, play, runStep } from './model.js'
 const main = document.querySelector('main'),
   dialog = document.querySelector('dialog')
@@ -423,13 +423,29 @@ function choices() {
     '</div>'
   )
 }
+function showComboMap() {
+  modal(
+    cue('Gold Leo + Silver Hound') +
+      '<h2>Your path to Liger Dancer</h2>' +
+      comboMap
+        .map(
+          ([card, title, detail], i) =>
+            `<div class="milestone" ${step.stage === i ? 'aria-current="step"' : ''}>${image(card)}<div>${cue('Part ' + (i + 1) + (step.stage === i ? ' · You are here' : ''))}<strong>${title}</strong><p>${detail}</p></div></div>`,
+        )
+        .join('') +
+      button('close', 'Back to the board', 'primary'),
+  )
+}
 function coach() {
   if (!step) return finish()
   const watch = session.mode === 'watch'
-  return `<div class="coach"><div class="line">${cue(modes[session.mode] + ' · ' + (s.log.length + 1) + ' / ' + lesson.steps(s).length)}
+  const coaching = session.mode === 'guide' && step.tip
+  const label = coaching ? ['Set up Chick', 'First Fusion', 'Liger'][step.stage] : modes[session.mode]
+  return `<div class="coach"><div class="line">${cue(label + ' · ' + (s.log.length + 1) + ' / ' + lesson.steps(s).length)}
+ ${coaching ? button('map', 'Combo map') : ''}
  ${button('why', 'Why?')}${!guided() ? button('hint', 'Hint') : ''}</div>
  <h2>${esc(session.mode === 'solo' && !session.hint && (step.actions.length === 1 || step.actions.every((a) => a.source)) ? lesson.goal : step.prompt)}</h2>
- <p role="status" id="notice">${esc(s.log.at(-1) || (lesson.id === 'gold' ? 'Experimental route • not independently verified.' : lesson.id === 'trickstar' ? 'Rival has a 4,000 DEF Token and a Normal Summoned Candina.' : 'Tap a card to inspect it or use the controls below.'))}</p>
+ <p role="status" id="notice">${esc(coaching || s.log.at(-1) || (lesson.id === 'gold' ? 'Experimental route • not independently verified.' : lesson.id === 'trickstar' ? 'Rival has a 4,000 DEF Token and a Normal Summoned Candina.' : 'Tap a card to inspect it or use the controls below.'))}</p>
  ${watch ? '<div class="options">' + button('toggle', playing ? 'Ⅱ Pause' : '▶ Play', 'primary') + button('pick:0', 'Step →') + button('speed', (db.speed || 1) + '×') + '</div>' : choices()}</div>`
 }
 function render() {
@@ -460,7 +476,15 @@ function nextFrame() {
     )
   advance(current()[0])
 }
+function canContinue() {
+  return (
+    lesson.id === 'chain' &&
+    session.mode === 'guide' &&
+    (!session.hand || supported(deck, names, session.hand).includes('liger'))
+  )
+}
 function finish() {
+  const carry = canContinue()
   pause()
   const failed = lesson.id === 'damage' && s.opp > 0
   if (session.review) session.finished = true
@@ -473,17 +497,28 @@ function finish() {
   }
   return (
     '<div class="coach">' +
-    cue(lesson.id === 'damage' && s.opp ? '400 LP left • retry' : 'End position') +
+    cue(
+      carry
+        ? 'Part 1 complete · Liger Dancer'
+        : lesson.id === 'damage' && s.opp
+          ? '400 LP left • retry'
+          : 'End position',
+    ) +
     '<h2>' +
-    esc(lesson.summary) +
-    '</h2><p>' +
+    esc(carry ? 'Chick is on the field. Hound is back in hand.' : lesson.summary) +
+    '</h2>' +
+    (carry
+      ? '<p>Next, use Black Sheep to find Polymerization and fuse Gold and Hound into Perfume Dancer.</p>' +
+        button('continueCombo', 'Continue from this board →', 'primary carry')
+      : '') +
+    '<p>' +
     stage(lesson.id) +
     ' · ' +
     session.errors.length +
     ' misses · ' +
     session.hints +
     ' hints</p><div class="options">' +
-    button('mode:solo', 'Try alone', 'primary') +
+    button('mode:solo', 'Try alone', carry ? '' : 'primary') +
     (family ? '<a href="/learn/">All lessons</a>' : link('practice', 'All drills')) +
     '</div></div>'
   )
@@ -1094,6 +1129,14 @@ function command(cmd) {
   if (op === 'menu') return menu(a)
   if (op === 'pile') return pile(a)
   if (op === 'card') return card(a, +b)
+  if (op === 'map') return showComboMap()
+  if (op === 'continueCombo' && !step && canContinue()) {
+    return launch('liger', 'guide', {
+      path: structuredClone(session.path),
+      changed: session.changed,
+      hand: session.hand,
+    })
+  }
   if (op === 'why') {
     session.hints++
     save()
