@@ -871,3 +871,176 @@ select {
 .coach .line:has([data-cmd='map']) small {
   letter-spacing: 0.4px;
 }
+.zonequiz {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 12px 0;
+}
+.zonequiz button {
+  padding: 16px 0;
+}
+.zonequiz .chosen {
+  background: var(--green);
+  color: var(--bg);
+}
+.piece .back {
+  border: 2px solid #cd9659;
+  background: repeating-radial-gradient(ellipse, #1e1834, #603722 6px, #171421 10px);
+  color: white;
+}
+.slots.s > div > span {
+  font-size: clamp(8px, 2.4vw, 11px);
+}
+.zonequiz .suggest,
+.slots > div.pointed {
+  outline: 2px solid var(--green);
+  background: #183338;
+}
+.pathentry,
+.chapter {
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  padding: 14px;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+.pathentry span {
+  float: right;
+  color: var(--green);
+  font-size: 0.9em;
+}
+.chapter summary {
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.chapter summary:after {
+  content: '+';
+  margin-left: auto;
+  color: var(--green);
+  font-size: 1.3em;
+}
+.chapter[open] summary:after {
+  content: '−';
+}
+.chapter summary img {
+  width: 46px;
+}
+.chapter p {
+  font-size: 0.9em;
+  margin: 4px 0;
+}
+.chapter .lesson {
+  background: var(--bg);
+}
+.shortcuts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.shortcuts button {
+  flex: 1 1 120px;
+  font-size: 0.84em;
+}
+.skill {
+  margin: 14px 0;
+  background: var(--panel);
+  padding: 12px;
+  border-radius: 14px;
+}
+.skill progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--green);
+}
+.skill p {
+  font-size: 0.82em;
+  margin: 0;
+}
+.matchbox {
+  max-width: 520px;
+  margin: 24px auto;
+  padding: 20px;
+  background: linear-gradient(145deg, #282b51, #182334);
+  border-radius: 20px;
+  border: 1px solid var(--edge);
+}
+.matchcards {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 22px 0;
+}
+.matchcards button {
+  background: none;
+  border: none;
+  padding: 0;
+  max-width: 90px;
+  min-width: 0;
+  box-shadow: 0 6px 14px #0b102c;
+}
+.matchbox aside {
+  color: var(--green);
+}
+.garden {
+  --green: #ade9ba;
+  --panel: #1b342f;
+  --edge: #416b5f;
+  background: radial-gradient(ellipse at 50% 10%, #2e5449, #10222c 85vh);
+}
+.piece.defending img {
+  transform: rotate(-90deg) scale(0.68);
+}
+.animal,
+.piece .animal {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #e1efcd;
+  color: #263e33;
+  font-weight: bold;
+  font-size: clamp(8px, 2vw, 12px);
+  line-height: 1.15;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+.animal b {
+  font-size: 2.35em;
+}
+.lit .animal {
+  outline: 2px solid var(--green);
+}
+.options a.primary {
+  background: var(--green);
+  color: #112d2c;
+}
+.garden .cross:not(:has(.chain)) {
+  display: none;
+}
+.garden .cross:has(.chain) .u {
+  visibility: hidden;
+}
+.rows {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  align-items: center;
+  text-align: center;
+  font-size: 0.73em;
+  color: var(--green);
+  height: 100%;
+}
+.garden .rows {
+  max-height: 150px;
+}
+@media (max-width: 440px) {
+  .chapter .grid {
+    grid-template-columns: 1fr;
+  }
+  .chapter summary > div {
+    min-width: 0;
+  }
+}

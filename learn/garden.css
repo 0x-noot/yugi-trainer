@@ -76,3 +76,6 @@ html{scroll-padding-bottom:90px}
 .shop .fav{width:40px;flex:none;text-align:center;padding:7px 0;border:none;background:none;font-size:22px;color:#a64736}
 .shop div{flex:1}
 .shop input{margin-left:0}
+.fieldtry{background:#e7f3df;margin:4px 0 12px}
+#script article{margin:14px 0;padding:12px;background:#f3f8eb;color:#254537;border-radius:12px}
+#script button{margin:4px}

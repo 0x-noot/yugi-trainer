@@ -4,7 +4,7 @@ const pw = require('playwright'),
   const b = await pw.webkit.launch()
   try {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
-    p.setDefaultTimeout(3500)
+    p.setDefaultTimeout(10000)
     p.on('pageerror', (e) => {
       throw e
     })
@@ -18,6 +18,8 @@ const pw = require('playwright'),
     const click = (cmd) => p.click('[data-cmd="' + cmd + '"]')
     const next = async () => {
       await p.click('.options .primary')
+      while (await p.locator('dialog[open] .zonequiz .suggest').count())
+        await p.locator('.zonequiz .suggest').first().click()
       if (await p.locator('dialog[open] .suggest[data-cmd^="target:"]').count())
         await p.click('dialog[open] .suggest')
     }

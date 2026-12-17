@@ -66,6 +66,11 @@ const tag = s => '<div class="tag">'+s+'</div>'
 const link = (url,t) => '<a class="cta" href="'+url+'">'+t+' →</a>'
 const hero = (title,info,action) => `<section class="hero"><img src="/learn/meadow.svg" alt="">
  ${tag('Beginner lessons')}<h1>${title}</h1><p>${info}</p>${action}</section>`
+const boards={4:['blue','Try a Blue-Eyes battle'],5:['trap','Set your first Trap'],6:['sage','Respond with Ash'],7:['puppy','Call a friend with Puppy']}
+function boardLink(i){
+ const b=boards[i]
+ return b?'<a class="link fieldtry" href="/family/#play/'+b[0]+'/guide"><i>▶</i><div>'+b[1]+'<small>Play on the board</small></div></a>':''
+}
 function home(){
   let next = state.last
   if(state.done.includes(next)) next = path.findIndex((_,i)=>!state.done.includes(i))
@@ -75,8 +80,8 @@ function home(){
     next<0?link('#table','Play together'):link('#lesson-'+next, fresh?'Start here':state.at[next]?'Resume lesson':'Next lesson'))+
     `<div class="row"><h2>Your lessons</h2><small>${state.done.length} of ${path.length} done</small></div>
     <p>Pause whenever you like. Tap any lesson to replay it.</p><div class="stack">`+
-    path.map(({name,goal},i)=>`<a class="link ${state.done.includes(i)?'done':''}" href="#lesson-${i}"><i>${state.done.includes(i)?'✓':i+1}</i><div>${name}<small>${goal}</small></div></a>`).join('')+
-    '</div><h2>Watch the cards move</h2><div class="stack"><a class="link" href="/family/#play/blue/guide">Blue-Eyes • my first battle</a><a class="link" href="/family/#play/puppy/guide">Melffy Puppy • call a friend</a></div><h2>Later, when you’re curious</h2>'+extras())
+    path.map(({name,goal},i)=>`<a class="link ${state.done.includes(i)?'done':''}" href="#lesson-${i}"><i>${state.done.includes(i)?'✓':i+1}</i><div>${name}<small>${goal}</small></div></a>`+boardLink(i)).join('')+
+    '</div>'+'<h2>Later, when you’re curious</h2>'+extras())
 }
 function choices(p, i, j){
   if(['front','back'].includes(p.right)){
@@ -139,6 +144,7 @@ function lessonView(i){
     }
     reveal('<article><b>'+(last?'Lesson complete':'That’s right')+'</b><p>'+p.why+'</p></article>'+
       (last?link(path[i+1]?'#lesson-'+(i+1):'#table',path[i+1]?.name||'Play together')+'<a class="back" href="#path">All lessons</a>':'<button class="cta" id="next">Next →</button>'))
+    if(last&&boards[i])area.insertAdjacentHTML('afterbegin',boardLink(i))
     if(!last)area.querySelector('#next').onclick=()=>{state.at[i]=j+1;lessonView(i)}
   }
   buttons.forEach(b=>{
@@ -165,6 +171,9 @@ function extras(){
 }
 function together(){
   const plays=[
+    ['Pass the phone','One person takes Sage. Give the other person Ash Blossom. Leave Effect Veiler in the Deck. Play twice and switch roles.'],
+    ['Prepare True Light','Put True Light face-down. Pass the turn. Your friend says “Main Phase, no effects.” Flip True Light, ask for a response, then summon Blue-Eyes from hand. Leave the Trap face-up.'],
+    ['Puppy and a friend','Use Puppy and Kalantosa, or two labelled slips of paper. Put Puppy out in your End Phase. Your partner summons an ordinary monster. Return Puppy and bring out Kalantosa. Finish that Chain. Start a new one to destroy the monster.'],
     ['Sort three cards','Put Blue-Eyes White Dragon, Roar and a Trap face-up on the table. Take turns pointing out the monster, the green Spell and the pink Trap. Use any similar cards you have.'],
     ['Play one turn','Put Blue-Eyes in the Deck. Start with Roar in hand and an empty field. Activate Roar, pause to ask for a response, then bring Blue-Eyes out sideways. Shuffle the Deck. Put Roar in the Graveyard. Pass.'],
     ['Practice a battle','Your friend takes a turn and leaves their field empty. Draw one. In your Main Phase, turn Blue-Eyes upright. Enter battle and attack directly. Count down from 8,000 to 5,000. Swap roles.'],
@@ -174,8 +183,16 @@ function together(){
   draw(tag('Practice together')+'<h1>At the kitchen table</h1><p>Use your Blue-Eyes cards and a spare Ash Blossom. These are short practice setups. No Melffy purchase needed.</p><div id="script"></div><h2>Keep beside your cards</h2><div class="box"><b>Draw → Standby → Main 1 → Battle → Main 2 → End</b><p>First turn of the duel? Skip the draw, Battle and Main 2. Normally one Normal Summon or monster Set per turn.</p><p>When an effect starts, ask “Any response?” Resolve from the last response back to the first.</p></div>'+extras())
   function page(i){
     const [title,desc]=plays[i]
-    main.querySelector('#script').innerHTML=`<section class="box">${tag('Exercise '+(i+1)+' of 5')}<h2>${title}</h2><p>${desc}</p>
-    <div class="row"><button id="earlier" ${i?'':'hidden'}>Back</button><button id="later">${i===4?'Start over':'Next exercise →'}</button></div></section>`
+    main.querySelector('#script').innerHTML=`<section class="box">${tag('Exercise '+(i+1)+' of '+plays.length)}<h2>${title}</h2><p>${desc}</p>
+    <div class="row"><button id="earlier" ${i?'':'hidden'}>Back</button><button id="later">${i===plays.length-1?'Start over':'Next exercise →'}</button></div></section>`
+    if(i===0){
+      const panel=main.querySelector('#script .box')
+      const prompts=['Player one · Normal Summon Sage. Say “Sage effect. Any response?” Pass the phone.','Player two · Secretly choose how to reply.']
+      const turn=document.createElement('div');panel.append(turn)
+      const paint=(text,buttons)=>{turn.innerHTML='<article>'+text+'</article>';for(const [label,fn] of buttons){const b=document.createElement('button');b.textContent=label;b.onclick=fn;turn.append(b)}}
+      const reveal=ash=>paint(ash?'Player two · Discard Ash and announce it. Hand the phone back.':'Player two · Say “no response.” Hand the phone back.',[['Player one is ready',()=>paint(ash?'Which card resolves first?':'What does Sage find?',(ash?['Sage','Ash Blossom']:['Effect Veiler','Another Sage']).map((answer,j)=>[answer,()=>paint(j===Number(ash)?ash?'Correct. Resolve Ash, then finish Sage without searching.':'Correct. Add Veiler and shuffle.':ash?'Resolve Ash first. Sage stays on the field but the search stops.':'Find Effect Veiler. Sage cannot search another Sage.',[['Switch roles',()=>page(0)]] )]))]])
+      paint(prompts[0],[['Pass to player two',()=>paint(prompts[1],[['Respond with Ash',()=>reveal(true)],['Pass',()=>reveal(false)]])]])
+    }
     main.querySelector('#earlier').onclick=()=>page(i-1)
     main.querySelector('#later').onclick=()=>page((i+1)%plays.length)
   }

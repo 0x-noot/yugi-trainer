@@ -94,7 +94,7 @@ export function initial(deck, names, setup) {
   if (setup.asLeo) state.copy = state.m.find((c) => c.k === 'Chick').id
   return state
 }
-export function move(state, cmd, id) {
+export function move(state, cmd, id, slot) {
   const [from, to] = cmd.split('>'),
     pile = state[from[0]]
   const i = pile.findIndex((c) => c.k === from.slice(1) && (!id || c.id === id))
@@ -104,22 +104,36 @@ export function move(state, cmd, id) {
   if (state.lock === card.id && to !== 'm') delete state.lock
   if (state.copy === card.id && to !== 'm') delete state.copy
   if (to === 'm' && from[0] !== 'u') state.count++
+  delete card.slot
+  if (['m', 's', 'u'].includes(to)) {
+    const scale = to === 's' && ['Tiger', 'Wolf'].includes(card.k)
+    const order = to === 'u' ? [0, 1] : scale ? [0, 4] : to === 's' ? [2, 1, 3, 0, 4] : [0, 1, 2, 3, 4]
+    const available = order.filter((i) => !state[to].some((c) => c.slot === i))
+    card.slot = slot == null ? available[0] : slot
+    if (!available.includes(card.slot)) throw Error('Invalid move into this zone')
+  }
   state[to].push(card)
   return card
 }
-export function runStep(before, action, id, selected = []) {
+export function runStep(before, action, id, selected = [], slot) {
   const s = structuredClone(before)
   const moved = []
-  for (const cmd of (action.moves || '').split(' ').filter(Boolean)) {
+  const moves =
+    action.anyDiscard && selected.length
+      ? action.moves.replace(/h[a-zA-Z]+>g/, 'h' + selected[0].k + '>g')
+      : action.moves
+  for (const cmd of (moves || '').split(' ').filter(Boolean)) {
     const source = cmd.split('>')[0]
     moved.push(
       move(
         s,
         cmd,
         selected.find((c) => c.z + c.k === source)?.id || (source === action.source ? id : null),
+        slot,
       ),
     )
   }
+  if (s.rightLink && s.u.length && moved.includes(s.u[0])) s.u[0].slot = 1
   if (action.pop) {
     const top = s.chain.pop()
     if (!top || top.k !== action.pop) throw Error('Wrong resolution order ' + action.pop)
@@ -140,7 +154,7 @@ export function play(deck, names, lesson, path) {
     const step = lesson.steps(state)[state.log.length]
     const a = step?.actions.find((a) => a.label === choice.label)
     if (!a || a.error) throw Error('Expired step')
-    state = runStep(state, a, choice.id, choice.selected)
+    state = runStep(state, a, choice.id, choice.selected, choice.slot)
   }
   return state
 }

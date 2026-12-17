@@ -1,5 +1,7 @@
-import { deal, boardAt, custom, supported, variant } from './sandbox.js'
-import { day, levels, recommend, record } from './progress.js'
+import { newMatch, question, playMatch } from './match.js'
+import { chapters, explanation, prediction } from './course.js'
+import { coachedHand, deal, boardAt, custom, supported, variant } from './sandbox.js'
+import { recallQueue, day, levels, recommend, record } from './progress.js'
 import { lessons, comboMap } from './lessons.js'
 import { aliases, zones, play, runStep } from './model.js'
 const main = document.querySelector('main'),
@@ -17,12 +19,21 @@ const [deck, ids, course, official] = await Promise.all(
 })
 const names = { ...aliases }
 const cards = Object.fromEntries(Object.entries(names).map(([name, k]) => [k, name]))
+const kits = {
+  blue: ['Dragon', 'Sage', 'Roar', 'Veiler'],
+  puppy: ['Puppy', 'Kalantosa'],
+  sage: ['Sage', 'Veiler'],
+  trap: ['Light', 'Dragon'],
+}
 const family = location.pathname.startsWith('/family/')
 if (family) {
+  document.title = 'First duel · Practice board'
+  document.body.classList.add('garden')
   const animals = await (await fetch('/learn/melffy.json')).json()
   const blue = await (await fetch('/blue-eyes/passcodes.json')).json()
   Object.assign(ids, blue)
   Object.assign(cards, {
+    Light: 'True Light',
     Puppy: 'Melffy Puppy',
     Kalantosa: 'Kalantosa, Mystical Beast of the Forest',
     Dragon: 'Blue-Eyes White Dragon',
@@ -31,9 +42,10 @@ if (family) {
   })
   for (const c of animals)
     course.cardGuides[c.name] = { job: c.job, effects: [], caution: 'Practice with a face-up hand.' }
-  for (const k of ['Dragon', 'Sage', 'Roar'])
+  for (const k of ['Dragon', 'Sage', 'Roar', 'Light'])
     course.cardGuides[cards[k]] = {
       job: {
+        Light: 'Continuous Trap · summon Blue-Eyes from hand or Graveyard.',
         Dragon: '3,000 ATK · 2,500 DEF',
         Sage: 'Level 1 Tuner',
         Roar: 'Special Summon Blue-Eyes in Defense Position.',
@@ -57,7 +69,13 @@ const save = () => {
     document.body.dataset.temporary = 'true'
   }
 }
-const modes = { watch: 'Watch', guide: 'Guided', assist: 'Assisted', solo: 'Independent' }
+const modes = {
+  watch: 'Watch',
+  guide: 'Guided',
+  predict: 'Predict',
+  assist: 'Assisted',
+  solo: 'Independent',
+}
 let lesson,
   s,
   step,
@@ -72,11 +90,17 @@ const esc = (x) =>
     .replaceAll('"', '&quot;')
 const name = (k) => cards[k] || k
 const image = (k) =>
-  ids[name(k)]
-    ? '<img draggable="false" src="/shared/cards/' + ids[name(k)] + '.jpg" alt="' + esc(name(k)) + '">'
-    : '<span>' +
-      esc(k === 'Kalantosa' ? 'Kalantosa' : k === 'Token' ? 'Token · 4k' : name(k)) +
+  ['Puppy', 'Kalantosa', 'Visitor'].includes(k)
+    ? '<span class="animal"><b>' +
+      { Puppy: '🐶', Kalantosa: '🐇', Visitor: '★' }[k] +
+      '</b>' +
+      k +
       '</span>'
+    : ids[name(k)]
+      ? '<img draggable="false" src="/shared/cards/' + ids[name(k)] + '.jpg" alt="' + esc(name(k)) + '">'
+      : '<span>' +
+        esc(k === 'Kalantosa' ? 'Kalantosa' : k === 'Token' ? 'Token · 4k' : name(k)) +
+        '</span>'
 const button = (cmd, label, cls = '') =>
   `<button class="${cls}" data-cmd="${esc(cmd)}">${label}</button>`
 const link = (hash, label, cls = '') => `<a class="${cls}" href="#${hash}">${label}</a>`
@@ -112,7 +136,8 @@ let free = false
 function practiceBar() {
   return (
     '<div class="launch">' +
-    button('deal', 'Shuffle & draw five', 'primary') +
+    button('surpriseHand', 'Coached hand', 'primary') +
+    button('deal', 'Shuffle & draw five') +
     (db.game ? button('resume', 'Free table') : '') +
     '</div>'
   )
@@ -233,7 +258,7 @@ function more(op, a, b, c) {
   if (op === 'routes') return routePicker()
   if (op === 'same') {
     const hand = boardAt(deck, names, { ...db.game, cursor: 0 }).h.map((c) => c.k)
-    return launch(a, 'guide', { hand, changed: true })
+    return launch(a, 'guide', { hand, changed: true, transfer: ['tenki', 'liger'].includes(a) })
   }
   if (op === 'draw') return s.d.length ? manual('d', s.d[0].id, 'h') : modal('No cards left in Deck.')
   if (op === 'move') return manual(a, +b, c)
@@ -303,24 +328,46 @@ function more(op, a, b, c) {
   }
 }
 
+function asking() {
+  return (
+    session?.mode === 'predict' &&
+    step &&
+    !session.predictions?.[s.log.length]?.done &&
+    (lesson.flex
+      ? prediction('chain', s.log.length - (lesson.id === 'tenki' ? 1 : 0))
+      : prediction(lesson.id, s.log.length))
+  )
+}
+function promptPrediction(q) {
+  const result = session.predictions?.[s.log.length]
+  const opts = [button('forecast:1', esc(q[1])), button('forecast:2', esc(q[2]))]
+  if ((session.seed + s.log.length) % 2) opts.reverse()
+  return (
+    '<div class="coach forecast">' +
+    cue('Predict · ' + (s.log.length + 1) + ' / ' + lesson.steps(s).length) +
+    '<h2>' +
+    esc(q[0]) +
+    '</h2>' +
+    (result
+      ? '<p role="status">' +
+        (result.ok ? 'Correct. ' : 'Review this. ') +
+        esc(q[3]) +
+        '</p>' +
+        button('applyForecast', 'Play the move →', 'primary carry')
+      : '<div class="options">' + opts.join('') + '</div>') +
+    '</div>'
+  )
+}
 const current = () => step?.actions.filter((a) => !a.error) || []
-const guided = () => ['guide', 'watch'].includes(session.mode) || session.hint
+const guided = () => !asking() && (['guide', 'watch', 'predict'].includes(session.mode) || session.hint)
 function tile(c, z) {
   const available = current()[0]?.source === z + c.k
   const active = available && guided()
-  return `<button data-cmd="card:${z}:${c.id}" data-id="${c.id}" data-zone="${z}" class="piece ${active ? 'lit' : ''}" aria-label="${esc(name(c.k))}">${image(c.k)}${s.defense && c.k === 'Dragon' ? '<em>DEF</em>' : s.lock === c.id ? '<em>' + (s.copy === c.id ? 'Leo · Lock' : 'Lock') + '</em>' : s.muted?.includes(c.id) ? '<em>Negated</em>' : s.copy === c.id ? '<em>Leo</em>' : s.set?.includes(c.k) && z === 's' ? '<em>Set</em>' : ''}</button>`
+  return `<button data-cmd="card:${z}:${c.id}" data-id="${c.id}" data-zone="${z}" class="piece ${s.defense && c.k === 'Dragon' ? 'defending' : ''} ${active ? 'lit' : ''}" aria-label="${esc(name(c.k))}">${z === 's' && s.set?.includes(c.k) ? '<span class="back">Set</span>' : image(c.k)}${s.defense && c.k === 'Dragon' ? '<em>DEF</em>' : s.lock === c.id ? '<em>' + (s.copy === c.id ? 'Leo · Lock' : 'Lock') + '</em>' : s.muted?.includes(c.id) ? '<em>Negated</em>' : s.copy === c.id ? '<em>Leo</em>' : s.set?.includes(c.k) && z === 's' ? '<em>Set</em>' : ''}</button>`
 }
 function row(z, size = 5) {
-  const list = [...s[z]]
-  if (z === 's')
-    for (const key of ['Wolf', 'Tiger']) {
-      const j = list.findIndex((c) => c?.k === key)
-      if (j >= 0 && j !== 0) {
-        const prev = list[j]
-        list[j] = list[0]
-        list[0] = prev
-      }
-    }
+  const list = []
+  for (const c of s[z]) list[c.slot ?? list.length] = c
   return (
     '<div class="slots ' +
     z +
@@ -328,7 +375,7 @@ function row(z, size = 5) {
     Array.from(
       { length: size },
       (_, i) =>
-        `<div data-drop="${z}">${list[i] ? tile(list[i], z) : '<span>' + (z === 's' ? (i === 0 || i === 4 ? '◇' : 'S/T') : z === 'u' ? 'EX' : 'M') + '</span>'}</div>`,
+        `<div data-drop="${z}" class="${!free && z === 'm' && lesson.id === 'link' && s.log.length === 2 && (s.rightLink ? [2, 4] : [0, 2]).includes(i) ? 'pointed' : ''}">${list[i] ? tile(list[i], z) : '<span>' + (z === 's' ? (family ? 'S/T' : i === 0 || i === 4 ? 'Scale' : 'S/T') : z === 'u' ? 'EX' : 'M' + (i + 1)) + '</span>'}</div>`,
     ).join('') +
     '</div>'
   )
@@ -339,7 +386,7 @@ function field() {
   return `<section class="mat">
  <div class="line opponent"><b>Rival · ${s.opp} LP</b>${cue(s.turn)}<b>You · ${s.lp} LP</b></div>
  <div class="arena">
- <div class="side">${pileBtn('b') + pileBtn('e') + pileBtn('a')}</div>
+ <div class="side">${family ? '<div class="rows"><span>Front</span><span>Back</span></div>' : pileBtn('b') + pileBtn('e') + pileBtn('a')}</div>
  <div class="canvas">${s.o.length ? row('o') : ''}
  <div class="cross">${row('u', 2)}${
    s.chain.length
@@ -352,8 +399,8 @@ function field() {
      : ''
  }</div>
  ${row('m') + row('s')}</div>
- <div class="side">${pileBtn('x') + pileBtn('g') + pileBtn('d')}</div></div>
- <div class="line ribbon">${button('state', 'Summons ' + s.count + ' · Effects ' + s.used.length)}<b>${s.lock ? 'Hound • Lunalights only' : s.copy ? 'Chick counts as Leo' : s.flags.at(-1) || 'Hand · ' + s.h.length}</b></div>
+ <div class="side">${(family ? '' : pileBtn('x')) + pileBtn('g') + pileBtn('d')}</div></div>
+ <div class="line ribbon">${button('state', family ? 'Effects used' : 'Summons ' + s.count + ' · Uses ' + s.used.filter((x) => x !== 'Normal Summon').length)}<b>${s.lock ? 'Extra · Lunalights only' : s.copy ? 'Chick counts as Leo' : s.flags.at(-1) || 'Hand · ' + s.h.length}</b></div>
  <div class="hand" data-drop="h">${s.h.map((c) => tile(c, 'h')).join('') || 'Empty hand'}</div></section>`
 }
 function positions() {
@@ -394,6 +441,10 @@ function pause() {
   if (b) b.textContent = '▶ Play'
 }
 function choices() {
+  if (lesson.id === 'link' && s.log.length === 1)
+    return (
+      '<div class="options">' + button('pick:0', 'Choose zones', guided() ? 'primary' : '') + '</div>'
+    )
   if (!guided() && s.chain.length > 1 && current()[0]?.pop) {
     return (
       '<div class="options">' +
@@ -438,11 +489,13 @@ function showComboMap() {
 }
 function coach() {
   if (!step) return finish()
+  if (asking()) return promptPrediction(asking())
   const watch = session.mode === 'watch'
-  const coaching = session.mode === 'guide' && step.tip
-  const label = coaching ? ['Set up Chick', 'First Fusion', 'Liger'][step.stage] : modes[session.mode]
+  const coaching = guided() && (session.mode !== 'watch' || !playing) && explanation(lesson, step, s)
+  const mapped = coaching && step.stage != null
+  const label = mapped ? ['Set up Chick', 'First Fusion', 'Liger'][step.stage] : modes[session.mode]
   return `<div class="coach"><div class="line">${cue(label + ' · ' + (s.log.length + 1) + ' / ' + lesson.steps(s).length)}
- ${coaching ? button('map', 'Combo map') : ''}
+ ${mapped ? button('map', 'Combo map') : coaching ? button('goal', 'Goal') : ''}
  ${button('why', 'Why?')}${!guided() ? button('hint', 'Hint') : ''}</div>
  <h2>${esc(session.mode === 'solo' && !session.hint && (step.actions.length === 1 || step.actions.every((a) => a.source)) ? lesson.goal : step.prompt)}</h2>
  <p role="status" id="notice">${esc(coaching || s.log.at(-1) || (lesson.id === 'gold' ? 'Experimental route • not independently verified.' : lesson.id === 'trickstar' ? 'Rival has a 4,000 DEF Token and a Normal Summoned Candina.' : 'Tap a card to inspect it or use the controls below.'))}</p>
@@ -473,6 +526,7 @@ function nextFrame() {
       step.actions.find((a) => a.label === replay.label),
       replay.id,
       replay.selected,
+      replay.slot,
     )
   advance(current()[0])
 }
@@ -480,6 +534,7 @@ function canContinue() {
   return (
     lesson.id === 'chain' &&
     session.mode === 'guide' &&
+    (!session.changed || session.hand) &&
     (!session.hand || supported(deck, names, session.hand).includes('liger'))
   )
 }
@@ -507,19 +562,43 @@ function finish() {
     '<h2>' +
     esc(carry ? 'Chick is on the field. Hound is back in hand.' : lesson.summary) +
     '</h2>' +
+    (lesson.flex
+      ? '<p>Still in hand · ' + (s.h.map((c) => esc(name(c.k))).join(', ') || 'None') + '</p>'
+      : '') +
     (carry
-      ? '<p>Next, use Black Sheep to find Polymerization and fuse Gold and Hound into Perfume Dancer.</p>' +
+      ? (session.hand?.includes('Poly')
+          ? '<p>Polymerization is already in hand. Use Sheep and Hound as materials and keep Gold on the field.</p>'
+          : '<p>Next, use Black Sheep to find Polymerization and fuse Gold and Hound into Perfume Dancer.</p>') +
         button('continueCombo', 'Continue from this board →', 'primary carry')
       : '') +
     '<p>' +
-    stage(lesson.id) +
+    (session.mode === 'predict'
+      ? 'Predictions ' +
+        Object.values(session.predictions || {}).filter((r) => r.ok).length +
+        '/' +
+        Object.keys(session.predictions || {}).length
+      : stage(lesson.id)) +
     ' · ' +
     session.errors.length +
     ' misses · ' +
     session.hints +
-    ' hints</p><div class="options">' +
+    ' hints</p>' +
+    (session.errors.length && !family && db.stats[lesson.id]?.first
+      ? button('retry:' + lesson.id, 'Replay first miss', 'option')
+      : '') +
+    '<div class="options">' +
+    (!family && session.mode === 'solo' && !session.changed
+      ? button('vary:' + lesson.id, 'Change the hand')
+      : '') +
+    (session.mode === 'guide'
+      ? button('mode:predict', 'Predict')
+      : session.mode === 'predict'
+        ? button('mode:assist', 'With hints')
+        : '') +
     button('mode:solo', 'Try alone', carry ? '' : 'primary') +
-    (family ? '<a href="/learn/">All lessons</a>' : link('practice', 'All drills')) +
+    (family
+      ? '<a href="/learn/#table">Play together</a><a href="/learn/">All lessons</a>'
+      : link('practice', 'All drills')) +
     '</div></div>'
   )
 }
@@ -585,10 +664,11 @@ function selectMaterials(action) {
   dialog.querySelector('[data-cmd="confirm"]').onclick = () => {
     if (
       !ready ||
-      picks
-        .map((c) => c.z + c.k)
-        .sort()
-        .join() !== want.sort().join()
+      (!action.anyDiscard &&
+        picks
+          .map((c) => c.z + c.k)
+          .sort()
+          .join() !== want.sort().join())
     ) {
       if (ready) session.errors.push({ at: s.log.length, label: picks.map((c) => name(c.k)).join(', ') })
       save()
@@ -603,7 +683,63 @@ function selectMaterials(action) {
     advance(action, undefined, picks)
   }
 }
+let zoneAction
+function zoneQuiz(action, id) {
+  const link = lesson.id === 'link' && s.log.length === 1
+  const scale = ['hTiger>s', 'hWolf>s'].includes(action.moves)
+  if (!link && !scale) return false
+  const right = s.u[0]?.slot === 1
+  const answers = link ? (right ? [2, 4] : [0, 2]) : [0, 4].filter((i) => !s.s.some((c) => c.slot === i))
+  const chosen = []
+  const draw = () => {
+    modal(
+      cue(link ? 'Link arrows' : 'Pendulum Zone') +
+        '<h2>' +
+        (link
+          ? 'Tap the two zones I:P points to.'
+          : 'Where can you activate ' + name(action.source.slice(1)) + '?') +
+        '</h2>' +
+        (link
+          ? '<div class="zonequiz"><div style="grid-column:' +
+            (right ? 4 : 2) +
+            '">' +
+            image('IP') +
+            '</div></div>'
+          : '') +
+        '<div class="zonequiz">' +
+        Array.from({ length: 5 }, (_, i) =>
+          button(
+            'slot:' + i,
+            link ? 'M' + (i + 1) : s.s.some((c) => c.slot === i) ? 'Full' : 'S' + (i + 1),
+            chosen.includes(i) ? 'chosen' : guided() && answers.includes(i) ? 'suggest' : '',
+          ),
+        ).join('') +
+        '</div><p id="zoneMsg" role="status">' +
+        (link
+          ? 'Read the two red arrows from the Extra Monster Zone.'
+          : 'These are your five Spell & Trap Zones.') +
+        '</p>',
+    )
+  }
+  zoneAction = (i) => {
+    if (!answers.includes(i)) {
+      session.errors.push({ at: s.log.length, label: 'Zone ' + (i + 1) })
+      save()
+      dialog.querySelector('#zoneMsg').textContent = link
+        ? 'Follow the two downward diagonals. Try again.'
+        : 'Use a vacant zone at either end. The middle three cannot hold a scale.'
+      return
+    }
+    if (link && !chosen.includes(i)) chosen.push(i)
+    if (link && chosen.length < 2) return draw()
+    dialog.close()
+    advance(action, id, [], link ? undefined : i)
+  }
+  draw()
+  return true
+}
 function attempt(action, id) {
+  if (action && !action.error && session.mode !== 'watch' && zoneQuiz(action, id)) return
   if (action?.search && session.mode !== 'watch') {
     const options = [...new Set(s.d.map((c) => c.k))]
     modal(
@@ -626,7 +762,7 @@ function attempt(action, id) {
       (el, i) =>
         (el.onclick = () => {
           if (options[i] !== action.search) {
-            session.errors.push({ at: s.log.length, label: name(options[i]) })
+            session.rewind = true
             save()
             const tip = dialog.querySelector('#tip')
             tip.textContent = 'Outside this route. ' + step.why
@@ -646,7 +782,7 @@ function attempt(action, id) {
   advance(action, id)
 }
 
-function advance(action, id, selected = []) {
+function advance(action, id, selected = [], slot) {
   if (!action || !step) return
   if (action.error) {
     session.errors.push({ at: s.log.length, label: action.label })
@@ -656,8 +792,15 @@ function advance(action, id, selected = []) {
   }
   const old = positions(),
     before = s
-  s = runStep(s, action, id, selected)
-  session.path.push({ label: action.label, id, selected })
+  s = runStep(s, action, id, selected, slot)
+  if (
+    session.mode === 'watch' &&
+    !session.replay &&
+    !db.autoplay &&
+    ((!before.chain.length && s.chain.length) || s.chain.length === 2)
+  )
+    pause()
+  session.path.push({ label: action.label, id, selected, slot })
   session.hint = false
   save()
   render()
@@ -669,13 +812,20 @@ function restore() {
 }
 function begin(id, mode, existing) {
   free = false
-  if (family)
-    deck.main = Object.fromEntries(
-      (id === 'blue' ? ['Dragon', 'Sage', 'Roar', 'Veiler'] : ['Puppy', 'Kalantosa']).map((k) => [
-        cards[k],
-        1,
-      ]),
-    )
+  db.checkpoints ??= {}
+  const prior = db.session
+  if (
+    prior &&
+    !prior.finished &&
+    prior.path.length &&
+    !prior.review &&
+    prior.mode !== 'watch' &&
+    prior !== existing
+  )
+    db.checkpoints[prior.id + '-' + prior.mode] = structuredClone(prior)
+  delete db.checkpoints[id + '-' + mode]
+  db.last ??= day()
+  if (family) deck.main = Object.fromEntries(kits[id].map((k) => [cards[k], 1]))
   lesson = existing?.hand
     ? custom(lessons[id], existing.hand)
     : existing?.changed
@@ -704,6 +854,7 @@ function begin(id, mode, existing) {
 function card(z, id, drop) {
   const c = s[z].find((c) => c.id === id)
   if (!c) return
+  if (asking()) return inspect(c.k)
   if (free) return drop ? manual(z, id, drop) : offer(z, c)
   const a = current().find((a) => a.source === z + c.k)
   if (drop) {
@@ -711,7 +862,7 @@ function card(z, id, drop) {
     else if (main.querySelector('#notice'))
       main.querySelector('#notice').textContent =
         'That move isn’t covered at this point. Try a listed action.'
-  } else if (a && session.mode !== 'watch') {
+  } else if (a && guided() && session.mode !== 'watch') {
     modal(
       image(c.k) +
         '<h2>' +
@@ -807,7 +958,8 @@ function todayView() {
     db.session && !db.session.finished && db.session.path.length && lessons[db.session.id]
       ? db.session
       : null
-  const mode = !stat || stat.level === 1 ? 'guide' : 'solo'
+  const mode =
+    !stat || stat.level === 1 ? 'guide' : stat.level === 2 && !stat.questions ? 'predict' : 'solo'
   const goal = active ? lessons[active.id] : idle ? lessons.chain : l
   const url = active
     ? 'play/' + active.id + '/' + active.mode
@@ -816,6 +968,7 @@ function todayView() {
       : 'play/' + id + '/' + mode
   const done = order.filter((k) => db.stats[k]?.level >= 3).length
   const missed = order.find((k) => db.stats[k]?.first)
+  const nextSkill = order.find((k) => !db.stats[k] && k !== id && k !== active?.id)
   const completed = db.daily?.day === day() ? db.daily.items : []
   const tasks = [
     [
@@ -833,7 +986,7 @@ function todayView() {
     [
       'change',
       'Try a different hand',
-      'Use the same opening with different cards.',
+      'Try a changed setup or a new decision.',
       button('vary:' + id, 'Deal →'),
     ],
     [
@@ -846,8 +999,20 @@ function todayView() {
   return `<section class="hero"><div class="art">${image(goal.face === 'Hound' ? 'Gold' : 'Hound') + image(goal.face === 'Liger' ? 'Dancer' : 'Liger') + image(goal.face)}</div>
  ${cue(idle ? 'Welcome back • warm-up' : 'Lunalight • TCG')}
  <h1>${goal.title}</h1><p>${goal.goal}</p>
- <div class="launch">${link(url, active ? 'Resume · ' + (active.path.length + 1) + ' →' : idle ? 'Warm up →' : mode === 'guide' ? 'Play along →' : 'Try alone →', 'primary')}${button('preview:' + goal.id, '▷ Watch')}</div></section>
+ <div class="launch">${link(url, active ? 'Resume · ' + (active.path.length + 1) + ' →' : idle ? 'Warm up →' : mode === 'guide' ? 'Play along →' : mode === 'predict' ? 'Predict →' : 'Try alone →', 'primary')}${button('preview:' + goal.id, '▷ Watch')}</div></section>
+ <div class="shortcuts">${button('warm', idle ? 'Start a warm-up' : 'Back after a break?')}${nextSkill && Object.keys(db.stats).length ? button('menu:' + nextSkill, 'Next skill · ' + lessons[nextSkill].title) : ''}</div>
+ ${Object.values(db.checkpoints || {})
+   .filter((r) => lessons[r.id] && r.path.length && r.id !== db.paused?.id)
+   .map((r) =>
+     link(
+       'play/' + r.id + '/' + r.mode,
+       'Resume ' + lessons[r.id].title + ' · ' + modes[r.mode] + ' · move ' + (r.path.length + 1),
+       'option',
+     ),
+   )
+   .join('')}
  ${db.paused ? button('restoreSession', 'Continue ' + esc(lessons[db.paused.id].title) + ' · move ' + (db.paused.path.length + 1), 'option') : ''}
+ <a class="pathentry" href="#path">Learning path <span>7 chapters →</span></a>
  <div class="line heading"><h2>Today’s practice</h2><p>${tasks.filter(([k]) => completed.includes(k)).length} / 4</p></div>
  <section class="tasks">${tasks.map(([k, t, p, cta], i) => `<div class="line task"><b>${completed.includes(k) ? '✓' : String(i + 1).padStart(2, '0')}</b><div><strong>${t}</strong><p>${p}</p></div>${cta}</div>`).join('')}</section>
  <div class="line heading"><h2>Independent runs</h2>${link('progress', done + ' / ' + order.length + ' →')}</div>
@@ -861,12 +1026,62 @@ function daily(k) {
   db.last = day()
   save()
 }
+function skills() {
+  return (
+    '<h2>Skills</h2><p>Clean solo runs out of independent attempts since this update. Predictions count first answers.</p>' +
+    chapters
+      .map(([title, k, goal, ids], i) => {
+        const sum = (key) => ids.reduce((n, id) => n + (db.stats[id]?.[key] || 0), 0)
+        const n = i
+          ? sum('unassisted')
+          : Object.values(db.memory || {}).filter((m) => m.level > 0).length
+        const total = i ? sum('solo') : Object.keys(names).length
+        const questions = sum('questions')
+        return (
+          '<div class="skill"><div class="line"><strong>' +
+          title +
+          '</strong>' +
+          cue(total ? n + ' / ' + total : 'New') +
+          '</div><progress value="' +
+          n +
+          '" max="' +
+          (total || 1) +
+          '"></progress><p>' +
+          (i
+            ? questions
+              ? sum('correct') + ' / ' + questions + ' predictions correct'
+              : 'No predictions yet'
+            : 'Cards recalled') +
+          '</p></div>'
+        )
+      })
+      .join('')
+  )
+}
 function progress() {
   const due = order.filter((k) => db.stats[k]?.due <= day())
   return (
-    saved() +
     cue('Saved on this device') +
-    '<h1>Progress</h1><p>' +
+    '<h1>Progress</h1>' +
+    skills() +
+    saved() +
+    (db.results?.length
+      ? '<h2>Recent matches</h2>' +
+        db.results
+          .slice(0, 3)
+          .map(
+            (r) =>
+              '<p>' +
+              r.wins +
+              ' – ' +
+              r.losses +
+              ' · ' +
+              (r.misses.length ? r.misses.map((id) => lessons[id].title).join(', ') : 'Clean match') +
+              '</p>',
+          )
+          .join('')
+      : '') +
+    '<h2>Review schedule</h2><p>' +
     due.length +
     ' due for review. Repeat a clean solo run on another day, then change the hand.</p>' +
     order
@@ -911,16 +1126,19 @@ function paper(id) {
   )
 }
 let round
-function recall() {
+function recall(warm = false) {
   const bank = course.cardSprint.questions
-  const subset = Object.keys(names)
-    .map((n) => ({ n, weight: (db.memory?.[n]?.due ?? -1) + Math.random() }))
-    .sort((a, b) => a.weight - b.weight)
-    .slice(0, 5)
+  const focus = lessons[recommend(db.stats, order)]
+  const core = ['Gold', 'Hound', 'Sheep', 'Chick', 'Poly']
+  const priority = (
+    warm ? core : [focus.face, ...(focus.setup.h || '').split(' ').slice(0, 2), ...core]
+  ).map(name)
+  const subset = warm ? core.map(name) : recallQueue(Object.keys(names), db.memory || {}, priority)
   round = {
     i: 0,
     right: 0,
-    cards: subset.map(({ n }) =>
+    warm,
+    cards: subset.map((n) =>
       bank.find((q) => q.card === n && q.kind === (db.memory?.[n]?.level % 2 ? 'rule' : 'job')),
     ),
   }
@@ -936,12 +1154,13 @@ function showRecall() {
         ' of ' +
         round.cards.length +
         '</h1><p>Missed cards return sooner. Revisit the artwork and say the effect aloud.</p>' +
+        (round.warm ? link('play/chain/guide', 'Rehearse the opening', 'option') : '') +
         link('today', 'Back to today →', 'option'),
       'today',
     )
   }
   hub(
-    `<article class="flash">${cue('Artwork recall • ' + (round.i + 1) + ' / ' + round.cards.length)}<div class="crop">${image(names[q.card])}</div><h2>Name it and recall its job.</h2>${button('reveal', 'Check my answer', 'primary')}</article>`,
+    `<article class="flash">${cue('Artwork recall • ' + (round.i + 1) + ' / ' + round.cards.length)}<div class="crop">${image(names[q.card])}</div><h2>Name it and recall its job.</h2>${button('reveal', 'I named it', 'primary') + button('forgot', 'Show the name', 'option')}</article>`,
     'today',
   )
 }
@@ -961,13 +1180,13 @@ function reveal() {
 function answer(i) {
   const q = round.cards[round.i++],
     ok = i === q.answer
-  if (ok) round.right++
+  if (ok && !round.forgot) round.right++
   db.memory ??= {}
-  const level = ok ? (db.memory[q.card]?.level || 0) + 1 : 0
+  const level = ok && !round.forgot ? (db.memory[q.card]?.level || 0) + 1 : 0
   db.memory[q.card] = { level, due: day() + [0, 1, 3, 7][Math.min(3, level)] }
   save()
   main.querySelector('.flash').innerHTML =
-    cue(ok ? 'Correct' : 'Review this card') +
+    cue(round.forgot && ok ? 'Effect correct · review the name' : ok ? 'Correct' : 'Review this card') +
     '<h2>' +
     esc(q.options[q.answer]) +
     '</h2><p>' +
@@ -997,7 +1216,117 @@ function deckPage() {
       .join('')
   )
 }
+function pathPage() {
+  const nextChapter = db.memory
+    ? chapters.findIndex((c) => c[3].includes(recommend(db.stats, order)))
+    : 0
+  return (
+    cue('Lunalight · seven chapters') +
+    '<h1>Learning path</h1><p>Watch a turn, play along, then try Predict before going solo.</p>' +
+    chapters
+      .map(([title, k, goal, ids], i) => {
+        const n = ids.filter((id) => db.stats[id]?.level >= 3).length
+        return (
+          '<details class="chapter" ' +
+          (i === nextChapter ? 'open' : '') +
+          '><summary>' +
+          image(k) +
+          '<div>' +
+          cue('Chapter ' + (i + 1) + (i ? ' · ' + n + '/' + ids.length + ' solo' : '')) +
+          '<strong>' +
+          title +
+          '</strong><p>' +
+          goal +
+          '</p></div></summary>' +
+          (i
+            ? list(ids)
+            : '<div class="options">' +
+              link('recall', 'Practise five cards', 'primary') +
+              link('deck', 'Browse cards') +
+              '</div>') +
+          (i === 6 ? link('match', 'Play a best of three →', 'option') + practiceBar() : '') +
+          '</details>'
+        )
+      })
+      .join('')
+  )
+}
+function matchPage() {
+  const m = db.match
+  const done = m?.stage === 'done'
+  const strip = (cards) =>
+    '<div class="matchcards">' + cards.map((k) => button('inspect:' + k, image(k))).join('') + '</div>'
+  const score = m ? m.wins + ' – ' + (m.round - m.wins) : ''
+  let html = ''
+  if (!m || done) {
+    const missed = m?.history.filter((x) => !x.ok) || []
+    html =
+      cue('Best of three · scripted positions') +
+      '<h1>' +
+      (done ? (m.wins === 2 ? 'Match won' : 'Match review') + ' · ' + score : 'Open play') +
+      '</h1>' +
+      strip(['Gold', 'Hound', 'Liger']) +
+      (done
+        ? '<p>' +
+          m.history.filter((x) => x.ok).length +
+          ' of ' +
+          m.history.length +
+          ' decisions correct, including sideboarding. Restore your original deck.</p>'
+        : '<p>Win two rounds. Each starts from a fresh board. Get two of three decisions right to win a round. Sideboarding is practice only.</p>') +
+      button('matchStart', done ? 'Play another match' : 'Start match', 'primary carry') +
+      (missed.length
+        ? '<h2>Rehearse a missed decision</h2>' +
+          missed.map((r) => link('play/' + r.drill + '/guide', esc(r.text) + ' →', 'option')).join('')
+        : '')
+  } else if (m.stage === 'reveal') {
+    html =
+      cue('Game 1 · hidden response') +
+      '<h1>Gold just activated.</h1>' +
+      strip(['Gold', 'Mask', 'Poly', 'Ash', 'Imperm']) +
+      '<p>Gold is on the field. The other four cards are in hand. Ask your opponent for a response before you search.</p>' +
+      button('matchNext', 'Any response?', 'primary carry')
+  } else {
+    const q = question(m),
+      answers = [
+        button('matchAnswer:yes', q.good, 'option'),
+        button('matchAnswer:no', q.other, 'option'),
+      ]
+    if (m.flip[m.history.length]) answers.reverse()
+    html =
+      cue(
+        m.stage === 'side'
+          ? 'Between games · ' + score
+          : 'Game ' + (m.round + 1) + ' · decision ' + (m.at + 1) + ' / 3 · ' + score,
+      ) +
+      '<h2>' +
+      [
+        'Gold Leo’s search',
+        'Trickstar rematch · reconstruction',
+        m.last === 'close' ? 'Finish the duel' : 'Protect your board',
+      ][m.round] +
+      '</h2>' +
+      strip(q.cards) +
+      '<h2>' +
+      q.text +
+      '</h2>' +
+      (m.feedback
+        ? '<aside role="status"><strong>' +
+          (m.feedback.ok ? 'Correct' : 'Review') +
+          ' · ' +
+          q.good +
+          '</strong><p>' +
+          q.why +
+          '</p></aside>' +
+          button('matchNext', 'Continue →', 'primary carry')
+        : answers.join(''))
+  }
+  hub('<section class="matchbox">' + html + '</section>', 'challenges')
+  window.scrollTo(0, 0)
+}
 function page(view) {
+  if (view === 'match') return matchPage()
+  if (view === 'path') return hub(pathPage(), 'practice')
+  if (view === 'warm') return recall(true)
   if (view === 'recall') return recall()
   if (view === 'deck') {
     hub(deckPage(), view)
@@ -1018,7 +1347,14 @@ function page(view) {
         (challenge
           ? '<p>Scripted opponents. Unlisted routes are outside the exercise. Trickstar is a reconstruction.</p>'
           : '<p>Choose a drill and mode. Some effects resolve together where there are no responses.</p>') +
-        (challenge ? '' : practiceBar()) +
+        (challenge
+          ? link(
+              'match',
+              db.match && db.match.stage !== 'done' ? 'Resume match →' : 'Open play · best of three →',
+              'option',
+            )
+          : '<a class="pathentry" href="#path">Learning path <span>7 chapters →</span></a>' +
+            practiceBar()) +
         groups
           .filter((g) => challenge === (g === 'Challenges'))
           .map(
@@ -1053,11 +1389,11 @@ function route() {
   pause()
   dialog.close()
   const [view, id, mode] = location.hash.slice(1).split('/')
-  if (family && !['blue', 'puppy'].includes(id)) {
+  if (family && !Object.hasOwn(kits, id)) {
     location.replace('/learn/')
     return
   }
-  if (!family && ['blue', 'puppy'].includes(id)) {
+  if (!family && Object.hasOwn(kits, id)) {
     location.replace('/family/' + location.hash)
     return
   }
@@ -1068,12 +1404,58 @@ function route() {
   }
   if (view === 'play' && Object.hasOwn(lessons, id) && Object.hasOwn(modes, mode)) {
     const active = db.session
-    begin(id, mode, active?.id === id && active.mode === mode && !active.finished ? active : null)
+    begin(
+      id,
+      mode,
+      active?.id === id && active.mode === mode && !active.finished
+        ? active
+        : db.checkpoints?.[id + '-' + mode],
+    )
   } else page(view)
   window.scrollTo(0, 0)
 }
 function command(cmd) {
   const [op, a, b, c] = cmd.split(':')
+  if (op === 'matchStart' || op === 'matchNext' || op === 'matchAnswer') {
+    if (op === 'matchStart') db.match = newMatch()
+    else {
+      const m = db.match
+      playMatch(m, op === 'matchAnswer' ? a === 'yes' : undefined)
+      if (m.stage === 'done') {
+        db.results ??= []
+        db.results.unshift({
+          day: day(),
+          wins: m.wins,
+          losses: m.round - m.wins,
+          misses: m.history.filter((r) => !r.ok).map((r) => r.drill),
+        })
+        db.results = db.results.slice(0, 20)
+      }
+    }
+    save()
+    return matchPage()
+  }
+  if (op === 'warm') {
+    history.pushState(null, '', '#warm')
+    window.scrollTo(0, 0)
+    return recall(true)
+  }
+  if (op === 'forecast' && asking()) {
+    const ok = a === '1'
+    session.predictions ??= {}
+    if (!session.predictions[s.log.length]) {
+      if (!ok) session.errors.push({ at: s.log.length, label: asking()[2], prediction: true })
+      session.predictions[s.log.length] = { ok }
+    }
+    save()
+    return render()
+  }
+  if (op === 'applyForecast' && asking()) {
+    session.predictions[s.log.length].done = true
+    save()
+    return render()
+  }
+  if (op === 'slot') return zoneAction(+a)
   if (op === 'paper') return paper(a)
   if (op === 'paperDone') {
     daily('paper')
@@ -1082,7 +1464,8 @@ function command(cmd) {
   }
   if (op === 'retry') {
     const m = db.stats[a].first
-    return launch(a, 'assist', {
+    return launch(a, m.prediction ? 'predict' : 'assist', {
+      retry: true,
       path: structuredClone(m.path),
       changed: m.changed,
       hand: m.hand,
@@ -1091,8 +1474,7 @@ function command(cmd) {
   }
   if (op === 'preview') {
     const currentRun = db.session
-    if (currentRun && currentRun.id === a && !currentRun.finished && currentRun.mode !== 'watch')
-      db.paused = structuredClone(currentRun)
+
     return launch(
       a,
       'watch',
@@ -1104,10 +1486,53 @@ function command(cmd) {
     delete db.paused
     return launch(r.id, r.mode, r)
   }
-  if (op === 'vary') return launch(a, 'solo', { changed: true })
+  if (op === 'surpriseHand') {
+    const { id, hand } = coachedHand(deck, names)
+    return modal(
+      cue('Practice deal · includes a starter and Hound') +
+        '<h2>Plan your opening</h2><div class="hand">' +
+        hand.map((k) => '<div style="width:18%">' + image(k) + '</div>').join('') +
+        '</div><p>Which card starts the turn? What can you skip? Choose a mode to play this hand.</p><div class="options">' +
+        ['guide', 'predict', 'solo']
+          .map((m) =>
+            button(
+              'playHand:' + id + ':' + m + ':' + hand.join(','),
+              modes[m],
+              m === 'guide' ? 'primary' : '',
+            ),
+          )
+          .join('') +
+        '</div>' +
+        button('surpriseHand', 'Deal again'),
+    )
+  }
+  if (op === 'playHand') return launch(a, b, { hand: c.split(','), changed: true, transfer: true })
+  if (op === 'vary') {
+    if (['liger', 'tenki'].includes(a)) {
+      const key = a === 'liger' ? 'Gold' : 'Tenki'
+      const hand = shuffle([
+        key,
+        'Hound',
+        ...shuffle([
+          ['Poly', 'Ash', 'Storm'],
+          ['Wolf', 'Ash', 'Imperm'],
+          ['Poly', 'Wolf', 'Nib'],
+        ])[0],
+      ])
+      return launch(a, 'solo', { hand, changed: true, transfer: true })
+    }
+    return launch(a, 'solo', { changed: true, transfer: true })
+  }
   if (op === 'reveal') return reveal()
   if (op === 'answer') return answer(+a)
-  if (op === 'continue') return showRecall()
+  if (op === 'forgot') {
+    round.forgot = true
+    return reveal()
+  }
+  if (op === 'continue') {
+    round.forgot = false
+    return showRecall()
+  }
   if (op === 'guidecard') {
     inspect(a)
     dialog.insertAdjacentHTML('beforeend', button('single:' + a, 'Practice this card', 'primary'))
@@ -1134,13 +1559,36 @@ function command(cmd) {
     return launch('liger', 'guide', {
       path: structuredClone(session.path),
       changed: session.changed,
+      transfer: session.transfer,
       hand: session.hand,
     })
   }
+  if (op === 'goal')
+    return modal(
+      cue('Your objective') +
+        '<h2>' +
+        esc(lesson.title) +
+        '</h2><p>' +
+        esc(lesson.goal) +
+        '</p><p>' +
+        esc(lesson.summary) +
+        '</p>' +
+        button('close', 'Back to the board', 'primary'),
+    )
   if (op === 'why') {
-    session.hints++
+    if (!guided()) session.hints++
     save()
-    return modal('<h2>' + step.prompt + '</h2><p>' + step.why + '</p>')
+    return modal(
+      cue('Why this move') +
+        '<h2>' +
+        esc(step.prompt) +
+        '</h2><p>' +
+        esc(step.why) +
+        '</p><aside>' +
+        esc(lesson.goal) +
+        '</aside>' +
+        button('close', 'Back to the board', 'primary'),
+    )
   }
   if (op === 'hint') {
     session.hint = true
@@ -1172,7 +1620,11 @@ function command(cmd) {
     const c = s[a].find((c) => c.id === +b)
     dialog.close()
     if (current()[0].source === a + c.k) return attempt(current()[0], +b)
-    return advance({ label: name(c.k), error: 'Outside this route. ' + step.why })
+    main.querySelector('#notice').textContent =
+      'That card is outside this route. Try another card or ask for a hint.'
+    session.rewind = true
+    save()
+    return
   }
   if (op === 'pick') {
     dialog.close()
@@ -1185,6 +1637,12 @@ function command(cmd) {
   if (op === 'toggle') {
     playing = !playing
     return render()
+  }
+  if (op === 'autoplay') {
+    db.autoplay = !db.autoplay
+    save()
+    dialog.close()
+    return
   }
   if (op === 'speed') {
     db.speed = { 1: 2, 2: 0.5, 0.5: 1 }[db.speed || 1]
@@ -1210,6 +1668,7 @@ function command(cmd) {
       errors: [],
       hints: 0,
       changed: session.changed,
+      transfer: session.transfer,
       hand: session.hand,
       seed: session.seed,
     })
@@ -1253,6 +1712,7 @@ function command(cmd) {
         ('speechSynthesis' in window
           ? button('voice', db.voice ? 'Mute coach' : 'Read prompts aloud')
           : '') +
+        button('autoplay', db.autoplay ? 'Pause at new Chains' : 'Watch without pauses') +
         button('reduce', db.reduce ? 'Enable motion' : 'Reduce motion') +
         button('large', db.large ? 'Standard text' : 'Larger text') +
         button('menu:' + lesson.id, 'Switch practice mode'),

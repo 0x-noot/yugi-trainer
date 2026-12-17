@@ -641,7 +641,7 @@ add(
   'Use two non-Links, then react with I:P.',
   'IP',
   { m: 'Gold Bird Sheep' },
-  [
+  (s) => [
     one(
       'Use two non-Links for I:P.',
       'No Hound restriction in this setup. Use Gold and Bird to leave Sheep for later.',
@@ -651,18 +651,18 @@ add(
         pick: 'mGold mBird',
         change: (s) => {
           s.count++
-          s.flags = ['I:P points to M1 and M3']
+          s.flags = []
         },
       },
     ),
     step(
       'Which zones do I:P’s arrows open?',
-      'From the left Extra Monster Zone, I:P points down-left and down-right.',
-      act('M1 and M3', '', {
+      'From the occupied Extra Monster Zone, follow the lower left and lower right arrows.',
+      act(s.rightLink ? 'M3 and M5' : 'M1 and M3', '', {
         change: (s) => {
           s.turn = 'Rival • Main 1'
           s.count = 0
-          s.flags = []
+          s.flags = [s.rightLink ? '↙ M3 · M5 ↘' : '↙ M1 · M3 ↘']
         },
       }),
       wrong('M2 and M4', 'Start above M2. Follow each diagonal down one row.'),
@@ -739,7 +739,9 @@ const disrupted = { h: 'Gold Mask Poly Ash Imperm' }
 const respond = (k, text) =>
   one(
     'Your rival responds.',
-    'They can use this response before your search resolves. No more responses in this example.',
+    k === 'Veiler'
+      ? 'Veiler targets Chick after the cost was paid. Resolve Veiler before Chick.'
+      : 'They respond before Gold resolves. No more responses in this example.',
     k + ' • link 2',
     'r' + k + '>' + (k === 'Imperm' ? 'o' : 'z'),
     { push: chain(k, text) },
@@ -754,7 +756,7 @@ const noDiscard = (k) =>
     'What happens at link 1?',
     'No search means no discard. You can still activate Masquerade.',
     act('Skip both', k === 'Imperm' ? 'oImperm>z' : '', { pop: 'Gold' }),
-    wrong('Discard Hound', 'The discard happens on resolution, not as a cost.'),
+    wrong('Discard a card', 'The discard happens on resolution, not as a cost.'),
   )
 challenge(
   'ash',
@@ -1249,4 +1251,237 @@ challenge(
     ),
   ],
   'Your Leo stayed in the Graveyard. Dancer can now trigger.',
+)
+
+// Build the route from the opening, not from a later hand that changes during replay.
+export function flexible(l, hand) {
+  const viaTenki = l.id === 'tenki'
+  const poly = hand.includes('Poly'),
+    hasWolf = hand.includes('Wolf')
+  const setup = { ...l.setup, h: hand.join(' ') }
+  const track = {
+    ...l,
+    setup,
+    flex: true,
+    goal: 'Make Liger and save Hound with Leo for their turn.',
+    summary: 'Liger is ready. Hound and Leo can stop an on-field Spell or Trap activation.',
+  }
+  track.steps = (s) => {
+    const first = viaTenki
+      ? [
+          teach(
+            tenki,
+            0,
+            'Use Tenki to find Gold. Check what is already in hand before choosing your Fusion materials.',
+          ),
+        ]
+      : []
+    const open = start(s)
+    if (poly)
+      open[2] = teach(
+        {
+          ...pickSheep,
+          prompt: 'You have Polymerization. Who can be material instead?',
+          why: 'Find Sheep and use it alongside Hound. Keep Gold on the field.',
+        },
+        0,
+        'With Polymerization already in hand, use Black Sheep itself as Fusion Material. Save Gold for Liger.',
+      )
+    const lines = [...first, ...open]
+    if (poly) {
+      lines.push(
+        teach(
+          step(
+            'Polymerization is already in hand. What can you skip?',
+            'Use Sheep as material. Chick still needs to copy Leo.',
+            act('Skip Sheep’s search'),
+            wrong('Skip copying Leo', 'Liger still needs the name Leo Dancer.'),
+          ),
+          1,
+          'The Spell is ready. Keep Sheep as material and copy Leo with Chick.',
+        ),
+        teach(copyLeo, 1, 'Send Leo Dancer as cost so Chick can stand in for it.'),
+        teach(
+          perfume('hSheep hHound'),
+          1,
+          'Fuse Sheep and Hound from hand. Keep Gold and Chick on the field. Decline Sheep’s optional recovery.',
+        ),
+      )
+    } else lines.push(...fullTurn(s).slice(8, 11))
+    if (hand.filter((k) => k === 'Perfume').length < 2)
+      lines.push(
+        teach(
+          findPerfume,
+          2,
+          'After the Fusion, get Luna Light Perfume. It can revive one of the materials.',
+        ),
+      )
+    lines.push(
+      poly
+        ? teach(
+            one(
+              'Bring back Black Sheep.',
+              'Keep Hound in the Graveyard for its negate.',
+              'Revive Sheep',
+              'hPerfume>g gSheep>m',
+              { source: 'hPerfume', pick: 'gSheep' },
+            ),
+            2,
+            'Revive Sheep to complete your four materials. Gold never left the field.',
+          )
+        : teach(revive, 2, 'Revive Gold for the final Fusion. Keep Hound in the Graveyard.'),
+    )
+    if (hasWolf)
+      lines.push(
+        teach(
+          step(
+            'Wolf is in hand. Spend Perfume’s second effect?',
+            'The piece you wanted is already here.',
+            act('Save the discard'),
+            wrong('Search for Wolf', 'Your only Wolf is already in hand.'),
+          ),
+          2,
+          'Your scale is ready. Keep Perfume in the Graveyard and save your other cards.',
+        ),
+      )
+    else {
+      const spare =
+        s.h.find((c) => ['Slayer', 'Storm', 'Heavy'].includes(c.k)) ||
+        s.h.find((c) => !['Imperm', 'Ash'].includes(c.k)) ||
+        s.h[0]
+      const fetch = getWolf(spare?.k || 'Slayer')
+      fetch.actions[0].anyDiscard = true
+      lines.push(
+        teach(
+          fetch,
+          2,
+          'Banish Perfume and choose a discard for Wolf. Consider keeping a card you can use on their turn.',
+        ),
+      )
+    }
+    lines.push(
+      teach(
+        wolf,
+        2,
+        'Choose an outer slot for Wolf. Its scale effect lets you fuse from the field and Graveyard.',
+      ),
+    )
+    const fuse = poly
+      ? one(
+          'Use your four field monsters.',
+          'Chick stands in for Leo. Keep the real Leo and Hound in the Graveyard.',
+          'Use Wolf',
+          'mChick>b mDancer>b mGold>b mSheep>b eLiger>m',
+          { source: 'sWolf', pick: 'mChick mDancer mGold mSheep', use: 'Wolf • fusion' },
+        )
+      : finishWolf
+    lines.push(teach(fuse, 2, fuse.why))
+    if (s.h.some((c) => c.k === 'Imperm') || s.set?.includes('Imperm'))
+      lines.push(teach(setTrap, 2, 'Set Infinite Impermanence to keep a second response ready.'))
+    lines.push(
+      teach(
+        { ...review, actions: review.actions.slice(0, 2) },
+        2,
+        'Look at your Graveyard. Which pair did you save for this activation?',
+      ),
+    )
+    return lines
+  }
+  return track
+}
+
+add(
+  'trap',
+  'Set your first Trap',
+  'Prepare True Light, wait, then bring out Blue-Eyes.',
+  'Light',
+  { h: 'Light Dragon' },
+  [
+    one(
+      'Set True Light face-down.',
+      'The pink card is a Trap. Set it behind your monsters and keep Blue-Eyes in your hand.',
+      'Set True Light',
+      'hLight>s',
+      { source: 'hLight', change: (s) => (s.set = ['Light']) },
+    ),
+    step(
+      'Can you flip it up this turn?',
+      'A Trap normally has to wait until a later turn. Let your friend start their turn.',
+      act('Pass the turn', '', { change: (s) => (s.turn = 'Rival • Main 1') }),
+      wrong('Flip it now', 'You just Set it. Give your friend a turn first.'),
+    ),
+    one(
+      'Your friend passes priority. Flip your Trap.',
+      'Activate True Light and choose its summon effect. Your friend has no response.',
+      'Activate True Light',
+      '',
+      { source: 'sLight', push: chain('Light', 'Bring out Blue-Eyes'), change: (s) => (s.set = []) },
+    ),
+    one(
+      'Bring Blue-Eyes out of your hand.',
+      'True Light can summon this Dragon from your hand or Graveyard. A Continuous Trap stays face-up.',
+      'Summon Blue-Eyes',
+      'hDragon>m',
+      { source: 'hDragon', pop: 'Light' },
+    ),
+    step(
+      'Where does True Light stay?',
+      'The infinity symbol means Continuous. Remember that losing this face-up Trap to the Graveyard destroys your monsters.',
+      act('Face-up behind my Dragon'),
+      wrong('In the Graveyard', 'A Continuous Trap stays face-up after this effect.'),
+    ),
+  ],
+  'You waited a turn, flipped True Light and summoned Blue-Eyes.',
+  'Family',
+)
+add(
+  'sage',
+  'Your first response',
+  'Play Sage, ask for a response and resolve a Chain backwards.',
+  'Sage',
+  { h: 'Sage', r: 'Ash' },
+  [
+    one(
+      'Normal Summon Sage.',
+      'Place the small orange monster in the front row. Its effect can find a card in your Deck.',
+      'Summon Sage',
+      'hSage>m',
+      { source: 'hSage', use: 'Normal Summon' },
+    ),
+    one(
+      'Say “Sage effect. Any response?”',
+      'You are asking to find Effect Veiler. Wait before taking it. This is Chain Link 1.',
+      'Activate Sage',
+      '',
+      { source: 'mSage', push: chain('Sage', 'Find Veiler') },
+    ),
+    one(
+      'Your friend discards Ash Blossom.',
+      'Ash can stop an effect that would add a card from Deck to hand. This is Chain Link 2.',
+      'Friend uses Ash',
+      'rAsh>z',
+      { push: chain('Ash', 'Stop the search') },
+    ),
+    step(
+      'You both pass. Which effect goes first?',
+      'The last effect added is the first one you carry out. Ash stops Sage’s search.',
+      act('Resolve Ash', '', { pop: 'Ash' }),
+      wrong('Resolve Sage', 'Start at link 2, the most recent response.'),
+    ),
+    one(
+      'Finish Sage’s effect.',
+      'Ash stopped the search. Veiler stays in the Deck and Sage stays on the field.',
+      'Finish without searching',
+      '',
+      { pop: 'Sage' },
+    ),
+    step(
+      'What if your friend had passed instead?',
+      'Without a response, Sage could find Effect Veiler, a Level 1 LIGHT Tuner.',
+      act('Add Effect Veiler'),
+      wrong('Discard Sage', 'Sage stays on the field when it uses its search.'),
+    ),
+  ],
+  'Rehearse both endings aloud. With Ash you get no search. Without Ash you get Veiler.',
+  'Family',
 )

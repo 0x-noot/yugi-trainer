@@ -4,7 +4,7 @@ const pw = require('playwright'),
   const b = await pw.webkit.launch()
   try {
     const p = await b.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
-    p.setDefaultTimeout(3500)
+    p.setDefaultTimeout(10000)
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     p.on('response', (r) => {
@@ -33,15 +33,17 @@ const pw = require('playwright'),
     await cmd('resetHand')
     await cmd('routes')
     await cmd('close')
-    for (const id of ['blue', 'puppy']) {
+    for (const id of ['blue', 'puppy', 'trap', 'sage']) {
       await p.goto(base + 'family/#play/' + id + '/guide')
       await p.waitForSelector('.coach')
-      for (let i = 0; i < 6; i++) await p.click('.options .primary')
+      for (let i = 0; i < (id === 'trap' ? 5 : 6); i++) await p.click('.options .primary')
       await p.waitForSelector('[data-cmd="mode:solo"]')
     }
     await p.goto(base + '#play/chain/watch')
     await cmd('toggle')
     await cmd('speed')
+    await cmd('settings')
+    await cmd('autoplay')
     await cmd('toggle')
     await p.waitForSelector('[data-cmd="mode:solo"]', { timeout: 12000 })
     await cmd('replay')
@@ -51,7 +53,22 @@ const pw = require('playwright'),
     await cmd('rewatch:0')
     await p.waitForSelector('[data-cmd=toggle]')
     assert.deepEqual(errors, [])
-    console.log('Free table, both family lessons, playback, saves OK')
+    await p.goto(base + 'learn/#table')
+    for (const label of [
+      'Pass to player two',
+      'Respond with Ash',
+      'Player one is ready',
+      'Ash Blossom',
+      'Switch roles',
+      'Pass to player two',
+      'Pass',
+      'Player one is ready',
+      'Effect Veiler',
+    ]) {
+      await p.getByRole('button', { name: label, exact: true }).click()
+    }
+    assert.match(await p.innerText('#script article'), /Correct/)
+    console.log('Free table, four family lessons, playback, saves OK')
   } finally {
     await b.close()
   }

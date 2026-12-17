@@ -1,5 +1,6 @@
+import { twists } from './course.js'
 import { initial, play, runStep } from './model.js'
-import { lessons } from './lessons.js'
+import { flexible, lessons, step, act, wrong } from './lessons.js'
 export function shuffle(xs, rng = Math.random) {
   const copy = xs.slice()
   for (let i = copy.length - 1; i > 0; i--) {
@@ -22,6 +23,7 @@ export function boardAt(deck, names, game) {
   return s
 }
 export function custom(l, hand) {
+  if (['liger', 'tenki'].includes(l.id)) return flexible(l, hand)
   return { ...l, setup: { ...l.setup, h: hand.join(' ') } }
 }
 // Offer a scenario only if every cost, target and search is still present.
@@ -51,6 +53,8 @@ export function supported(deck, names, hand) {
 }
 
 export function variant(l) {
+  if (['liger', 'tenki'].includes(l.id))
+    return flexible(l, [l.id === 'liger' ? 'Gold' : 'Tenki', 'Poly', 'Hound', 'Ash', 'Nib'])
   const spare = ['Ash', 'Slayer', 'Nib', 'Storm', 'Fuwalos', 'Purulia']
   const used = l.setup.h?.split(' ') || []
   const next = spare.find((k) => !used.includes(k) && !JSON.stringify(l.setup).includes(k))
@@ -69,5 +73,26 @@ export function variant(l) {
     used[filler] = next
     used.reverse()
   } else used.reverse()
-  return { ...l, setup: { ...l.setup, h: used.join(' ') } }
+  const v = { ...l, setup: { ...l.setup, h: used.join(' '), rightLink: l.id === 'link' } }
+  if (twists[l.id]) {
+    const [prompt, right, other, why] = twists[l.id]
+    v.steps = (s) => [
+      ...l.steps(s),
+      step('Change the situation · ' + prompt, why, act(right), wrong(other, why)),
+    ]
+  }
+  return v
+}
+
+export function coachedHand(deck, names) {
+  const pool = initial(deck, names, {}).d.map((c) => c.k)
+  const key = Math.random() < 0.5 ? 'Tenki' : 'Gold'
+  pool.splice(pool.indexOf(key), 1)
+  pool.splice(pool.indexOf('Hound'), 1)
+  for (let n = 0; n < 40; n++) {
+    const h = shuffle([key, 'Hound', ...shuffle(pool).slice(0, 3)])
+    const id = key === 'Tenki' ? 'tenki' : 'liger'
+    if (supported(deck, names, h).includes(id)) return { id, hand: h }
+  }
+  return { id: 'liger', hand: ['Gold', 'Poly', 'Hound', 'Wolf', 'Ash'] }
 }

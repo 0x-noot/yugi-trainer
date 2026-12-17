@@ -1,6 +1,13 @@
 # Duel Practice
 
-The phone bookmark opens the interactive Lunalight board. The old trainer and its notes remain at /study.html. First Duel lives at /learn/ and links to two guided family positions under /family/. Blue-Eyes stays at /blue-eyes/. Browser storage keeps separate board, family and workbook histories under `moon-board-v1`, `first-board-v1` and `duel-practice-v1`. Keep scenario IDs, action labels and paths stable when changing lessons.
+The phone bookmark opens the interactive Lunalight board. The old trainer and its notes remain at /study.html. First Duel lives at /learn/ and links to four guided family positions under /family/. Blue-Eyes stays at /blue-eyes/. Browser storage keeps separate board, family and workbook histories under `moon-board-v1`, `first-board-v1` and `duel-practice-v1`. Keep scenario IDs, action labels and paths stable when changing lessons.
+
+## Learning paths
+
+- Open /#path for the seven chapters. Watch pauses as Chains build. Predict records first attempts before revealing a coached move. Independent checks stay separate from guided and predicted answers.
+- The free table matches shuffled hands against authored paths. Coached hand deliberately includes Gold or Tenki and Hound. The flexible route accounts for drawn Polymerization and Wolf, accepts different discards and only sets Imperm when available.
+- /#match runs short, independent best-of-three decision scenarios. Each round starts from a fresh position. Sideboarding is unscored. The match score measures decisions and is separate from duel results.
+- /learn/#table includes a two-player Sage and Ash exercise. The Melffy board uses animal markers. Browser histories remain device-local.
 
 ## Verification
 

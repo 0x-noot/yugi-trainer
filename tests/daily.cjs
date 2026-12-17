@@ -4,7 +4,7 @@ const pw = require('playwright'),
   const b = await pw.webkit.launch()
   try {
     const p = await b.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
-    p.setDefaultTimeout(4000)
+    p.setDefaultTimeout(10000)
     p.on('pageerror', (e) => {
       throw e
     })

@@ -6,12 +6,19 @@ export function record(prev, run, today = day()) {
   const passed = !run.failed && !run.errors.length && !run.hints && !run.rewind
   const unaided = passed && run.mode === 'solo'
   next.runs++
+  if (run.mode === 'solo') next.solo = (next.solo || 0) + 1
+  if (unaided) next.unassisted = (next.unassisted || 0) + 1
+  if (run.mode === 'predict') {
+    const results = Object.values(run.predictions || {})
+    next.questions = (next.questions || 0) + results.length
+    next.correct = (next.correct || 0) + results.filter((x) => x.ok).length
+  }
   next.misses += run.errors.length
   next.last = today
   next.mode = run.mode
   if (unaided) {
     next.clean = [...new Set([...next.clean, today])]
-    if (run.changed) next.changed = true
+    if (run.transfer) next.changed = true
   }
   const level = unaided
     ? next.clean.length >= 2
@@ -31,7 +38,7 @@ export function record(prev, run, today = day()) {
       changed: run.changed,
       hand: run.hand,
     }
-  else if (unaided) delete next.first
+  else if (unaided || (run.retry && !run.hints && !run.failed)) delete next.first
   return next
 }
 export const levels = ['New', 'Watched', 'Supported', 'Independent', 'Retained', 'Adaptable']
@@ -39,7 +46,27 @@ export function recommend(stats, order, t = day()) {
   return (
     order.find((id) => stats[id]?.first) ||
     order.filter((id) => stats[id]?.due <= t).sort((a, b) => stats[a].due - stats[b].due)[0] ||
-    order.find((id) => (stats[id]?.level || 0) < 5) ||
+    order.find((id) => !stats[id]) ||
+    order.find((id) => stats[id].level < 3) ||
+    [...order].sort((a, b) => stats[a].due - stats[b].due)[0] ||
     order[0]
   )
+}
+
+export function recallQueue(bank, memory, priority, t = day()) {
+  const rank = (n) =>
+    memory[n]?.due <= t
+      ? memory[n].level === 0
+        ? 0
+        : 1
+      : !memory[n]
+        ? priority.includes(n)
+          ? 2
+          : 3
+        : 4
+  return bank
+    .map((n) => ({ n, r: rank(n), tie: Math.random() }))
+    .sort((a, b) => a.r - b.r || (memory[a.n]?.due || 0) - (memory[b.n]?.due || 0) || a.tie - b.tie)
+    .slice(0, 5)
+    .map((x) => x.n)
 }
