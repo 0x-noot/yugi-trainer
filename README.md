@@ -1,3 +1,11 @@
+# Duel Practice
+
+The root and bare Lunalight bookmark open the mobile trainer. Hash links under /lunalight/ still open the earlier workbook. Blue-Eyes stays at /blue-eyes/. New progress lives in duel-practice-v1 in browser storage. Notes initially copy the earlier text and then save independently.
+
+Run `npm run build && node test-practice.mjs` before deploying. The 43 activities combine short lessons, manual self-checks and scored choices. The Gold + Hound board snapshots are worked examples rather than a rules engine. Keep activity IDs and step order stable for saved sessions, or migrate the saved keys.
+
+## Previous workbook
+
 # Your Deck Academies
 
 The shared homepage at [yugi-trainer.vercel.app](https://yugi-trainer.vercel.app/) offers Lunalight and Blue-Eyes / Primite courses. Both contain explanations, worked examples, knowledge checks, a card map, decision questions and study notes. Deck imports are available for later practice. Progress uses a separate localStorage key for each deck; the existing Lunalight key is preserved.
