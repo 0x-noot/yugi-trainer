@@ -34,3 +34,19 @@ for(const id of [...path,'cards','recall','exam']){
   }
 }
 console.log('Rendered',count,'training steps including mixed rounds.');
+
+const shopping = JSON.parse(await readFile('dist/learn/melffy.json','utf8'));
+const quantities = new Map();
+const sectionCards = extra => shopping.filter(c=>(c.section==='Extra')===extra).flatMap(c=>{
+  assert.ok(c.id && c.code && c.n>0 && c.n<=3 && !quantities.has(c.id), c.name);
+  quantities.set(c.id,c.n);
+  return Array(c.n).fill(String(c.id));
+});
+const main=sectionCards(false), extra=sectionCards(true);
+assert.equal(main.length,40);
+assert.equal(extra.length,9);
+const ydk=(await readFile('dist/learn/Melffy.ydk','utf8')).trim().split(/\r?\n/);
+assert.deepEqual(ydk.slice(1),['#main',...main,'#extra',...extra,'!side']);
+const sheet=await readFile('dist/learn/Melffy.txt','utf8');
+assert.deepEqual(sheet.split('\n').filter(line=>/^\d/.test(line)),shopping.map(c=>c.n+' '+c.name));
+console.log('Melffy checklist, shopping list and deck file agree.');

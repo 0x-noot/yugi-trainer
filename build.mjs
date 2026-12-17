@@ -110,3 +110,4 @@ for (const id of sources) {
   console.log(`Built ${course.title}: ${totals.join('/')}, ${course.lessons.length} lessons, ${course.scenarios.length} decisions.`);
 }
 await cp(resolve(root, 'practice.js'), resolve(output, 'practice.js'));
+await cp(resolve(root, 'learn'), resolve(output, 'learn'), { recursive: true });

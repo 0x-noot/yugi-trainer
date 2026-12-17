@@ -90,3 +90,6 @@ textarea{width:100%;min-height:130px;resize:vertical;font:inherit;color:inherit;
 .detail strong{color:var(--mint)}
 #feedback{scroll-margin-bottom:calc(94px + env(safe-area-inset-bottom))}
 .hero h1{text-wrap:balance}
+.first{color:#ffdfaa;margin-left:auto}
+@media(max-width:480px){header{gap:8px;font-size:13px}header .logo{font-size:16px;gap:4px}header .logo b{font-size:24px}}
+@media(max-width:365px){header{flex-wrap:wrap}header .logo{width:100%}.first{margin:0}}

@@ -1,0 +1,202 @@
+[
+  {
+    "section": "Monsters",
+    "name": "Melffy Puppy",
+    "n": 3,
+    "job": "Come back to hand and call Kalantosa.",
+    "id": 20003027,
+    "code": "MP21-EN115"
+  },
+  {
+    "section": "Monsters",
+    "name": "Melffy Wally",
+    "n": 3,
+    "job": "Bring out Puppy and Catty together.",
+    "id": 98416533,
+    "code": "MP23-EN125"
+  },
+  {
+    "section": "Monsters",
+    "name": "Melffy Catty",
+    "n": 3,
+    "job": "Find a Beast for later.",
+    "id": 93018428,
+    "code": "MP21-EN114"
+  },
+  {
+    "section": "Monsters",
+    "name": "Kalantosa, Mystical Beast of the Forest",
+    "n": 2,
+    "job": "Summon with Puppy to destroy one card.",
+    "id": 97317530,
+    "code": "BLAR-EN067"
+  },
+  {
+    "section": "Monsters",
+    "name": "Melffy Pinny",
+    "n": 2,
+    "job": "A Tuner for Merry Melffys.",
+    "id": 34800281,
+    "code": "MP23-EN126"
+  },
+  {
+    "section": "Monsters",
+    "name": "Melffy Fenny",
+    "n": 1,
+    "job": "Bring a Beast out of your hand.",
+    "id": 57523313,
+    "code": "MP21-EN113"
+  },
+  {
+    "section": "Monsters",
+    "name": "Melffy Pony",
+    "n": 1,
+    "job": "Recover a small Beast from your Graveyard.",
+    "id": 56401775,
+    "code": "MP21-EN116"
+  },
+  {
+    "section": "Monsters",
+    "name": "Nimble Beaver",
+    "n": 3,
+    "job": "Normal Summon to call a second Beaver.",
+    "id": 68353324,
+    "code": "MP18-EN129"
+  },
+  {
+    "section": "Monsters",
+    "name": "Rescue Cat",
+    "n": 3,
+    "job": "Trade Cat for two small Beasts. Use them as materials.",
+    "id": 14878871,
+    "code": "RA02-EN001"
+  },
+  {
+    "section": "Monsters",
+    "name": "Alpha, the Master of Beasts",
+    "n": 2,
+    "job": "A large attacker when you are behind on attack power.",
+    "id": 73304257,
+    "code": "MP21-EN179"
+  },
+  {
+    "section": "Monsters",
+    "name": "Effect Veiler",
+    "n": 2,
+    "job": "Stop a monster effect during their Main Phase. Check your Blue-Eyes box.",
+    "id": 97268402,
+    "code": "RA01-EN003"
+  },
+  {
+    "section": "Spells",
+    "name": "Melffy Footsteps",
+    "n": 3,
+    "job": "Find different Melffys and move straight to the End Phase. Only Melffy Special Summons that turn.",
+    "id": 25687946,
+    "code": "CORI-EN059"
+  },
+  {
+    "section": "Spells",
+    "name": "Melffy Staring Contest",
+    "n": 2,
+    "job": "Swap a Beast for a different Melffy and soften attacks.",
+    "id": 76981308,
+    "code": "MP23-EN141"
+  },
+  {
+    "section": "Spells",
+    "name": "Melffy Hide-and-Seek",
+    "n": 1,
+    "job": "Protect Beasts from destruction by effects and recycle them.",
+    "id": 63644830,
+    "code": "MP21-EN140"
+  },
+  {
+    "section": "Spells",
+    "name": "Melffy Tag",
+    "n": 2,
+    "job": "Bring a Melffy back from the Graveyard.",
+    "id": 37256135,
+    "code": "MP21-EN139"
+  },
+  {
+    "section": "Spells",
+    "name": "Obedience Schooled",
+    "n": 1,
+    "job": "Start from an empty field. Only Beast Special Summons that turn.",
+    "id": 72537897,
+    "code": "MP14-EN242"
+  },
+  {
+    "section": "Spells",
+    "name": "Book of Moon",
+    "n": 2,
+    "job": "Turn a face-up monster face-down in Defense Position if possible.",
+    "id": 14087893,
+    "code": "STAX-EN025"
+  },
+  {
+    "section": "Spells",
+    "name": "Raigeki",
+    "n": 2,
+    "job": "Destroy opposing monsters before attacking.",
+    "id": 12580477,
+    "code": "TN19-EN010"
+  },
+  {
+    "section": "Traps",
+    "name": "Compulsory Evacuation Device",
+    "n": 2,
+    "job": "Set it, then on a later turn return a monster to hand.",
+    "id": 94192409,
+    "code": "RA01-EN069"
+  },
+  {
+    "section": "Extra",
+    "name": "Melffy of the Forest",
+    "n": 2,
+    "job": "Find a Melffy card. When another Melffy returns, stop a monster.",
+    "id": 30439101,
+    "code": "MP21-EN129"
+  },
+  {
+    "section": "Extra",
+    "name": "Joyous Melffys",
+    "n": 2,
+    "job": "Let your Melffys attack directly.",
+    "id": 53054164,
+    "code": "MP21-EN194"
+  },
+  {
+    "section": "Extra",
+    "name": "Number 64: Ronin Raccoon Sandayu",
+    "n": 1,
+    "job": "Create a Token that matches the strongest attack on the field.",
+    "id": 39972129,
+    "code": "MP14-EN161"
+  },
+  {
+    "section": "Extra",
+    "name": "Merry Melffys",
+    "n": 2,
+    "job": "Return a face-up monster when summoned. Use Pinny.",
+    "id": 81019803,
+    "code": "MP23-EN135"
+  },
+  {
+    "section": "Extra",
+    "name": "Melffy Mommy",
+    "n": 1,
+    "job": "Gather materials under this card.",
+    "id": 76833149,
+    "code": "MP21-EN130"
+  },
+  {
+    "section": "Extra",
+    "name": "Melffy Godmommy",
+    "n": 1,
+    "job": "Place over Mommy to build a bigger attacker.",
+    "id": 5833929,
+    "code": "CORI-EN038"
+  }
+]
