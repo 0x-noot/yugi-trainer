@@ -76,7 +76,7 @@ function home(){
     `<div class="row"><h2>Your lessons</h2><small>${state.done.length} of ${path.length} done</small></div>
     <p>Pause whenever you like. Tap any lesson to replay it.</p><div class="stack">`+
     path.map(({name,goal},i)=>`<a class="link ${state.done.includes(i)?'done':''}" href="#lesson-${i}"><i>${state.done.includes(i)?'✓':i+1}</i><div>${name}<small>${goal}</small></div></a>`).join('')+
-    '</div><h2>Later, when you’re curious</h2>'+extras())
+    '</div><h2>Watch the cards move</h2><div class="stack"><a class="link" href="/family/#play/blue/guide">Blue-Eyes • my first battle</a><a class="link" href="/family/#play/puppy/guide">Melffy Puppy • call a friend</a></div><h2>Later, when you’re curious</h2>'+extras())
 }
 function choices(p, i, j){
   if(['front','back'].includes(p.right)){

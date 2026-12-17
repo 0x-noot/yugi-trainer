@@ -1,10 +1,21 @@
 # Duel Practice
 
-The root and bare Lunalight bookmark open the mobile trainer. Hash links under /lunalight/ still open the earlier workbook. Blue-Eyes stays at /blue-eyes/. New progress lives in duel-practice-v1 in browser storage. Notes initially copy the earlier text and then save independently.
+The phone bookmark opens the interactive Lunalight board. The old trainer and its notes remain at /study.html. First Duel lives at /learn/ and links to two guided family positions under /family/. Blue-Eyes stays at /blue-eyes/. Browser storage keeps separate board, family and workbook histories under `moon-board-v1`, `first-board-v1` and `duel-practice-v1`. Keep scenario IDs, action labels and paths stable when changing lessons.
 
-Run `npm run build && node test-practice.mjs` before deploying. The 43 activities combine short lessons, manual self-checks and scored choices. The Gold + Hound board snapshots are worked examples rather than a rules engine. Keep activity IDs and step order stable for saved sessions, or migrate the saved keys.
+## Verification
 
-## Previous workbook
+Run `npm test`. For browser tests install Playwright locally with `npm install --no-save --package-lock=false playwright` and `npx playwright install webkit chromium`. Serve the build with `python3 -m http.server 8177 --directory dist` and run `npm run test:mobile` in another shell. Set URL to a deployed root with a trailing slash to test that build.
+
+1. Chain basics — check both trigger orders, per-copy restrictions, undo, saved sessions and unassisted input.
+2. Full turns — verify materials, Liger, Hound and Leo remaining in the Graveyard, and the Tenki start.
+3. Other starters — exercise the Tiger reset, Link access, alternate starters and unavailable Deck targets. The experimental solo Gold route stays outside the curriculum and hand matcher until independently checked in a TCG simulator and on paper.
+4. Responses — check interruption branches, turn changes, damage forks and equal side counts. Trickstar uses a reconstructed position.
+5. Retention — test separate days, hints, missed decisions, changed hands, artwork recall and paper checkoffs.
+6. Free table — deal 400 hands, verify card conservation and replay matched lines. Test bookmarks, playback and family lessons separately.
+
+Only authored branches have guided scoring. Free moves are manual. A full engine would also require compatible card scripts and data, rights review, mobile performance testing and deterministic replay validation. Neither ocgcore-wasm nor ygopro-jstest supplies a verified setup for this project. Browser tests exercise the scripted outcomes and cannot certify external rulings.
+
+Rules references include [Konami’s guide](https://www.yugioh-card.com/eu/legendary-arc-v-decks-2026-lunalight-guide/), [fast effect timing](https://www.yugioh-card.com/en/play/fast-effect-timing/) and [costs and effects](https://www.yugioh-card.com/en/play/psct/psct-3/).
 
 # Your Deck Academies
 

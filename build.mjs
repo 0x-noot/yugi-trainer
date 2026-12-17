@@ -111,3 +111,7 @@ for (const id of sources) {
 }
 await cp(resolve(root, 'practice.js'), resolve(output, 'practice.js'));
 await cp(resolve(root, 'learn'), resolve(output, 'learn'), { recursive: true });
+await cp('board', resolve(output,'board'), {recursive:true})
+await cp('study.html', resolve(output,'study.html'))
+await mkdir(resolve(output,'family'), {recursive:true})
+await cp('index.html',resolve(output,'family/index.html'))

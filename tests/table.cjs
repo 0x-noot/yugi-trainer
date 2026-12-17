@@ -1,0 +1,58 @@
+const pw = require('playwright'),
+  assert = require('node:assert/strict')
+;(async () => {
+  const b = await pw.webkit.launch()
+  try {
+    const p = await b.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+    p.setDefaultTimeout(3500)
+    const errors = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    p.on('response', (r) => {
+      if (r.status() >= 400) errors.push(r.url())
+    })
+    const base = process.env.URL || 'http://127.0.0.1:8177/'
+    const cmd = (x) => p.click('[data-cmd="' + x + '"]')
+    await p.goto(base + '#practice')
+    await cmd('deal')
+    await p.waitForSelector('.hand button')
+    assert.equal(await p.locator('.hand button').count(), 5)
+    await cmd('draw')
+    assert.equal(await p.locator('.hand button').count(), 6)
+    await p.click('.hand button')
+    await p.click('[data-cmd^="move:"][data-cmd$=":m"]')
+    await cmd('back')
+    await cmd('forward')
+    await cmd('bookmark')
+    await p.fill('#title', 'Test hand')
+    await cmd('store')
+    await p.click('dialog a')
+    await cmd('rewatch:0')
+    await cmd('forward')
+    await cmd('forward')
+    assert.equal(await p.locator('.m button').count(), 1)
+    await cmd('resetHand')
+    await cmd('routes')
+    await cmd('close')
+    for (const id of ['blue', 'puppy']) {
+      await p.goto(base + 'family/#play/' + id + '/guide')
+      await p.waitForSelector('.coach')
+      for (let i = 0; i < 6; i++) await p.click('.options .primary')
+      await p.waitForSelector('[data-cmd="mode:solo"]')
+    }
+    await p.goto(base + '#play/chain/watch')
+    await cmd('toggle')
+    await cmd('speed')
+    await cmd('toggle')
+    await p.waitForSelector('[data-cmd="mode:solo"]', { timeout: 12000 })
+    await cmd('replay')
+    await p.click('dialog [data-cmd=bookmark]')
+    await cmd('store')
+    await p.click('dialog a')
+    await cmd('rewatch:0')
+    await p.waitForSelector('[data-cmd=toggle]')
+    assert.deepEqual(errors, [])
+    console.log('Free table, both family lessons, playback, saves OK')
+  } finally {
+    await b.close()
+  }
+})()
