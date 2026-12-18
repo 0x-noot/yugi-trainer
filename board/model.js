@@ -107,7 +107,8 @@ export function move(state, cmd, id, slot) {
   delete card.slot
   if (['m', 's', 'u'].includes(to)) {
     const scale = to === 's' && ['Tiger', 'Wolf'].includes(card.k)
-    const order = to === 'u' ? [0, 1] : scale ? [0, 4] : to === 's' ? [2, 1, 3, 0, 4] : [0, 1, 2, 3, 4]
+    const order =
+      to === 'u' ? [0, 1] : scale ? [0, 4] : to === 's' ? [2, 1, 3, 0, 4] : [0, 1, 2, 3, 4]
     const available = order.filter((i) => !state[to].some((c) => c.slot === i))
     card.slot = slot == null ? available[0] : slot
     if (!available.includes(card.slot)) throw Error('Invalid move into this zone')
@@ -148,8 +149,8 @@ export function runStep(before, action, id, selected = [], slot) {
   s.log.push(action.label)
   return s
 }
-export function play(deck, names, lesson, path) {
-  let state = initial(deck, names, lesson.setup)
+export function play(deck, names, lesson, path, position) {
+  let state = position ? structuredClone(position) : initial(deck, names, lesson.setup)
   for (const choice of path) {
     const step = lesson.steps(state)[state.log.length]
     const a = step?.actions.find((a) => a.label === choice.label)

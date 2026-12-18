@@ -1050,6 +1050,248 @@ select {
   animation: wait-for-board 7s step-end;
 }
 @keyframes wait-for-board {
-  from {visibility: hidden}
-  to {visibility: visible}
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
+/* Academy */
+.night {
+  background:
+    radial-gradient(ellipse at 82% 40%, #77518c88, transparent 48%),
+    radial-gradient(circle at 14px 7px, #e9ddff35 1px, transparent 1.3px) 0 0 / 52px 63px,
+    linear-gradient(130deg, #23273f, #402d63);
+}
+.night .art {
+  top: 42%;
+}
+.night h1 {
+  font-size: clamp(27px, 5vw, 48px);
+  margin: 12px 0;
+  line-height: 1.1;
+}
+.night .carry {
+  margin-top: 20px;
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.sky {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  margin: 10px auto 20px;
+}
+.starpath {
+  padding: 20px 0 10px;
+}
+.starpath h2 {
+  font-size: 1.2em;
+}
+.starpath a {
+  color: var(--green);
+  font-size: 0.88em;
+}
+.trackrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  padding: 8px;
+}
+.trackrow b {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+}
+.trackrow.now {
+  font-weight: 700;
+  color: white;
+}
+.trackrow.now b {
+  background: #462f5b;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+section.chapter .line img {
+  width: 64px;
+}
+section.chapter {
+  margin: 12px 0;
+  padding: 16px;
+}
+section.chapter .line {
+  justify-content: flex-start;
+}
+section.chapter h2 {
+  margin: 0.3em 0;
+}
+.flight .decision .options button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  font-size: 0.9em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.flight .decision img {
+  display: block;
+  width: min(16vw, 76px);
+  margin: 0 auto 6px;
+}
+.flight .earned {
+  background: linear-gradient(145deg, #213c41, #1d293c);
+}
+.flight .toolbar strong {
+  text-align: center;
+}
+.flight .carry {
+  width: 100%;
+  margin: 5px 0;
+}
+.pulse,
+.skillrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.87em;
+  color: var(--muted);
+  margin: 12px 0 18px;
+}
+.pulse b {
+  background: #453759;
+  color: #ffe0ae;
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.medals span,
+.record {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.89em;
+}
+.medals .won {
+  background: #3e3353;
+  color: #ffd99c;
+}
+.record {
+  margin-bottom: 8px;
+}
+.record summary {
+  cursor: pointer;
+  color: var(--ink);
+  font-weight: bold;
+}
+.skillrow button {
+  flex: none;
+  padding: 10px 7px;
+}
+.skillrow small {
+  margin-top: 6px;
+}
+a.primary.carry {
+  display: block;
+  border-radius: 14px;
+  padding: 13px;
+  text-align: center;
+  min-height: 46px;
+  line-height: 1.3;
+}
+.flight .decision .options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.flight .decision .options button {
+  padding: 10px 6px;
+  align-items: center;
+}
+.flight .decision img {
+  width: clamp(40px, 13vw, 68px);
+}
+.night .art {
+  top: 42%;
+  width: 34%;
+}
+.night h1,
+.night p {
+  max-width: 58%;
+  min-height: 0;
+}
+.night p {
+  line-height: 1.35;
+  font-size: 0.93em;
+  margin: 8px 0;
+}
+.night .carry {
+  margin: 16px 0 0;
+}
+.night small {
+  letter-spacing: 1px;
+  max-width: 66%;
+}
+.starpath .sky {
+  max-height: 86px;
+}
+@media (max-width: 480px) {
+  .night {
+    padding: 18px;
+  }
+  .night .art {
+    right: 4%;
+    top: 38%;
+  }
+  .night h1 {
+    font-size: 1.6em;
+    overflow-wrap: anywhere;
+  }
+  .night p {
+    font-size: 0.875em;
+  }
+  .night small {
+    font-size: 0.64em;
+  }
+  .flight .coach .line {
+    flex-wrap: wrap;
+  }
+  .flight .decision small {
+    font-size: 0.65em;
+  }
+  .flight .decision h2 {
+    font-size: 1.05em;
+  }
+  .flight .decision .options button {
+    font-size: 0.84em;
+  }
+  .flight .toolbar strong {
+    font-size: 0.9em;
+  }
+  .pulse {
+    font-size: 0.81em;
+  }
+}
+@media (max-height: 680px) {
+  .flight .decision img {
+    width: 42px;
+  }
+  .flight .decision .options button {
+    padding: 6px 4px;
+  }
+  .flight .mat .hand button {
+    max-width: 48px;
+  }
 }

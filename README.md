@@ -2,6 +2,12 @@
 
 The phone bookmark opens the interactive Lunalight board. The old trainer and its notes remain at /study.html. First Duel lives at /learn/ and links to four guided family positions under /family/. Paris’s Melffy Garden replaces the Blue-Eyes entry. The old /blue-eyes/ bookmark forwards to /melffy/. The earlier family mini lessons and Blue-Eyes reference data remain available. Browser storage keeps separate board, family and workbook histories under `moon-board-v1`, `first-board-v1` and `duel-practice-v1`. Keep scenario IDs, action labels and paths stable when changing lessons.
 
+## Lunalight Academy
+
+The bookmark recommends one checkpoint at a time. The nine chapters at /#journey pair 55 board segments with 55 decision prompts. Adjacent segments retain the exact action prefix, including trigger order, selected instances and slots. Independent reviews use a changed question after a clean run. Use /#locals for nine match-day decisions and /#ambush for a hidden Ash or Imperm response. The seven original drill groups remain at /#path. No live opponent or exhaustive rules engine is implied.
+
+The first updated Academy or Melffy visit in each browser resets both sets of training history once, keyed by academy-reset-constellation-1. Do not rotate this marker on ordinary deployments. Keep personal bookmarks, notes, drafts, settings and the separate shared collection.
+
 ## Melffy Garden
 
 Paris’s Adventure at /melffy/ uses the shopping list at learn/melffy.json. It sequences 84 checkpoints in nine worlds and one optional world. The seven original chapters remain under Garden → More ways to practise. A checkpoint replays the shared board up to its start, coaches a small group of moves, then tests a decision independently. The end index in course-map.js is exclusive. Paused trips, XP and spaced skill checks share the original browser storage key. Older completed lessons count toward progress, without claiming independent mastery. To practise in person, open Garden → Play together after completing a world.

@@ -1,3 +1,4 @@
+import { resetProgress } from '../board/reset.js'
 import { tables } from './together.js'
 import { worlds, trail, schedule, learn, finished, unlocked, reward, streak } from './trail.js'
 import { collection, keys } from './cards.js'
@@ -35,6 +36,7 @@ let db = { stats: {}, saved: {}, memory: {} },
   timer,
   playing = false,
   round
+try { resetProgress(localStorage) } catch {}
 try {
   Object.assign(db, JSON.parse(localStorage.getItem(storage)))
 } catch {}

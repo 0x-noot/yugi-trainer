@@ -1,6 +1,6 @@
 import { twists } from './course.js'
 import { initial, play, runStep } from './model.js'
-import { flexible, lessons, step, act, wrong } from './lessons.js'
+import { partial, flexible, lessons, step, act, wrong } from './lessons.js'
 export function shuffle(xs, rng = Math.random) {
   const copy = xs.slice()
   for (let i = copy.length - 1; i > 0; i--) {
@@ -24,7 +24,7 @@ export function boardAt(deck, names, game) {
 }
 export function custom(l, hand) {
   if (['liger', 'tenki'].includes(l.id)) return flexible(l, hand)
-  return { ...l, setup: { ...l.setup, h: hand.join(' ') } }
+  return partial(l, hand)
 }
 // Offer a scenario only if every cost, target and search is still present.
 export function supported(deck, names, hand) {

@@ -15,6 +15,7 @@ const pw = require('playwright'),
     await p.goto(base)
     await p.waitForSelector('.hero')
 
+    await p.click('nav a[href="#practice"]')
     await p.click('a[href="#recall"]')
     for (let i = 0; i < 5; i++) {
       await p.click('[data-cmd=reveal]')
@@ -22,6 +23,7 @@ const pw = require('playwright'),
       await p.click('[data-cmd=continue]')
     }
     await p.click('.page .option')
+    await p.goto(base+'#classic')
     await p.click('[data-cmd^="paper:"]')
     await p.click('[data-cmd=paperDone]')
     await p.click('[data-cmd^="vary:"]')

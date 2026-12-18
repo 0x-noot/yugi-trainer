@@ -341,7 +341,15 @@ const review = step(
     'Imperm targets a face-up monster. Its column effect is a separate consideration.',
   ),
 )
-const end = (cost = 'Slayer') => [findPerfume, revive, getWolf(cost), wolf, finishWolf, setTrap, review]
+const end = (cost = 'Slayer') => [
+  findPerfume,
+  revive,
+  getWolf(cost),
+  wolf,
+  finishWolf,
+  setTrap,
+  review,
+]
 const result = 'Liger, a set Imperm and a live Hound negate. Check what you kept in hand.'
 add(
   'liger',
@@ -390,7 +398,12 @@ const bringChick = one(
   'Hound was sent by an effect. Follow this copy of Chick to track the restriction.',
   'Summon Chick',
   'dChick>m',
-  { source: 'gHound', search: 'Chick', use: 'Hound • summon', change: (s, m) => (s.lock = m[0].id) },
+  {
+    source: 'gHound',
+    search: 'Chick',
+    use: 'Hound • summon',
+    change: (s, m) => (s.lock = m[0].id),
+  },
 )
 const scale = one(
   'Activate Tiger in an outer slot.',
@@ -844,15 +857,29 @@ challenge(
     search,
     pickSheep,
     discard,
-    one('Put Hound first and Gold second.', 'Gold targets Hound in the GY.', 'Build the Chain', '', {
-      push: [...hound.push, ...gold.push],
-      change: (s) => s.used.push(hound.use, gold.use),
-    }),
+    one(
+      'Put Hound first and Gold second.',
+      'Gold targets Hound in the GY.',
+      'Build the Chain',
+      '',
+      {
+        push: [...hound.push, ...gold.push],
+        change: (s) => s.used.push(hound.use, gold.use),
+      },
+    ),
     respond('Crow', 'Target Hound'),
-    one('Banish the target.', 'Their Crow resolves first.', 'Resolve Crow', 'gHound>b', { pop: 'Crow' }),
-    one('Gold loses its target.', 'The recovery cannot move a banished monster.', 'Resolve Gold', '', {
-      pop: 'Gold',
+    one('Banish the target.', 'Their Crow resolves first.', 'Resolve Crow', 'gHound>b', {
+      pop: 'Crow',
     }),
+    one(
+      'Gold loses its target.',
+      'The recovery cannot move a banished monster.',
+      'Resolve Gold',
+      '',
+      {
+        pop: 'Gold',
+      },
+    ),
     step(
       'Does Hound still resolve?',
       'Hound already activated. Its effect does not require it to stay there.',
@@ -1247,14 +1274,85 @@ challenge(
       'Can this Chick count as Leo right now?',
       'Chick is still a Lunalight monster. You can use it to make a smaller Fusion.',
       act('No • make Dancer', 'mChick>g mGold>g hPoly>g eDancer>m', { pick: 'mChick mGold' }),
-      wrong('Yes • make Liger', 'The name copy did not resolve. You also need three other materials.'),
+      wrong(
+        'Yes • make Liger',
+        'The name copy did not resolve. You also need three other materials.',
+      ),
     ),
   ],
   'Your Leo stayed in the Graveyard. Dancer can now trigger.',
 )
 
 // Build the route from the opening, not from a later hand that changes during replay.
+// Search the missing half of the pair, or send Hound separately after Gold resolves.
+const getHound = one(
+  'Find Silver Hound.',
+  'Discard the Hound you just searched to trigger both effects.',
+  'Add Silver Hound',
+  'dHound>h',
+  { search: 'Hound' },
+)
+export function partial(l, hand) {
+  const setup = { ...l.setup, h: hand.join(' ') }
+  if (l.id === 'chain' && !hand.includes('Hound'))
+    return {
+      ...l,
+      setup,
+      alt: true,
+      title: 'Gold finds Hound',
+      goal: 'Reach Chick and recover Hound. This short line does not assume Polymerization.',
+      steps: (s) => [normal, search, getHound, discard, ...triggers(s)],
+    }
+  if (l.id === 'fraktall' && !hand.includes('Fraktall') && hand.includes('Tenki'))
+    return {
+      ...l,
+      setup,
+      alt: true,
+      title: 'Tenki finds Fraktall',
+      steps: () => [
+        one(
+          'Search Fraktall with Tenki.',
+          'Fraktall is a Level 4 Beast-Warrior. Keep your Normal Summon.',
+          'Find Fraktall',
+          'hTenki>s dFraktall>h',
+          { search: 'Fraktall', source: 'hTenki', use: 'Tenki • activation' },
+        ),
+        frak,
+        bringChick,
+        copyLeo,
+      ],
+    }
+  return { ...l, setup }
+}
+function alternate(hand, viaTenki) {
+  if (hand.includes('Hound')) return null
+  if (hand.includes('Sheep')) return { pair: true }
+  const senders = { Mask: mask, Foolish: foolish, Fraktall: frak }
+  const sender = hand.find((k) => senders[k])
+  if (!sender) return null
+  const rest = hand.slice()
+  for (const k of [viaTenki ? 'Tenki' : 'Gold', sender]) {
+    const i = rest.indexOf(k)
+    if (i >= 0) rest.splice(i, 1)
+  }
+  const spare = [
+    'Slayer',
+    'Storm',
+    'Heavy',
+    'Fuwalos',
+    'Purulia',
+    'Nib',
+    'Ash',
+    'Imperm',
+    'Fusion',
+    'Foolish',
+    'Fraktall',
+    'Tenki',
+  ].find((k) => rest.includes(k))
+  return spare ? { spare, send: senders[sender] } : null
+}
 export function flexible(l, hand) {
+  const alt = alternate(hand, l.id === 'tenki')
   const viaTenki = l.id === 'tenki'
   const poly = hand.includes('Poly'),
     hasWolf = hand.includes('Wolf')
@@ -1263,6 +1361,7 @@ export function flexible(l, hand) {
     ...l,
     setup,
     flex: true,
+    alt: !!alt,
     goal: 'Make Liger and save Hound with Leo for their turn.',
     summary: 'Liger is ready. Hound and Leo can stop an on-field Spell or Trap activation.',
   }
@@ -1287,6 +1386,24 @@ export function flexible(l, hand) {
         0,
         'With Polymerization already in hand, use Black Sheep itself as Fusion Material. Save Gold for Liger.',
       )
+    if (alt) {
+      open[0] = normal
+      open[1] = search
+      if (alt.pair) open[2] = getHound
+      else
+        open.splice(
+          3,
+          1,
+          one(
+            'Discard ' + alt.spare + ' to finish Gold’s effect.',
+            'Save the effect that can send Hound from Deck. Keep Sheep available for the Fusion.',
+            'Discard ' + alt.spare,
+            'h' + alt.spare + '>g',
+            { source: 'h' + alt.spare, pop: 'Gold' },
+          ),
+          alt.send,
+        )
+    }
     const lines = [...first, ...open]
     if (poly) {
       lines.push(
@@ -1415,7 +1532,11 @@ add(
       'Activate True Light and choose its summon effect. Your friend has no response.',
       'Activate True Light',
       '',
-      { source: 'sLight', push: chain('Light', 'Bring out Blue-Eyes'), change: (s) => (s.set = []) },
+      {
+        source: 'sLight',
+        push: chain('Light', 'Bring out Blue-Eyes'),
+        change: (s) => (s.set = []),
+      },
     ),
     one(
       'Bring Blue-Eyes out of your hand.',
