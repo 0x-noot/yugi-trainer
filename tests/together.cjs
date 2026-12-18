@@ -6,6 +6,7 @@ const assert = require('node:assert/strict')
     const p = await b.newPage({ viewport: { width: 320, height: 640 }, isMobile: true })
     p.setDefaultTimeout(4000)
     await p.goto((process.env.URL || 'http://127.0.0.1:8177/') + 'melffy/')
+    await p.waitForSelector('.welcome')
     const { lessons } = await import('../melffy/course.js')
     await p.evaluate(
       (ids) =>
