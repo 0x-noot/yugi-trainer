@@ -347,32 +347,10 @@ dialog h2 {
   line-height: 1.15;
   gap: 3px;
 }
-.token i {
-  font-size: 1.75em;
-  line-height: 1.15;
-  font-style: normal;
-}
 .token b {
   font-size: clamp(8px, 2.3vw, 11px);
   overflow-wrap: anywhere;
   max-width: 100%;
-}
-.token.Spell {
-  background: #ceeee2;
-  border-color: #287862;
-}
-.token.Trap {
-  background: #ffdaef;
-  border-color: #b55c89;
-}
-.token.Xyz {
-  background: #353349;
-  border-color: #171423;
-  color: #fff;
-}
-.token.Synchro {
-  background: #fdfaff;
-  border-color: #a09dbb;
 }
 .token.down {
   background: repeating-radial-gradient(ellipse, #6b4730, #4c3729 4px, #372633 8px);
@@ -485,9 +463,6 @@ dialog h2 {
 .piece.defense .token {
   aspect-ratio: 1.27;
 }
-.piece.defense i {
-  font-size: 1.1em;
-}
 .piece em {
   display: block;
   font-style: normal;
@@ -498,9 +473,6 @@ dialog h2 {
 }
 .zone.x .piece {
   max-width: 34px;
-}
-.zone.x .token i {
-  font-size: 1.05em;
 }
 .empty {
   font-size: 0.8em;
@@ -603,9 +575,6 @@ dialog h2 {
   .score {
     font-size: 0.7em;
   }
-  .piece i {
-    font-size: 1.32em;
-  }
   .coach {
     padding: 6px 12px 12px;
   }
@@ -639,9 +608,6 @@ dialog h2 {
 .sample small {
   color: #8a531a;
 }
-.puppypic {
-  font-size: 2.3em;
-}
 .power {
   display: block;
   font-size: 0.82em;
@@ -664,10 +630,50 @@ dialog h2 {
   width: 15%;
 }
 @media (max-width: 360px) {
-  .puppypic {
-    font-size: 1.5em;
-  }
   .zone .sample {
     font-size: 0.92em;
   }
 }
+
+/* Keep the whole printed face visible, even in Defense Position. */
+.scan {
+  display: block;
+  width: 100%;
+  aspect-ratio: 813 / 1185;
+  object-fit: contain;
+  border-radius: 3%;
+  box-shadow: 0 2px 4px #192f2626;
+}
+.cardface, .frame { display: block; }
+.cardface b {
+  display: block;
+  font-size: clamp(9px, 2.5vw, 12px);
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+  line-height: 1.1;
+}
+.defense .frame:has(img) {
+  position: relative;
+  aspect-ratio: 1185 / 813;
+}
+.defense .scan {
+  position: absolute;
+  width: 68.61%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+.bubble:has(img), .answers .bubble {
+  width: 35px;
+  height: auto;
+  background: none;
+}
+.answers .bubble { margin: 0 auto 4px; }
+.sample .scan { width: min(23vw, 105px); flex: none; }
+.catalog .cardface { width: 56px; flex: none; }
+.catalog .cardface b, .portrait .cardface b { display: none; }
+.portrait .cardface { width: min(40vw, 180px); margin: auto; }
+.enlarge { width: min(46vw, 205px); cursor: zoom-in; }
+.enlarge::after { content: 'Tap to enlarge'; display: block; margin-top: 6px; font-size: .82em; }
+.enlarge[aria-pressed=true] { width: 100%; cursor: zoom-out; }
+.enlarge[aria-pressed=true]::after { content: 'Tap to shrink'; }

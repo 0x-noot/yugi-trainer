@@ -2,7 +2,6 @@
 const details = {
   Puppy: [
     15253,
-    '🐶',
     '2',
     300,
     100,
@@ -10,7 +9,6 @@ const details = {
   ],
   Wally: [
     17424,
-    '🦭',
     '2',
     0,
     400,
@@ -18,7 +16,6 @@ const details = {
   ],
   Catty: [
     15252,
-    '🐱',
     '2',
     200,
     200,
@@ -26,7 +23,6 @@ const details = {
   ],
   Kalantosa: [
     10922,
-    '🐇',
     '2',
     200,
     1400,
@@ -34,7 +30,6 @@ const details = {
   ],
   Pinny: [
     17425,
-    '🐬',
     '2',
     300,
     100,
@@ -42,7 +37,6 @@ const details = {
   ],
   Fenny: [
     15251,
-    '🦊',
     '2',
     100,
     300,
@@ -50,7 +44,6 @@ const details = {
   ],
   Pony: [
     15254,
-    '🐴',
     '2',
     400,
     0,
@@ -58,7 +51,6 @@ const details = {
   ],
   Beaver: [
     13256,
-    '🦫',
     '2',
     400,
     100,
@@ -66,7 +58,6 @@ const details = {
   ],
   Rescue: [
     6262,
-    '🐈',
     '3',
     300,
     100,
@@ -74,7 +65,6 @@ const details = {
   ],
   Alpha: [
     15502,
-    '🦁',
     '8',
     3000,
     2500,
@@ -82,7 +72,6 @@ const details = {
   ],
   Veiler: [
     8933,
-    '🪽',
     '1',
     0,
     0,
@@ -90,7 +79,6 @@ const details = {
   ],
   Footsteps: [
     23008,
-    '🐾',
     'Normal Spell',
     null,
     null,
@@ -98,7 +86,6 @@ const details = {
   ],
   Contest: [
     17465,
-    '👀',
     'Continuous Spell',
     null,
     null,
@@ -106,7 +93,6 @@ const details = {
   ],
   Hide: [
     15291,
-    '🌳',
     'Continuous Spell',
     null,
     null,
@@ -114,7 +100,6 @@ const details = {
   ],
   Tag: [
     15290,
-    '🎀',
     'Quick-Play Spell',
     null,
     null,
@@ -122,7 +107,6 @@ const details = {
   ],
   School: [
     10992,
-    '🏫',
     'Normal Spell',
     null,
     null,
@@ -130,7 +114,6 @@ const details = {
   ],
   Book: [
     5432,
-    '📘',
     'Quick-Play Spell',
     null,
     null,
@@ -138,7 +121,6 @@ const details = {
   ],
   Raigeki: [
     4343,
-    '⚡',
     'Normal Spell',
     null,
     null,
@@ -146,7 +128,6 @@ const details = {
   ],
   Device: [
     5914,
-    '🌀',
     'Normal Trap',
     null,
     null,
@@ -154,7 +135,6 @@ const details = {
   ],
   Forest: [
     15278,
-    '🌲',
     'Rank 2',
     500,
     2000,
@@ -162,7 +142,6 @@ const details = {
   ],
   Joyous: [
     15523,
-    '🌈',
     'Rank 2',
     2000,
     500,
@@ -170,7 +149,6 @@ const details = {
   ],
   Sandayu: [
     10782,
-    '🦝',
     'Rank 2',
     1000,
     1000,
@@ -178,7 +156,6 @@ const details = {
   ],
   Merry: [
     17447,
-    '🎄',
     '4',
     1500,
     1000,
@@ -186,7 +163,6 @@ const details = {
   ],
   Mommy: [
     15279,
-    '🧺',
     'Rank 2',
     1000,
     1000,
@@ -194,7 +170,6 @@ const details = {
   ],
   Godmommy: [
     22987,
-    '👑',
     'Rank 2',
     0,
     2000,
@@ -214,7 +189,7 @@ export function collection(list) {
   for (const item of list) {
     const key = keys[codes.indexOf(item.id)]
     if (!key) throw Error('Unknown card ' + item.name)
-    const [cid, icon, kind, atk, def, text] = details[key]
+    const [cid, kind, atk, def, text] = details[key]
     const type = Number(kind) ? 'Level ' + kind : kind
     const family =
       key === 'Merry'
@@ -233,7 +208,6 @@ export function collection(list) {
       ...item,
       job: item.job.replace(' Check your Blue-Eyes box.', ''),
       cid,
-      icon,
       type,
       atk,
       def,
@@ -246,7 +220,6 @@ export function collection(list) {
   }
   cards.Guest = {
     name: 'Practice monster',
-    icon: '🦔',
     type: 'Level 2',
     atk: 1000,
     def: 500,
@@ -255,7 +228,7 @@ export function collection(list) {
   }
   cards.Ash = {
     name: 'Ash Blossom & Joyous Spring',
-    icon: '🌸',
+    id: 14558127,
     type: 'Level 3',
     family: 'Monster',
     atk: 0,

@@ -31,7 +31,7 @@ if (family) {
   document.body.classList.add('garden')
   const animals = await (await fetch('/learn/melffy.json')).json()
   const blue = await (await fetch('/blue-eyes/passcodes.json')).json()
-  Object.assign(ids, blue)
+  Object.assign(ids, blue, Object.fromEntries(animals.map(c => [c.name, c.id])))
   Object.assign(cards, {
     Light: 'True Light',
     Puppy: 'Melffy Puppy',
@@ -90,12 +90,8 @@ const esc = (x) =>
     .replaceAll('"', '&quot;')
 const name = (k) => cards[k] || k
 const image = (k) =>
-  ['Puppy', 'Kalantosa', 'Visitor'].includes(k)
-    ? '<span class="animal"><b>' +
-      { Puppy: '🐶', Kalantosa: '🐇', Visitor: '★' }[k] +
-      '</b>' +
-      k +
-      '</span>'
+  k === 'Visitor'
+    ? '<span class="animal"><b>★</b>Visitor</span>'
     : ids[name(k)]
       ? '<img draggable="false" src="/shared/cards/' + ids[name(k)] + '.jpg" alt="' + esc(name(k)) + '">'
       : '<span>' +

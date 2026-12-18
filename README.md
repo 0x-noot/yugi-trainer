@@ -4,14 +4,14 @@ The phone bookmark opens the interactive Lunalight board. The old trainer and it
 
 ## Melffy Garden
 
-The seven chapters at /melffy/ use the shopping list at learn/melffy.json. Animal markers link to the official card pages. Progress lives under melffy-garden-paris-v1. The shared board model moves individual cards through authored examples. Opening practice only offers a same-hand run when it can replay the entire line from the drawn hand. Run the garden tests as part of the build and mobile suites below.
+The seven chapters at /melffy/ use the shopping list at learn/melffy.json. English card images from YGOPRODeck are stored under shared/cards by passcode. Card details link to the official database. Progress lives under melffy-garden-paris-v1. The shared board model moves individual cards through authored examples. Opening practice only offers a same-hand run when it can replay the entire line from the drawn hand. Run the garden tests as part of the build and mobile suites below.
 
 ## Learning paths
 
 - Open /#path for the seven chapters. Watch pauses as Chains build. Predict records first attempts before revealing a coached move. Independent checks stay separate from guided and predicted answers.
 - The free table matches shuffled hands against authored paths. Coached hand deliberately includes Gold or Tenki and Hound. The flexible route accounts for drawn Polymerization and Wolf, accepts different discards and only sets Imperm when available.
 - /#match runs short, independent best-of-three decision scenarios. Each round starts from a fresh position. Sideboarding is unscored. The match score measures decisions and is separate from duel results.
-- /learn/#table includes a two-player Sage and Ash exercise. The Melffy board uses animal markers. Browser histories remain device-local.
+- /learn/#table includes a two-player Sage and Ash exercise. The Melffy board uses the same scans as the card library. Browser histories remain device-local.
 
 ## Verification
 

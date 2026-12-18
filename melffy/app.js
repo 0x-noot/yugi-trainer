@@ -55,8 +55,14 @@ const stats = (k) =>
       : db.stats[k]?.watched
         ? 'Watched'
         : ''
-const face = (k, label = k) =>
-  `<span class="token ${cards[k].family}"><i aria-hidden="true">${cards[k].icon}</i><b>${label}</b></span>`
+function scan(k) {
+  const c = cards[k]
+  return c.id
+    ? `<img class="scan" draggable="false" src="/shared/cards/${c.id}.jpg" alt="${c.name}">`
+    : '<span class="token Monster"><b>Practice<br>monster</b></span>'
+}
+const face = (k) =>
+  `<span class="cardface"><span class="frame">${scan(k)}</span><b>${k}</b></span>`
 const pages = {
   home: 'Today',
   path: 'Lessons',
@@ -89,7 +95,7 @@ function profile(k) {
   const c = cards[k]
   modal(
     '<div class="portrait">' +
-      face(k) +
+      (c.id ? '<button class="enlarge" data-action="zoom" aria-label="Enlarge card" aria-pressed="false">' + scan(k) + '</button>' : scan(k)) +
       '</div>' +
       cap(c.type + (c.atk != null ? ' · ' + c.family : '')) +
       '<h2>' +
@@ -102,13 +108,13 @@ function profile(k) {
       (c.cid
         ? '<a class="rowlink" target="_blank" rel="noopener" href="' +
           official(c) +
-          '">See the real card & full text ↗</a>'
+          '">Read the official card text ↗</a>'
         : '') +
       btn('close', 'Back', 'primary wide'),
   )
 }
 function icon(k) {
-  return '<span class="bubble" aria-hidden="true">' + cards[k].icon + '</span>'
+  return '<span class="bubble" aria-hidden="true">' + scan(k) + '</span>'
 }
 function row(k) {
   const a = lessons[k]
@@ -137,7 +143,7 @@ function home() {
  ${missed ? btn('retry:' + missed, 'Revisit one tricky move · ' + lessons[missed].title, 'rowlink') : ''}
  <div class="heading"><h2>Do a little more</h2></div>
  ${link('recall', '🌱 Remember three cards →', 'rowlink')}<a href="/learn/#table" class="rowlink">☀ Play together →</a>
- <p class="fine">Your progress stays in this browser. The animal pictures are memory aids. Tap one to see its name and official card link.</p>`,
+ <p class="fine">Your progress stays in this browser. Open My cards to enlarge any card and learn what it does.</p>`,
     'home',
   )
 }
@@ -217,7 +223,7 @@ function tile(c, z) {
     return (
       '<button data-card="' +
       c.id +
-      '" data-action="card:Puppy" class="sample"><span class="puppypic">🐶</span><span>' +
+      '" data-action="card:Puppy" class="sample">' + scan('Puppy') + '<span>' +
       cap('★★ · Level 2') +
       '<strong>Melffy Puppy</strong><span class="power">ATK 300 · DEF 100</span></span></button>'
     )
@@ -315,7 +321,7 @@ function choices() {
           k = label.startsWith('@') ? label.slice(1) : null
         return btn(
           'choose:' + i,
-          k ? cards[k].icon + ' ' + cards[k].name.split(',')[0] : label,
+          k ? icon(k) + cards[k].name.split(',')[0] : label,
           i === 0 && helping() ? 'primary' : '',
         )
       })
@@ -533,7 +539,7 @@ const dictionary = () =>
 function deck() {
   show(
     cap('40 Main · 9 Extra') +
-      '<h1>Paris’s cards</h1><p>Choose a card to see its job, numbers and a link to the real card. Pictures here are memory aids.</p><input id="find" type="search" placeholder="Find a card" aria-label="Find a card">' +
+      '<h1>Paris’s cards</h1><p>Choose a card to learn its job. Tap the picture again to enlarge it.</p><input id="find" type="search" placeholder="Find a card" aria-label="Find a card">' +
       ['Monsters', 'Spells', 'Traps', 'Extra']
         .map(
           (section) =>
@@ -737,6 +743,11 @@ document.addEventListener('click', (e) => {
     save()
     dialog.close()
     if (location.hash === '#progress') progress()
+  }
+  if (op === 'zoom') {
+    const button = $('dialog .enlarge')
+    button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') !== 'true')
+    dialog.scrollTop = 0
   }
   if (op === 'close') dialog.close()
   if (op === 'choose' && run.mode !== 'watch') choose(+k)

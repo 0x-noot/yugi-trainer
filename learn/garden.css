@@ -79,3 +79,4 @@ html{scroll-padding-bottom:90px}
 .fieldtry{background:#e7f3df;margin:4px 0 12px}
 #script article{margin:14px 0;padding:12px;background:#f3f8eb;color:#254537;border-radius:12px}
 #script button{margin:4px}
+.shop img{width:clamp(40px,13vw,62px);height:auto;flex:none}
