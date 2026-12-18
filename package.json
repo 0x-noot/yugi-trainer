@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "npm run build && node test-practice.mjs && node tests/board.mjs && node tests/garden.mjs",
-    "test:mobile": "node tests/mobile.cjs && node tests/modes.cjs && node tests/table.cjs && node tests/daily.cjs && node tests/learning.cjs && node tests/garden.cjs"
+    "test": "npm run build && node test-practice.mjs && node tests/board.mjs && node tests/garden.mjs && node tests/trail.mjs",
+    "test:mobile": "node tests/mobile.cjs && node tests/modes.cjs && node tests/table.cjs && node tests/daily.cjs && node tests/learning.cjs && node tests/garden.cjs && node tests/adventure.cjs && node tests/together.cjs && node tests/return.cjs"
   }
 }

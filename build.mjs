@@ -130,7 +130,7 @@ const gardenHash=createHash('sha256').update(assets)
 for(const file of (await readdir('melffy')).sort())gardenHash.update(await readFile(resolve('melffy',file)))
 const gardenAssets='garden-'+gardenHash.digest('hex').slice(0,16)
 await mkdir(resolve(output,gardenAssets))
-for(const file of ['app.js','cards.js','engine.js','course.js','style.css']){
+for(const file of ['app.js','cards.js','engine.js','trail.js','together.js','course-map.js','course.js','style.css']){
  const content=(await readFile(resolve('melffy',file),'utf8')).replaceAll('../board/','../'+assets+'/')
  await writeFile(resolve(output,gardenAssets,file),content)
 }

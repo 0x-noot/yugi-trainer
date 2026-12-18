@@ -317,14 +317,14 @@ lesson(
   { h: 'Alpha', o: 'Guest' },
   [
     ask(
-      'How many Tributes does a Level 8 normally need?',
-      'For a Tribute Summon, give up monsters you control. Levels 5–6 usually need one. Levels 7 and up usually need two.',
+      'An ordinary Level 8 needs how many Tributes?',
+      'Give up your monsters to Tribute Summon. Levels 5–6 usually need one, 7 and up two. Alpha is an exception.',
       'Two',
       'One',
     ),
     ask(
       'Can Alpha use its own shortcut?',
-      'Their monsters have 1,000 total ATK. Yours have zero. When theirs is higher, Alpha can Special Summon itself from hand.',
+      'Alpha cannot be Normal Summoned or Set. They have 1,000 ATK to your zero. When theirs is higher, Alpha can Special Summon itself from hand.',
       'Special Summon Alpha',
       'Give up their monster',
       'hAlpha>m',
@@ -540,7 +540,7 @@ const puppyStart = [
 const kal = [
   ask(
     'When does Kalantosa act?',
-    'Puppy has finished. Kalantosa arrived by a Beast’s effect. Start a new Chain and target their monster.',
+    'Puppy finished calling Kalantosa. Now start a new Chain, a fresh chance to use effects. Choose their monster to destroy.',
     'New Chain',
     'Inside Puppy’s effect',
     '',

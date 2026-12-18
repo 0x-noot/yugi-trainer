@@ -4,7 +4,9 @@ The phone bookmark opens the interactive Lunalight board. The old trainer and it
 
 ## Melffy Garden
 
-The seven chapters at /melffy/ use the shopping list at learn/melffy.json. English card images from YGOPRODeck are stored under shared/cards by passcode. Card details link to the official database. Progress lives under melffy-garden-paris-v1. The shared board model moves individual cards through authored examples. Opening practice only offers a same-hand run when it can replay the entire line from the drawn hand. Run the garden tests as part of the build and mobile suites below.
+Paris’s Adventure at /melffy/ uses the shopping list at learn/melffy.json. It sequences 84 checkpoints in nine worlds and one optional world. The seven original chapters remain under Garden → More ways to practise. A checkpoint replays the shared board up to its start, coaches a small group of moves, then tests a decision independently. The end index in course-map.js is exclusive. Paused trips, XP and spaced skill checks share the original browser storage key. Older completed lessons count toward progress, without claiming independent mastery. To practise in person, open Garden → Play together after completing a world.
+
+English card images from YGOPRODeck are stored under shared/cards by passcode. Card details link to the official database. Progress lives under melffy-garden-paris-v1. The shared board model moves individual cards through authored examples. Opening practice only offers a same-hand run when it can replay the entire line from the drawn hand. Run the garden tests as part of the build and mobile suites below.
 
 ## Learning paths
 

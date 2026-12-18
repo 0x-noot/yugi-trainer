@@ -1,6 +1,17 @@
+import { tables } from './together.js'
+import { worlds, trail, schedule, learn, finished, unlocked, reward, streak } from './trail.js'
 import { collection, keys } from './cards.js'
 import { lessons, chapters } from './course.js'
-import { order, position, lessonStep, supports, modes, nextLesson, complete, plan } from './engine.js'
+import {
+  order,
+  position,
+  lessonStep,
+  supports,
+  modes,
+  nextLesson,
+  complete,
+  plan,
+} from './engine.js'
 import { day } from '../board/progress.js'
 const $ = (s) => document.querySelector(s),
   main = $('main'),
@@ -34,7 +45,8 @@ function save() {
     $('#warning').textContent = 'Progress is temporary in this browser.'
   }
 }
-const btn = (cmd, label, cls = '') => `<button data-action="${cmd}" class="${cls}">${label}</button>`
+const btn = (cmd, label, cls = '') =>
+  `<button data-action="${cmd}" class="${cls}">${label}</button>`
 const link = (to, label, cls = '') => `<a href="#${to}" class="${cls}">${label}</a>`
 const cap = (t) => '<small>' + t + '</small>'
 const roll = (arr) => {
@@ -61,15 +73,8 @@ function scan(k) {
     ? `<img class="scan" draggable="false" src="/shared/cards/${c.id}.jpg" alt="${c.name}">`
     : '<span class="token Monster"><b>Practice<br>monster</b></span>'
 }
-const face = (k) =>
-  `<span class="cardface"><span class="frame">${scan(k)}</span><b>${k}</b></span>`
-const pages = {
-  home: 'Today',
-  path: 'Lessons',
-  practice: 'Practice',
-  deck: 'My cards',
-  progress: 'Progress',
-}
+const face = (k) => `<span class="cardface"><span class="frame">${scan(k)}</span><b>${k}</b></span>`
+const pages = { home: 'Adventure', deck: 'Friends', progress: 'Garden' }
 function show(html, tab) {
   document.body.classList.toggle('lesson', !tab)
   nav.hidden = !tab
@@ -95,7 +100,11 @@ function profile(k) {
   const c = cards[k]
   modal(
     '<div class="portrait">' +
-      (c.id ? '<button class="enlarge" data-action="zoom" aria-label="Enlarge card" aria-pressed="false">' + scan(k) + '</button>' : scan(k)) +
+      (c.id
+        ? '<button class="enlarge" data-action="zoom" aria-label="Enlarge card" aria-pressed="false">' +
+          scan(k) +
+          '</button>'
+        : scan(k)) +
       '</div>' +
       cap(c.type + (c.atk != null ? ' · ' + c.family : '')) +
       '<h2>' +
@@ -129,21 +138,168 @@ function row(k) {
     'lessonrow',
   )
 }
-function home() {
-  const resume = db.saved[db.last] || Object.values(db.saved).at(-1),
-    id = resume?.id || nextLesson(db.stats),
-    a = lessons[id],
-    done = order.filter((k) => db.stats[k]?.done).length
-  const missed = order.find((k) => db.stats[k]?.retry != null)
-  const first = !done && !resume
+function gardenArt() {
+  const places = [
+    [40, 121],
+    [286, 113],
+    [105, 93],
+    [351, 106],
+    [172, 129],
+    [66, 69],
+    [320, 60],
+    [242, 90],
+    [130, 130],
+    [211, 64],
+  ]
+  const buds = trail.filter((n) => finished(db, n)).length
+  return `<svg class="gardenArt" viewBox="0 0 390 152" role="img" aria-label="${buds} activities completed">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#d5ebee"/><stop offset="1" stop-color="#fff3cc"/></linearGradient>
+ <g id="tree"><rect x="-3" y="-41" width="6" height="42" rx="3" fill="#966850"/><path d="M0-77Q-11-76-20-40Q-28-14 0-14Q26-14 20-39Q12-77 0-77" fill="#397963"/><path d="M-10-46Q-7-60 0-65" stroke="#7cb886" stroke-width="6" stroke-linecap="round" fill="none"/></g>
+ <g id="bud"><path d="M0 0v-9M0-4L-4-7" stroke="#377863" stroke-width="1.5"/><circle cy="-10" r="4" fill="currentColor"/><circle cy="-10" r="1.6" fill="#ffca66"/></g></defs>
+ <rect width="390" height="152" fill="url(#sky)"/><circle cx="308" cy="37" r="22" fill="#ffce77"/>
+ <path d="M0 90Q80 3 204 80T390 39V152H0" fill="#a8cfa4"/>
+ <path d="M0 77Q110 137 218 82T390 94V152H0" fill="#78b68e"/>
+ <path d="M0 116Q160 76 390 122V152H0" fill="#b9da91"/>
+ <path d="M190 152Q260 130 192 112T171 86Q110 101 159 116T115 152" fill="#ffedb3"/>
+ <use href="#tree" x="14" y="101"/><use href="#tree" x="377" y="90"/>
+ ${unlocked(db, 3) ? '<ellipse cx="302" cy="132" rx="61" ry="13" fill="#8acfd0"/><path d="M284 131h18m15 4h16" stroke="white" stroke-width="2"/>' : ''}
+ ${places.map(([x, y], w) => (unlocked(db, w) ? `<use href="#tree" transform="translate(${x} ${y}) scale(${0.6 + (w % 3) * 0.15})"/>` : '')).join('')}
+ ${Array.from({ length: buds }, (_, i) => `<use href="#bud" x="${9 + ((i * 73) % 370)}" y="${112 + ((i * 17) % 39)}" color="${['#fff9df', '#f8adc0', '#ffe173'][i % 3]}"/>`).join('')}</svg>`
+}
+function daily() {
+  const today = day(),
+    count = db.days?.[today] || 0
+  return `<div class="daily"><span>✿ ${db.xp || 0} XP</span><span>${streak(db, today)} day streak</span><span>Today ${Math.min(count, 3)} / 3</span></div>`
+}
+function together(w, i) {
+  const [title, id, pieces, coach, paris, check] = tables[w]
+  const directions = [coach, paris, check]
+  const names = ['Partner setup', 'Paris’s turn', 'Check together']
+  const action = ['Pass to Paris →', 'We played it →', 'Finish together ✓']
+  modal(
+    cap(names[i]) +
+      '<h2>' +
+      title +
+      '</h2>' +
+      (i === 0
+        ? '<div class="kit">' +
+          pieces
+            .split(' ')
+            .filter(Boolean)
+            .map((k) => scan(k))
+            .join('') +
+          '</div>'
+        : '') +
+      '<p>' +
+      directions[i] +
+      '</p>' +
+      (i === 0 && pieces
+        ? '<p class="fine">Missing cards? Use labelled slips for this drill. Let Paris decide before giving hints.</p>'
+        : '') +
+      btn(i < 2 ? 'duo:' + w + ':' + (i + 1) : 'togetherDone:' + w, action[i], 'primary wide'),
+  )
+}
+function coaching() {
+  return (
+    '<details><summary>Play together</summary><p>Pass the phone to your partner. Use real cards or paper slips.</p>' +
+    tables
+      .map(([title, id], w) =>
+        unlocked(db, w)
+          ? btn('duo:' + w + ':0', (db.stats[id]?.paper ? '✓ ' : '') + title, 'rowlink')
+          : '',
+      )
+      .join('') +
+    '<details><summary>Partner notes</summary><p>Ask “What changed?” and give Paris a moment. Let her move her own cards.</p>' +
+    (trail
+      .filter((n) => db.skills?.[n.key]?.level === 0)
+      .map((n) => '<p>' + n.title + ' · ' + n.why + '</p>')
+      .join('') || '<p>Focus on ' + nextStop().title + '.</p>') +
+    '</details></details>'
+  )
+}
+function garden() {
+  const today = day()
+  const week = Array.from({ length: 7 }, (_, i) => today - i).filter((t) => db.days?.[t]).length
+  const done = trail.filter((n) => finished(db, n))
+  const badges = [
+    ['First steps', db.stats.hello?.done],
+    ['Puppy pal', db.stats.puppy?.done],
+    ['Chain keeper', db.skills?.['chain-3']?.level > 0],
+    ['Star collector', db.stats.pinny?.done],
+    ['Best friends', Object.values(db.stats).some((s) => s.paper)],
+    ['Match day', unlocked(db, 8)],
+  ]
   show(
-    `<section class="welcome"><img src="/learn/meadow.svg" alt=""><div>${cap(first ? 'A first duel for Paris' : 'Paris’s practice garden')}<h1>${first ? 'Hello, Paris!' : resume ? 'Welcome back!' : 'Ready, Paris?'}</h1><p>${first ? 'Meet Puppy and learn to play Yu-Gi-Oh! one move at a time. No cards needed.' : a.goal}</p></div>${link('play/' + id + '/' + (resume?.mode || 'guide'), first ? 'Meet Puppy →' : (resume ? 'Resume · ' : 'Next · ') + a.title + ' →', 'primary wide')}</section>
- <div class="heading"><h2>Your path</h2>${link('path', 'All lessons →')}</div>
- <div class="panel">${cap('Chapter ' + a.chapter + ' · ' + chapters[a.chapter - 1].title)}<h3>${a.title}</h3><progress value="${done}" max="${order.length}"></progress><p>${done} of ${order.length} lessons practised</p><div class="pair">${link('play/' + id + '/watch', '▷ Watch first')}${btn('paper:' + id, 'Try on paper')}</div></div>
- ${missed ? btn('retry:' + missed, 'Revisit one tricky move · ' + lessons[missed].title, 'rowlink') : ''}
- <div class="heading"><h2>Do a little more</h2></div>
- ${link('recall', '🌱 Remember three cards →', 'rowlink')}<a href="/learn/#table" class="rowlink">☀ Play together →</a>
- <p class="fine">Your progress stays in this browser. Open My cards to enlarge any card and learn what it does.</p>`,
+    daily() +
+      gardenArt() +
+      '<h1>Paris’s garden</h1><p>Each new activity grows a flower. Finish a world to plant a tree and welcome a friend.</p>' +
+      cap('This week · ' + week + ' of 4 practice days') +
+      '<progress aria-label="Weekly goal" max="4" value="' +
+      Math.min(4, week) +
+      '"></progress><p class="fine">Last seven days. One missed day is protected automatically. Your flowers stay forever.</p>' +
+      '<div class="badges">' +
+      badges
+        .map(
+          ([title, yes]) =>
+            `<span class="${yes ? 'earned' : ''}">${yes ? '✿' : '○'} ${title}</span>`,
+        )
+        .join('') +
+      '</div>' +
+      coaching() +
+      '<h2>Skills · ' +
+      done.length +
+      ' / ' +
+      trail.length +
+      '</h2>' +
+      worlds
+        .map(
+          ([title, friend], i) =>
+            `<details><summary>${icon(friend)}${title}</summary>${trail
+              .filter((n) => n.world === i)
+              .map((n) => {
+                const v = db.skills?.[n.key]
+                return `<p class="skill">${n.title}<b>${!finished(db, n) ? 'Ahead' : !v ? 'Practised' : v.due <= today ? 'Revisit' : v.level >= 3 ? 'Confident' : v.level ? 'Growing' : 'With help'}</b></p>`
+              })
+              .join('')}</details>`,
+        )
+        .join('') +
+      '<details><summary>More ways to practise</summary>' +
+      link('path', 'Full lessons & modes', 'rowlink') +
+      link('practice', 'Hands & practice tools', 'rowlink') +
+      link('history', 'Previous lesson records', 'rowlink') +
+      '</details><p class="fine">Saved in this browser on this device.</p>',
+    'progress',
+  )
+}
+function friends() {
+  const joined = worlds.filter((_, w) => unlocked(db, w))
+  return (
+    '<h1>Forest friends</h1>' +
+    (joined.length
+      ? '<div class="friends">' +
+        joined.map(([title, k]) => btn('card:' + k, scan(k) + cards[k].name)).join('') +
+        '</div>'
+      : '<p>Finish Meet Puppy to welcome your first friend. Explore every card below.</p>') +
+    '<h2>Paris’s cards</h2>'
+  )
+}
+
+function home() {
+  const n = nextStop()
+  const stops = trail.filter((x) => x.world === n.world)
+  const index = stops.indexOf(n)
+  const resume =
+    db.trip || (db.saved[n.id]?.i >= n.start && db.saved[n.id]?.i < n.end && !db.saved[n.id]?.hand)
+  const review = finished(db, n)
+  const start = !review && !index && n.world === 0 && !resume
+  show(
+    `${daily()}<section class="welcome"><img src="/learn/meadow.svg" alt="">
+  ${cap(n.world === 9 ? 'Optional · Beyond the forest' : 'World ' + (n.world + 1) + ' · ' + worlds[n.world][0])}
+  <h1>${start ? 'Hello, Paris!' : 'Welcome back, Paris'}</h1>
+  <p>${start ? 'Learn your first move with Puppy. No cards needed.' : lessons[n.id].goal}</p>
+  ${link('trail', (start ? '' : resume ? 'Resume · ' : review ? 'Refresh · ' : 'Continue · ') + n.title + ' →', 'primary wide')}</section>
+  <div class="heading"><h2>${review ? 'Today’s review' : 'Your trail'}</h2>${cap(stops.filter((x) => finished(db, x)).length + ' / ' + stops.length)}</div>
+  <ol class="trail">${stops.map((x, i) => `<li class="${i === index ? 'now' : ''}"><span>${finished(db, x) ? '✓' : i + 1}</span>${x.title}</li>`).join('')}</ol>`,
     'home',
   )
 }
@@ -172,7 +328,9 @@ function menu(k) {
       '</h2><p>' +
       a.goal +
       '</p>' +
-      (resume ? link('play/' + k + '/' + resume.mode, 'Resume move ' + (resume.i + 1), 'rowlink') : '') +
+      (resume
+        ? link('play/' + k + '/' + resume.mode, 'Resume move ' + (resume.i + 1), 'rowlink')
+        : '') +
       Object.keys(modes)
         .map((m, i) =>
           btn(
@@ -202,7 +360,11 @@ function paper(k) {
       '</h2><p>' +
       lessons[k].table +
       '</p><p>Missing a card? Write its name on a slip of paper and play face-up together.</p>' +
-      btn('paperDone:' + k, db.stats[k]?.paper ? 'Practise again ✓' : 'We tried this', 'primary wide'),
+      btn(
+        'paperDone:' + k,
+        db.stats[k]?.paper ? 'Practise again ✓' : 'We tried this',
+        'primary wide',
+      ),
   )
 }
 const place = {
@@ -223,7 +385,9 @@ function tile(c, z) {
     return (
       '<button data-card="' +
       c.id +
-      '" data-action="card:Puppy" class="sample">' + scan('Puppy') + '<span>' +
+      '" data-action="card:Puppy" class="sample">' +
+      scan('Puppy') +
+      '<span>' +
       cap('★★ · Level 2') +
       '<strong>Melffy Puppy</strong><span class="power">ATK 300 · DEF 100</span></span></button>'
     )
@@ -391,6 +555,11 @@ function render(motion = false) {
  <div class="bar lower">${btn('undo', '↶ Back')}${btn('restart', 'Restart')}${btn('listen', 'Read aloud')}</div>`,
     '',
   )
+  animateCards(old)
+  if (playing && st)
+    timer = setTimeout(() => advance(), Math.max(3300, st.why.length * 48) / (db.speed || 1))
+}
+function animateCards(old) {
   if (old && !db.reduce && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     for (const el of document.querySelectorAll('[data-card]')) {
       const b = el.getBoundingClientRect(),
@@ -412,8 +581,373 @@ function render(motion = false) {
           { duration: 320 },
         )
     }
-  if (playing && st)
-    timer = setTimeout(() => advance(), Math.max(3300, st.why.length * 48) / (db.speed || 1))
+}
+function nextStop() {
+  return schedule(db, day())
+}
+function enterTrail() {
+  const n = nextStop()
+  if (!db.trip || db.trip.key !== n.key) {
+    const saved = db.saved[n.id]
+    const review = !!finished(db, n)
+    const i =
+      saved && !saved.hand && saved.mode === 'guide' && saved.i >= n.start && saved.i < n.end
+        ? saved.i
+        : n.start
+    db.trip = {
+      key: n.key,
+      i,
+      review,
+      stage: review ? 'test' : i === n.start ? 'demo' : 'guide',
+      mistakes: [],
+      attempt: 0,
+      picks: [],
+      seed: Math.floor(Math.random() * 1000),
+    }
+  }
+  run = db.trip
+  l = lessons[n.id]
+  feedback = ''
+  drawStop()
+}
+function drawStop(move = false) {
+  clearTimeout(timer)
+  const old = move ? snapshot() : null
+  const n = nextStop(),
+    demo = run.stage === 'demo',
+    test = run.stage === 'test'
+  const step = l.steps[run.i]
+  run.mode = demo ? 'watch' : 'guide'
+  st = test ? null : step
+  s = position(kit, n.id, run.i)
+  save()
+  let content
+  if (demo) {
+    const sample = l.steps.slice(n.start, n.end).findIndex((x) => x.moves)
+    const at = sample < 0 ? n.start : n.start + sample
+    const action = l.steps[at]
+    s = position(kit, n.id, at + (run.shown ? 1 : 0))
+    st = action
+    const intro = {
+      'hello-0': [
+        'Meet your first monster',
+        'This is Melffy Puppy. You and a friend each start a duel with 8,000 Life Points. See both scores above? The aim is to bring theirs to zero.',
+      ],
+      'hello-3': [
+        'From hand to field',
+        'Your hand is the cards you hold. Watch Puppy move into the front row. Putting a monster on the field like this is called a summon.',
+      ],
+      'puppy-0': [
+        'Puppy has a special trick',
+        'Imagine a new turn. At the end of your turn, called the End Phase, Puppy can jump out of your hand. Sideways means Puppy is defending.',
+      ],
+      'puppy-4': [
+        'A friend to the rescue',
+        'Puppy is back in your hand. Kalantosa came from the Deck and can now destroy a card. Watch the other monster leave the field.',
+      ],
+      'setup-0': [
+        'Set up the table',
+        'Your Deck is a stack you draw cards from. The Extra Deck sits separately and holds special monsters.',
+      ],
+      'locals-3': [
+        'One last round',
+        'A match is usually best of three. Each duel starts fresh. After this example, you’ll plan an opening with four decisions on your own.',
+      ],
+      'chain-3': [
+        'Last in, first out',
+        'Pretend each response goes on a stack. Take the top one off first, then work your way down.',
+      ],
+      'forest-2': [
+        'Stack matching Levels',
+        'An Xyz monster is a black card from your Extra Deck. Put Forest on top of both Beavers. Those cards underneath are called materials.',
+      ],
+    }[n.key]
+    const [title, text] = intro || [
+      sample < 0 ? n.title : action.prompt,
+      sample < 0 ? n.why : action.why,
+    ]
+    content =
+      cap(sample < 0 ? 'Discover' : 'Watch the field') +
+      '<h2>' +
+      title +
+      '</h2><p>' +
+      text +
+      '</p>' +
+      btn('takeTurn', 'My turn →', 'primary wide')
+    if (sample >= 0 && !run.shown) {
+      const demoRun = run
+      timer = setTimeout(() => {
+        if (run === demoRun && run.stage === 'demo' && location.hash === '#trail') {
+          run.shown = true
+          drawStop(true)
+        }
+      }, 1150)
+    }
+  } else if (run.stage === 'result') {
+    st = null
+    content =
+      cap('On the field') +
+      '<h2>' +
+      n.title +
+      '</h2><p>' +
+      l.steps[run.i - 1].why +
+      '</p>' +
+      btn('check', 'Try it yourself →', 'primary wide')
+  } else if (test) {
+    content = quiz(n)
+  } else {
+    content =
+      cap('Play along · ' + (run.i - n.start + 1) + ' of ' + (n.end - n.start)) +
+      '<h2>' +
+      step.prompt +
+      '</h2><p>' +
+      step.why +
+      '</p>' +
+      choices()
+  }
+  show(
+    `<div class="bar"><a href="#home">‹ Save & exit</a><b>${n.title}</b>${btn('tools', 'Help')}</div>
+    <progress aria-label="Activity" value="${test ? n.end - n.start + 1 : demo ? 0 : run.i - n.start + 1}" max="${n.end - n.start + 2}"></progress>
+    <div class="scene trek">${test ? '' : board()}<section class="coach">${content}<div id="tip" role="status"></div></section></div>`,
+    '',
+  )
+  animateCards(old)
+  if (!move || test) window.scrollTo(0, 0)
+  const bottom = $('.coach').getBoundingClientRect().bottom
+  if (bottom > innerHeight && $('.coach').offsetHeight < innerHeight)
+    window.scrollBy(0, bottom - innerHeight + 8)
+  save()
+}
+function quiz(n) {
+  const pool = n.wrong ? [n.answers[0], n.wrong] : [...n.answers]
+  const label = (a) =>
+    a.startsWith('@')
+      ? scan(a.slice(1)) + '<span>' + cards[a.slice(1)].name.split(',')[0] + '</span>'
+      : a
+  const order = pool.map((_, i) => i)
+  if (!run.shuffle || run.shuffle.length !== order.length) run.shuffle = roll(order)
+  const missions = {
+    'setup-3': ['Which is the pink Trap?', 'Now find a green Spell.', 'Who is a monster?'],
+    'locals-3': [
+      'You go first. Who can bring another copy of itself from your Deck?',
+      'Two Level 2 Beavers are on your field. Who can you make to search for a Melffy?',
+      'Detach one material. Who can you find to call two friends after your turn?',
+      'Wally comes out in the End Phase. They summon. Who can Wally bring with Catty to call Kalantosa later?',
+    ],
+  }[n.key]
+  const sequence = !n.wrong
+  const slots = sequence
+    ? '<div class="steps">' +
+      pool
+        .map(
+          (a, i) =>
+            `<span>${i + 1} · ${i < run.picks.length ? (a.startsWith('@') ? a.slice(1) : a) : '…'}</span>`,
+        )
+        .join('') +
+      '</div>'
+    : ''
+  const heading =
+    cap(
+      run.review
+        ? 'A quick refresher'
+        : missions
+          ? n.title + ' · ' + (run.picks.length + 1) + ' of ' + missions.length
+          : sequence
+            ? 'Tap in order'
+            : 'Your turn',
+    ) +
+    '<h2>' +
+    (missions?.[run.picks.length] || n.q) +
+    '</h2>'
+  if (n.key === 'hello-0')
+    return (
+      heading +
+      '<div class="spot">' +
+      scan('Puppy') +
+      btn('pick:0', '<span>300 ATK</span>') +
+      btn('pick:1', '<span>100 DEF</span>') +
+      '</div>'
+    )
+  if (['hello-3', 'trap-0'].includes(n.key)) {
+    const k = n.id === 'hello' ? 'Puppy' : 'Device'
+    return (
+      heading +
+      '<div class="targets">' +
+      ['Front row', 'Back row'].map((a) => btn('pick:' + pool.indexOf(a), a, 'drop')).join('') +
+      '<div class="drag" draggable="true">' +
+      scan(k) +
+      '</div>Tap a row or drag the card to it.</div>'
+    )
+  }
+  const visual = {
+    'chain-3': '1 · Beaver summons a friend<br>2 · Ash responds',
+    'chain-2': 'Beaver activates. Your friend responds with Ash.',
+    'wally-5': '1 · Puppy returns<br>2 · Catty returns',
+    'direct-3': '8,000 LP − 400 ATK',
+    'damage-0': '1,000 ATK − 400 ATK',
+    'damage-2': 'Their 1,000 ATK → Your 1,400 DEF',
+    'forest-2': '★★ &nbsp; + &nbsp; ★★ &nbsp; → &nbsp; Rank ?',
+    'pinny-2': 'Tuner ★★ &nbsp; + &nbsp; ★★ &nbsp; → &nbsp; Level ?',
+  }[n.key]
+  const picture = visual ? '<div class="example">' + visual + '</div>' : ''
+  const available = run.shuffle.filter((i) => !run.picks.includes(i))
+  if (missions && (n.id !== 'setup' || run.picks.length === 2)) {
+    const distractor =
+      n.id === 'setup' ? '@Book' : ['@Pony', '@Merry', '@Pinny', '@Kalantosa'][run.picks.length]
+    pool.push(distractor)
+    available.splice(run.seed % (available.length + 1), 0, pool.length - 1)
+    run.extraChoice = pool.at(-1)
+  }
+  return (
+    heading +
+    picture +
+    slots +
+    '<div class="pair answers task">' +
+    available.map((i) => btn('pick:' + i, label(pool[i]))).join('') +
+    '</div>'
+  )
+}
+document.addEventListener('dragstart', (e) => {
+  if (e.target.closest('.drag')) e.dataTransfer.setData('text/plain', 'place')
+})
+document.addEventListener('dragover', (e) => {
+  if (e.target.closest('.drop')) e.preventDefault()
+})
+document.addEventListener('drop', (e) => {
+  const target = e.target.closest('.drop')
+  if (target && e.dataTransfer.getData('text/plain') === 'place') {
+    e.preventDefault()
+    target.click()
+  }
+})
+document.addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.drag')
+  if (!card || e.pointerType === 'mouse') return
+  card.setPointerCapture(e.pointerId)
+  card.onpointermove = (m) => {
+    card.style.transform = `translate(${m.clientX - e.clientX}px,${m.clientY - e.clientY}px)`
+  }
+  card.onpointercancel = () => {
+    card.style.transform = ''
+    card.onpointermove = null
+  }
+  card.onpointerup = (m) => {
+    card.onpointercancel()
+    document.elementFromPoint(m.clientX, m.clientY)?.closest('.drop')?.click()
+  }
+})
+function passStop() {
+  const n = nextStop()
+  const before = unlocked(db, n.world)
+  learn(db, n, run, day())
+  const xp = reward(db, day(), run.review)
+  if (!run.review && n.end === l.steps.length) {
+    db.stats[n.id] = { ...db.stats[n.id], done: true, due: day() + 1 }
+    if (!db.saved[n.id]?.hand && db.saved[n.id]?.mode === 'guide') delete db.saved[n.id]
+  }
+  delete db.trip
+  save()
+  const joined = !before && unlocked(db, n.world)
+  const enough = db.days[day()] === 3
+  const bonus = n.world === 8 && joined && worlds.slice(0, 9).every((_, w) => unlocked(db, w))
+  const complete = trail.every((x) => finished(db, x))
+  show(
+    `<section class="panel finish">${cap('Well played, Paris · +' + xp + ' XP')}
+  ${joined ? '<div class="arrival">' + scan(n.friend) + '</div><h1>' + cards[n.friend].name + ' joined!</h1>' : '<h1>' + n.title + ' ✓</h1>'}
+  <p>${n.why}</p>${daily()}
+  ${enough ? '<p>Daily goal reached. Your garden will be here tomorrow.</p>' : ''}
+  ${bonus ? '<p>You finished the main path! Beyond the forest is optional.</p>' : ''}
+  ${complete ? link('progress', 'Visit your completed garden →', 'primary wide') : enough || bonus ? link('home', 'Finish for today', 'primary wide') : ''}
+  ${complete ? '' : btn('go', bonus ? 'Explore bonus lessons →' : 'Continue →', enough || bonus ? 'secondary' : 'primary wide')}
+  ${joined ? btn('duo:' + n.world + ':0', 'Play together · ' + tables[n.world][0], 'rowlink') : ''}
+  </section>`,
+    '',
+  )
+  window.scrollTo(0, 0)
+}
+function explain(wrong, why, count) {
+  const tip = $('#tip')
+  const name = wrong?.startsWith('@') ? cards[wrong.slice(1)].name : wrong
+  tip.innerHTML = '<b>' + name + '?</b> ' + why
+  if (count >= 2) {
+    tip.innerHTML += btn('showMe', 'Show me again', 'wide')
+    const target = $('[data-action="pick:' + run.picks.length + '"]')
+    target?.classList.add('helped')
+  }
+  save()
+  tip.scrollIntoView({ block: 'nearest' })
+}
+function trailAction(op, k) {
+  if (op === 'go') {
+    enterTrail()
+    return
+  }
+  if (!db.trip) return
+  const n = nextStop()
+  if (op === 'tools') {
+    modal(
+      '<h2>' +
+        n.title +
+        '</h2><p>' +
+        l.goal +
+        '</p>' +
+        btn('speak', 'Read aloud', 'rowlink') +
+        btn('words', 'Look up a word', 'rowlink') +
+        btn('motion', db.reduce ? 'Allow movement' : 'Reduce motion', 'rowlink') +
+        btn('size', db.large ? 'Standard text' : 'Larger text', 'rowlink'),
+    )
+  }
+  if (op === 'speak') {
+    dialog.close()
+    if (window.speechSynthesis)
+      speechSynthesis.speak(new SpeechSynthesisUtterance($('.coach').innerText))
+    else modal('<p>Speech is unavailable in this browser.</p>')
+  }
+  if (op === 'showMe') {
+    run.stage = 'demo'
+    run.shown = false
+    run.picks = []
+    run.i = n.start
+    drawStop()
+  }
+  if (op === 'check') {
+    run.stage = 'test'
+    drawStop()
+  }
+  if (op === 'takeTurn') {
+    run.stage = 'guide'
+    drawStop()
+  }
+  if (op === 'choose' && run.stage === 'guide') {
+    if (+k !== 0) {
+      run.mistakes.push(run.i)
+      save()
+      const hint = {
+        'Use every card':
+          'A duel can end with cards still in your hand. Watch the Life Points at the top. Bring your friend’s total down to zero.',
+        '100 DEF': 'DEF protects Puppy when it defends. Find ATK just before it.',
+        '300 stars': '300 is attack power. Count the gold stars under the name instead.',
+        'Back row': 'That is where Spells and Traps go. Puppy is a monster, so try the front.',
+      }[st.choices[k]]
+      explain(st.choices[k], hint || st.why, run.mistakes.filter((i) => i === run.i).length)
+      return
+    }
+    if (++run.i === n.end) {
+      run.stage = st.moves ? 'result' : 'test'
+    }
+    drawStop(true)
+  }
+  if (op === 'pick' && run.stage === 'test') {
+    if (+k !== run.picks.length) {
+      run.attempt++
+      save()
+      explain(n.wrong || n.answers[k] || run.extraChoice, n.why, run.attempt)
+      return
+    }
+    run.picks.push(+k)
+    if (run.picks.length === n.answers.length) passStop()
+    else drawStop()
+  }
 }
 function summary() {
   const next = order[order.indexOf(l.id) + 1]
@@ -539,7 +1073,8 @@ const dictionary = () =>
 function deck() {
   show(
     cap('40 Main · 9 Extra') +
-      '<h1>Paris’s cards</h1><p>Choose a card to learn its job. Tap the picture again to enlarge it.</p><input id="find" type="search" placeholder="Find a card" aria-label="Find a card">' +
+      friends() +
+      '<p>Choose a card to learn its job. Tap the picture again to enlarge it.</p><input id="find" type="search" placeholder="Find a card" aria-label="Find a card">' +
       ['Monsters', 'Spells', 'Traps', 'Extra']
         .map(
           (section) =>
@@ -571,7 +1106,8 @@ function deck() {
     document
       .querySelectorAll('.catalog button')
       .forEach(
-        (b) => (b.hidden = !b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())),
+        (b) =>
+          (b.hidden = !b.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())),
       )
 }
 function practice() {
@@ -628,7 +1164,8 @@ function hand(revealed = false) {
 }
 function recall() {
   const core = ['Puppy', 'Beaver', 'Device', 'Book', 'Catty', 'Wally', 'Kalantosa', 'Forest']
-  const rank = (k) => (db.memory[k]?.due <= day() ? 0 : !db.memory[k] ? (core.includes(k) ? 1 : 2) : 3)
+  const rank = (k) =>
+    db.memory[k]?.due <= day() ? 0 : !db.memory[k] ? (core.includes(k) ? 1 : 2) : 3
   round = {
     at: 0,
     score: 0,
@@ -700,7 +1237,8 @@ function progress() {
         .join('') || '<p>No missed decisions waiting.</p>') +
       '<h2>Due today</h2>' +
       (due.map(row).join('') || '<p>Your next reviews will appear here.</p>') +
-      link('path', 'All lessons →', 'rowlink'),
+      link('path', 'All lessons →', 'rowlink') +
+      link('practice', 'Practice tools', 'rowlink'),
     'progress',
   )
 }
@@ -708,11 +1246,12 @@ function route() {
   pause()
   dialog.close()
   const [page, id, m] = location.hash.slice(1).split('/')
-  if (page === 'play' && Object.hasOwn(lessons, id) && Object.hasOwn(modes, m)) begin(id, m)
+  if (page === 'trail') enterTrail()
+  else if (page === 'play' && Object.hasOwn(lessons, id) && Object.hasOwn(modes, m)) begin(id, m)
   else if (page === 'words') show('<h1>Small dictionary</h1>' + dictionary(), 'practice')
   else if (page === 'hand') hand()
   else {
-    const pages = { path, home, practice, progress, deck, recall }
+    const pages = { path, home, practice, progress: garden, history: progress, deck, recall }
     ;(Object.hasOwn(pages, page) ? pages[page] : home)()
   }
   window.scrollTo(0, 0)
@@ -731,6 +1270,26 @@ document.addEventListener('click', (e) => {
     return
   }
   const [op, k, m] = target.dataset.action.split(':')
+  if (
+    location.hash === '#trail' &&
+    ['takeTurn', 'showMe', 'check', 'choose', 'pick', 'go', 'speak', 'tools'].includes(op)
+  ) {
+    trailAction(op, k)
+    return
+  }
+  if (op === 'duo') together(+k, +m)
+  if (op === 'togetherDone') {
+    const id = tables[k][1]
+    db.stats[id] ??= {}
+    db.stats[id].paper = true
+    save()
+    dialog.close()
+    if (location.hash === '#progress') garden()
+    else {
+      const button = main.querySelector('[data-action="duo:' + k + ':0"]')
+      if (button) button.textContent = '✓ Practised together'
+    }
+  }
   if (op === 'menu') menu(k)
   if (op === 'start')
     launch(k, m, 0, l?.id === k && document.body.classList.contains('lesson') ? run?.hand : null)
@@ -742,7 +1301,7 @@ document.addEventListener('click', (e) => {
     db.stats[k].paper = true
     save()
     dialog.close()
-    if (location.hash === '#progress') progress()
+    if (location.hash === '#progress') garden()
   }
   if (op === 'zoom') {
     const button = $('dialog .enlarge')
